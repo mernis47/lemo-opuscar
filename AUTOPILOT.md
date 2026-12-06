@@ -26,3 +26,14 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 
 ## Yayınlananlar
 - 6 Ara 12:00 Schabowski (Short), 15:00 Die Ballonflucht (uzun), 18:00 Mauersprung (Short)
+
+## Üretim hattı (7 Ara 2026'dan beri)
+- Motor: lemo-opuscar crayon-book, dikey 1080x1920. Film kaynağı: studio/films/<ad>/page (gl.js, crayon.js, rig.js, chars.js: person() + pickel/brit şapka, ifadeler smile/sad/cry/sing; film.js sahneleri yan yana, GAP=1700).
+- Ses: Artlist generate_voiceover, voiceId 224905, {"language":"German","voice_stability":0.55}. Her satırı Whisper small ile kontrol et, yanlışsa satırı yeniden üret.
+- Müzik: Artlist generate_music, modelGroupId 356 (Lyria 3 Pro), instrumental/classical/sad/slow, 90 sn, duygusal piyano.
+- Miks: sidechain + loudnorm −14 LUFS. Kodlama: hqdn3d=1.5:1.5:3:3, -b:v 7M -maxrate 9M (crayon grain crf ile 600MB+ oluyor), ~65–70MB.
+- Barındırma: git plumbing ile videos dalına push (checkout gerekmez).
+- Render: node core/render/video.mjs <page> --fps 24 --workers 4 --size 1080x1920 (~12–16 dk).
+
+## Yayın planı
+- 7 Ara 16:00 Hachiko (planlandı) · 7 Ara 19:00 Weihnachtsfrieden 1914 (planlandı)
