@@ -53,12 +53,13 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
   - İndirme: get_generation_status sonrası assetUrl'i curl ile al (transcript jsonl'den regex). Resimler page/art/ içine (render sunucusu sadece page klasörünü görür).
   - Şablon: films/isdal/page/main.js (PLAN: satır başına çerçeveler [img,u,v,z0,z1,du,dv], her çekim ≤3 sn, beyaz flaş geçiş, üst başlık TIT, alt kelime altyazı, lib2d sp=30).
   - Ses: Artlist generate_voiceover voiceId 224905, settings {"language":"German","voice_stability":0.55}, satır başına ~8–17 kredi (paralel çağrı çalışır). asr.py; tim.py 0.4 0.3 2.5 (+gaps.json). Süre ≤59 sn.
+  - SAYILAR YAZIYLA (kullanıcı: "sayıları güzel söyleyemiyor"): Artlist metninde rakam KULLANMA. 1970 → "neunzehnhundertsiebzig", 2017 → "zweitausendsiebzehn", 29. → "neunundzwanzigster", 60 % → "sechzig Prozent". Altyazı (lines.json 3. sütun) rakamlı kalabilir.
   - MÜZİK KISIK (kullanıcı: "arkadaki müzik çok yüksek"): miks volume=0.2, sidechaincompress threshold=0.03 ratio=6. Müzik konuşmanın ~20 dB altında olmalı.
   - Render ~2 dk; miks music_ref + sidechain; crf 20.
 - KONU: KORKU / SUÇ / ÇÖZÜLMEMİŞ GİZEM (kullanıcı: "korku bir şey bul, cinayet falan"). Gerçek ve kaynaklı, vahşet yok, çocuk kurban yok. Önceden yapılanları TEKRARLAMA (videos dalındaki dosya adlarına bak: phantom_heilbronn, haarmann, kuerten, gladbeck, hinterkaifeck, dagobert, rolex_moerder, somerton, mary_celeste, flannan, djatlow, kaspar_hauser, tanzwut, rosenheim, shipman, oetker, gladow, isdal...).
   - Sıradaki adaylar: Lead Masks (Brezilya 1966), Max Headroom yayın korsanı (1987), Zodiac şifresi 340 (2020 çözüldü), Tamam Shud değil (yapıldı), D. B. Cooper (1971), Jack the Ripper değil (vahşet), Villisca değil (çocuk), Yuba County Five (1978), Elisa Lam değil (görüntü), Bella im Wych Elm (1943), Dyatlov değil (yapıldı), Oak Island Geldgrube, Voynich-Manuskript.
 - IKEA-Effekt Short (Metricool 458096975) kullanıcı beğenmedi: TASLAK, private. Phantom von Heilbronn zaten yapılmıştı, iptal.
-- Yayınlanan Short: 8 Ara 15:50 Die Isdal-Frau (Metricool 458172354, uuid 5344126048996904013, isdal_frau_short_v2.mp4, Artlist sesli).
+- Yayınlanan Short: 8 Ara 15:50 Die Isdal-Frau (Metricool 458190717, uuid 5344126048996904013, isdal_frau_short_v3.mp4, Artlist sesli).
 - GitHub'daki kaomei/stickman-video-director (B4 stili) görsel üretimi için kredi istiyor, kullanılmıyor.
 - Uzun videolar aynen devam: her gün 19:00, yatay, ~3 dk. Onlarda da ses Artlist voiceId 224905 (kullanıcı edge-tts sesini beğenmedi), müzik kısık (volume 0.2).
 
