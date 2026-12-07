@@ -1,6 +1,6 @@
 # Part 1
 
-**Dizi:** Der vierte Käfig · **Bölüm:** Die vierte Fanfare · **Süre:** ~2:45 · **Dil:** Almanca
+**Dizi:** Die Gezählten · **Bölüm:** Der vierte Käfig · **Süre:** ~3:00 · **Dil:** Almanca
 **Campbell:** Olağan dünya → Macera çağrısı · **Snyder:** Açılış imgesi, tema, kurulum, kediyi kurtar, katalizör
 **McKee değer değişimi:** güvende → dinleniyor · **Boşluk:** Gece yarısından sonra boru çalmaz; kayıtta çalıyor.
 
@@ -122,6 +122,20 @@ Altyazı: *0 25 04 …*
 **32.** NENE (Türkçe, fısıltı): „Deniz … duymadın mı?"
 Altyazı: *„Deniz … hast du es nicht gehört?"*
 [SES] telefon hoparlörü filtresi (phone voice filter) · tespih tanesi yere düşer (single bead drop) · çaydanlık düdüğü aniden susar (kettle stops)
+
+## İstilanın ilk işareti
+
+**33.** Ich gehe zum Fenster. Unten auf der Straße stehen Menschen. Mitten in der Nacht. Ganz still.
+[SES] perde aralanır (curtain slide) · cam soğuğu, uzak rüzgâr (window draft) · sokak lambası vızıltısı (street lamp buzz)
+
+**34.** Ein Mann im Bademantel. Die Bäckerin von gegenüber. Der Student mit dem Fahrrad. Alle schauen in dieselbe Richtung. Zum Lambertiturm.
+[SES] bornoz kumaşı hışırtısı (cloth rustle) · fırın kepengi hafifçe tıkırdar (shop shutter rattle) · yere düşmüş bisikletin dönen tekeri (bicycle wheel spinning, ticking)
+
+**35.** Hinter mir pfeift der Kessel noch einmal. Ganz kurz.
+[SES] kısa çaydanlık düdüğü (short kettle whistle)
+
+**36.** Und unten auf der Straße drehen sich alle gleichzeitig um. Zu meinem Fenster.
+[SES] onlarca ayağın aynı anda kaldırımda dönmesi (many feet shuffle on pavement, unison) · tam sessizlik (dead silence)
 
 ## Son (0:13 yankısı)
 
