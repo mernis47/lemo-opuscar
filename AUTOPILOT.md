@@ -27,6 +27,12 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 ## Yayınlananlar
 - 6 Ara 12:00 Schabowski (Short), 15:00 Die Ballonflucht (uzun), 18:00 Mauersprung (Short)
 
+## GÜNCEL TARZ KARARI (kullanıcı, 7 Ara)
+- Yeni tarz STICKMAN. Üretim ayrı bir oturumda yapılıyor ("Stickman video director GitHub", session_011R3aMF8aqTZL9YrDaKAHTM).
+- Artlist kredileri bitene kadar Stickman tarzıyla devam edilecek, krediler bitince 3D tarza dönülecek.
+- Pastel boya (crayon) tarzı kullanılmayacak.
+- Bu oturumdaki günlük görev çift üretim olmasın diye kapalı.
+
 ## TARZ KURALI (kullanıcı, 7 Ara)
 - Kullanıcı söylemeden görsel tarzı, ses ya da müzik kaynağını ASLA değiştirme.
 - 7 Ara: Kullanıcı pastel boya (crayon) videolarını PAYLAŞMA dedi. Hachiko, Weihnachtsfrieden ve Shipman Metricool'da taslağa çekildi (draft, private). Crayon tarzı kullanma. Günlük görev durduruldu, kullanıcı kararını bekliyor.
