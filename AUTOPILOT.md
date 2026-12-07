@@ -45,8 +45,15 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 
 ## GÜNLÜK SHORT (kullanıcı, 7 Ara)
 - Her gün 1 Short, en yoğun saatten 10 dk önce. Metricool en iyi saat: her gün 16:00 → Short 15:50 (Europe/Berlin), YouTube type "short".
-- Tarz: STICKMAN oturumunun videoları gibi (kullanıcı: "Stickman olanlara bakacaksın"). Eski low-poly 3D değil. Araçlar Stickman oturumundan istendi (studio dalı stickman/).
-- Uzun videolar aynen devam: her gün 19:00, yatay, ~3 dk.
+- Tarz: STICKMAN (kullanıcının örnek kareleri: resimli oda arka planı, yuvarlak beyaz kafalı çöp adamlar, renkli kıyafet). Eski low-poly 3D değil.
+- ÜCRETSİZ (kullanıcı 7 Ara: "Artlist kredi bitiyor, ücretsiz istiyorum"): Artlist KULLANMA.
+  - Ses: edge-tts (ücretsiz Microsoft sesi) `.venv/bin/python tools/etts.py de-DE-FlorianMultilingualNeural "<metin>" voice/nX.mp3 +4%` (proxy CA yaması içinde). Kontrol: tools/asr.py.
+  - Görsel: kodla Canvas2D, tools/short2d/lib2d.js (room, stick, heart, bubble, title, makeSubs). Şablon: films/ikea/page/main.js. Kamera: cam() ile zoom; iki kişilik sahnede z≈0.8.
+  - Zamanlama: tools/tim.py 0.4 0.3 2.5 (gaps.json). Müzik: films/frosch/music_ref.wav. Süre <60 sn.
+  - Render: node core/render/video.mjs <page> --fps 30 --workers 4 --size 1080x1920. Kodlama crf 20.
+- Short konu sırası (kısa psikoloji, 40–55 sn, gerçek çalışma + günlük örnek + soru): 8 Ara IKEA-Effekt (Norton/Mochon/Ariely 2011) → Barnum-Effekt (Forer 1949) → Marmeladen-Studie (Iyengar & Lepper 2000) → Pratfall-Effekt (Aronson 1966) → Ben-Franklin-Effekt → Mere-Exposure (Zajonc 1968) → Halo-Effekt (Thorndike 1920) → Baader-Meinhof/Frequenz-Illusion → Placebo-Treppe (teure Placebos, Waber 2008).
+- GitHub'daki kaomei/stickman-video-director (B4 stili) görsel üretimi için kredi istiyor, kullanılmıyor.
+- Uzun videolar aynen devam: her gün 19:00, yatay, ~3 dk. Onlarda da ses artık ücretsiz edge-tts (Artlist yok).
 
 ## YATAY PSİKOLOJİ SERİSİ (kullanıcı, 7 Ara)
 - Kullanıcı referans videoyu istedi: koyu arka plan, düz vektör çizim, kelime kelime beyaz altyazı (anahtar kelimeler turuncu), termometre/sayaç, çöp adam (turuncu kafa).
