@@ -27,6 +27,10 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 ## Yayınlananlar
 - 6 Ara 12:00 Schabowski (Short), 15:00 Die Ballonflucht (uzun), 18:00 Mauersprung (Short)
 
+## İZİN
+- Kullanıcı: "hep izinlisin, izin isteme, yap". Her işi sormadan yap.
+- mardin-3d-studio (mernis4747 hesabı) push 403: Claude GitHub App o hesapta kurulu değil, bunu ancak kullanıcı düzeltebilir. Kalıcı her şey lemo-opuscar (mernis47) studio dalına.
+
 ## GÜNCEL TARZ KARARI (kullanıcı, 7 Ara)
 - Yeni tarz STICKMAN. Üretim ayrı bir oturumda yapılıyor ("Stickman video director GitHub", session_011R3aMF8aqTZL9YrDaKAHTM).
 - Artlist kredileri bitene kadar Stickman tarzıyla devam edilecek, krediler bitince 3D tarza dönülecek.
