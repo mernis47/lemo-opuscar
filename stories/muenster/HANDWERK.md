@@ -14,7 +14,7 @@ Ayrılış → Erginlenme → Dönüş. Seri için kullanacağımız 12 durak (V
 | 1 | Olağan dünya | Kahramanın güvenli, tanıdık günü. Seyirci burayı sevmeli ki kaybedince acısın. |
 | 2 | Macera çağrısı | Normal olmayan ilk iz: bir ses, bir mektup, bir yanlış saat. |
 | 3 | Çağrıyı reddetme | "Yorgunum, hayal gördüm." Akıl, korkuyu bastırır. |
-| 4 | Bilge / yol gösterici | Bir yaşlı, bir arşivci, bir ölü anneanne: bilgiyi verir ama hepsini değil. |
+| 4 | Bilge / yol gösterici | Bir yaşlı, bir arşivci, bir ölü büyükanne: bilgiyi verir ama hepsini değil. |
 | 5 | Eşiği geçmek | Geri dönüşü olmayan adım: kapı açılır, yer değişir. |
 | 6 | Sınavlar, dostlar, düşmanlar | Kurallar öğrenilir. Kimin güvenilir olduğu belirsiz. |
 | 7 | En derindeki mağaraya yaklaşma | Korkunun kaynağına giden yol. Gerilim katlanır. |
@@ -29,7 +29,7 @@ Campbell'ın asıl dersi: dış yolculuk, iç dönüşümün haritasıdır. Kahr
 ## 2. Snyder: Save the Cat
 
 - **Logline:** Tek cümle: ironik kahraman + somut hedef + zaman baskısı. Logline'ı yazamıyorsan hikâyen yok.
-- **Kediyi kurtar:** İlk dakikalarda kahramana sevimli, insanî bir an ver (anneannesine çay demler, komşunun bisikletini kaldırır). Seyirci ona bağlanır.
+- **Kediyi kurtar:** İlk dakikalarda kahramana sevimli, insanî bir an ver (büyükannesine çay demler, komşunun bisikletini kaldırır). Seyirci ona bağlanır.
 - **Beat sheet (15 vuruş):** Açılış imgesi · Tema söylenir · Kurulum · Katalizör · Tartışma · 2. perdeye geçiş · B hikâyesi · Eğlence ve oyunlar (türün vaadi: korku sahneleri) · Orta nokta (sahte zafer ya da sahte yenilgi, saat başlar) · Kötüler yaklaşır · Her şey kaybedildi (bir "ölüm kokusu") · Ruhun karanlık gecesi · 3. perdeye geçiş · Final · Kapanış imgesi (açılışın aynası).
 - **Tür: "Monster in the House"** (eve giren canavar): bir canavar + kapalı bir "ev" (şehir, kule, sokak) + bir günah (canavarı birinin hatası çağırdı). Kaçış yolu kapanmalı.
 - **Pope in the pool:** Bilgi (exposition) verirken seyirciyi oyalayacak bir görüntü veya ses koy.
