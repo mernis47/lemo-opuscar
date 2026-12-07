@@ -59,6 +59,7 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 - KONU: KORKU / SUÇ / ÇÖZÜLMEMİŞ GİZEM (kullanıcı: "korku bir şey bul, cinayet falan"). Gerçek ve kaynaklı, vahşet yok, çocuk kurban yok. Önceden yapılanları TEKRARLAMA (videos dalındaki dosya adlarına bak: phantom_heilbronn, haarmann, kuerten, gladbeck, hinterkaifeck, dagobert, rolex_moerder, somerton, mary_celeste, flannan, djatlow, kaspar_hauser, tanzwut, rosenheim, shipman, oetker, gladow, isdal...).
   - Sıradaki adaylar: Lead Masks (Brezilya 1966), Max Headroom yayın korsanı (1987), Zodiac şifresi 340 (2020 çözüldü), Tamam Shud değil (yapıldı), D. B. Cooper (1971), Jack the Ripper değil (vahşet), Villisca değil (çocuk), Yuba County Five (1978), Elisa Lam değil (görüntü), Bella im Wych Elm (1943), Dyatlov değil (yapıldı), Oak Island Geldgrube, Voynich-Manuskript.
 - IKEA-Effekt Short (Metricool 458096975) kullanıcı beğenmedi: TASLAK, private. Phantom von Heilbronn zaten yapılmıştı, iptal.
+- 7 Ara 21:15 Frosch Short (kullanıcı acil istedi; yatay videodan dikey, Metricool 458349513, frosch_short.mp4).
 - Yayınlanan Short: 8 Ara 15:50 Die Isdal-Frau (Metricool 458190717, uuid 5344126048996904013, isdal_frau_short_v3.mp4, Artlist sesli).
 - GitHub'daki kaomei/stickman-video-director (B4 stili) görsel üretimi için kredi istiyor, kullanılmıyor.
 - Uzun videolar aynen devam: her gün 19:00, yatay, ~3 dk. Onlarda da ses Artlist voiceId 224905 (kullanıcı edge-tts sesini beğenmedi), müzik kısık (volume 0.2).
