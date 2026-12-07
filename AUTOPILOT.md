@@ -51,6 +51,7 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
   - Görsel: kodla Canvas2D, tools/short2d/lib2d.js (room, stick, heart, bubble, title, makeSubs). Şablon: films/ikea/page/main.js. Kamera: cam() ile zoom; iki kişilik sahnede z≈0.8.
   - Zamanlama: tools/tim.py 0.4 0.3 2.5 (gaps.json). Müzik: films/frosch/music_ref.wav. Süre <60 sn.
   - Render: node core/render/video.mjs <page> --fps 30 --workers 4 --size 1080x1920. Kodlama crf 20.
+- Yayınlanan Short: 8 Ara 15:50 IKEA-Effekt (Metricool 457583084, ikea_effekt_short.mp4).
 - Short konu sırası (kısa psikoloji, 40–55 sn, gerçek çalışma + günlük örnek + soru): 8 Ara IKEA-Effekt (Norton/Mochon/Ariely 2011) → Barnum-Effekt (Forer 1949) → Marmeladen-Studie (Iyengar & Lepper 2000) → Pratfall-Effekt (Aronson 1966) → Ben-Franklin-Effekt → Mere-Exposure (Zajonc 1968) → Halo-Effekt (Thorndike 1920) → Baader-Meinhof/Frequenz-Illusion → Placebo-Treppe (teure Placebos, Waber 2008).
 - GitHub'daki kaomei/stickman-video-director (B4 stili) görsel üretimi için kredi istiyor, kullanılmıyor.
 - Uzun videolar aynen devam: her gün 19:00, yatay, ~3 dk. Onlarda da ses artık ücretsiz edge-tts (Artlist yok).
