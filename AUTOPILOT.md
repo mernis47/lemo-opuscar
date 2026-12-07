@@ -27,6 +27,11 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 ## Yayınlananlar
 - 6 Ara 12:00 Schabowski (Short), 15:00 Die Ballonflucht (uzun), 18:00 Mauersprung (Short)
 
+## TARZ KURALI (kullanıcı, 7 Ara)
+- Kullanıcı söylemeden görsel tarzı, ses ya da müzik kaynağını ASLA değiştirme.
+- Şu anki crayon-book tarzı bir deneme. Hachiko ve Weihnachtsfrieden (7 Ara) yayınlanınca sonuca bakılacak.
+- Ölçüt: eski 3D tarz 1000 izlenmede 1–3 abone getiriyordu. Crayon tarzı bununla karşılaştırıp kullanıcıya bildir.
+
 ## Üretim hattı (7 Ara 2026'dan beri)
 - Motor: lemo-opuscar crayon-book, dikey 1080x1920. Film kaynağı: studio/films/<ad>/page (gl.js, crayon.js, rig.js, chars.js: person() + pickel/brit şapka, ifadeler smile/sad/cry/sing; film.js sahneleri yan yana, GAP=1700).
 - Ses: Artlist generate_voiceover, voiceId 224905, {"language":"German","voice_stability":0.55}. Her satırı Whisper small ile kontrol et, yanlışsa satırı yeniden üret.
