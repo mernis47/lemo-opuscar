@@ -77,3 +77,11 @@ Her kitap ~12–16 bölüm ve kendi içinde tam bir Campbell yolculuğu + Snyder
 - Hat: her sahne için B4 tarzı başlangıç resmi (Artlist Nano Banana 2 Lite, 9:16, B4 dış/iç stil referansı, 50 kredi) → **Kling 3.0 Standard 720p** ile resimden video (5 sn = 400 kredi, 3–15 sn seçilebilir). Prompt: "2D hand-drawn cartoon animation, keep the exact drawing style…" + tek net eylem + kamera hareketi.
 - Test: Grok Imagine 1.5 Lite (375 kredi) stili korudu ama eylem zayıf; Kling istenen eylemi (durma, kuleye dönme, güvercinler, kafes ışıkları) eksiksiz yaptı. Seçim: Kling 3.0.
 - Test dosyaları: stories/muenster/test-bewegung/
+
+## Üretim hattı (Part 1'de kesinleşti)
+- Kullanıcı kararı: **hareketli klip yok** (Kling iptal). Her Part: 9 B4 resim (Nano Banana 2 Lite, 9:16, 50 kredi) + kamera kaydırma/zoom/sarsıntı, çekimler ≤3 sn.
+- Ses: Professor (Eleven v3, Almanca), tek seferde bütün anlatı; fısıltılar Hushed. Duraklar kısaltılır, atempo 1.10, faster-whisper ile kelime zamanları.
+- SFX: Artlist SFX indirme aboneliği yok → efektler `core/audio/sfx.py` ile sentezlenir + kit sesleri (part01/build/mix.py).
+- Müzik kit `music-v2-loud.wav`, 0.2, sidechain eşik 0.03 oran 6. Altyazı ASS, Inter Black 70, Y=1340, beyaz + sarı kelime.
+- Maliyet: ~630 kredi/Part (ses ~180 + resimler 450).
+- Dosyalar: part01/ (img, audio, build/*.py, Die-Gezaehlten-Part-1.mp4).
