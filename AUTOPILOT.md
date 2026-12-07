@@ -37,6 +37,13 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 - Pastel boya (crayon) tarzı kullanılmayacak.
 - Bu oturumdaki günlük görev çift üretim olmasın diye kapalı.
 
+## YATAY PSİKOLOJİ SERİSİ (kullanıcı, 7 Ara)
+- Kullanıcı referans videoyu istedi: koyu arka plan, düz vektör çizim, kelime kelime beyaz altyazı (anahtar kelimeler turuncu), termometre/sayaç, çöp adam (turuncu kafa).
+- Yapı: benzetme/hikâye → "Psychologen nennen das …" → günlük örnekler → kapanış sorusu. Gerçek bilgi; efsaneyse videoda söyle.
+- Format: YATAY 1920x1080, şimdilik KISA (1,5–3 dk), YouTube'a NORMAL VİDEO (type "video"), Short DEĞİL. Amaç: 4000 saat izlenme. Sonra 8–12 dk uzun videolara geçilecek.
+- Müzik: hep aynı referans müzik (films/frosch/music_ref.wav, kullanıcı "telif yok" dedi). Ses: Artlist voiceId 224905. Görsel: kodla Canvas2D (kredi yok).
+- Şablon: films/frosch/page/main.js. İlk: Frosch/Habituation, 7 Ara 19:00. Sıradaki: Elefant/erlernte Hilflosigkeit (films/elefant).
+
 ## TARZ KURALI (kullanıcı, 7 Ara)
 - Kullanıcı söylemeden görsel tarzı, ses ya da müzik kaynağını ASLA değiştirme.
 - 7 Ara: Kullanıcı pastel boya (crayon) videolarını PAYLAŞMA dedi. Hachiko, Weihnachtsfrieden ve Shipman Metricool'da taslağa çekildi (draft, private). Crayon tarzı kullanma. Günlük görev durduruldu, kullanıcı kararını bekliyor.
