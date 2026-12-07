@@ -71,3 +71,9 @@ Her kitap ~12–16 bölüm ve kendi içinde tam bir Campbell yolculuğu + Snyder
 - Her cümlenin altında **[SES]** satırları (Türkçe + İngilizce Artlist SFX terimi).
 - Kapanış kartı: "Part N+1 – morgen" + uzakta 00:13 borusu.
 - Bütün isimler, yerler ve metinler Almanca. Türkçe isim ya da Türkçe söz yok.
+
+## Görüntü üretimi (7 Ara testi)
+- Karakterler hareket etmeli (kullanıcı): sabit resim + kamera kaydırma yetmez.
+- Hat: her sahne için B4 tarzı başlangıç resmi (Artlist Nano Banana 2 Lite, 9:16, B4 dış/iç stil referansı, 50 kredi) → **Kling 3.0 Standard 720p** ile resimden video (5 sn = 400 kredi, 3–15 sn seçilebilir). Prompt: "2D hand-drawn cartoon animation, keep the exact drawing style…" + tek net eylem + kamera hareketi.
+- Test: Grok Imagine 1.5 Lite (375 kredi) stili korudu ama eylem zayıf; Kling istenen eylemi (durma, kuleye dönme, güvercinler, kafes ışıkları) eksiksiz yaptı. Seçim: Kling 3.0.
+- Test dosyaları: stories/muenster/test-bewegung/
