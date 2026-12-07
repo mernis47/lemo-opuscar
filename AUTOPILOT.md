@@ -46,13 +46,18 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 ## GÜNLÜK SHORT (kullanıcı, 7 Ara)
 - Her gün 1 Short, en yoğun saatten 10 dk önce. Metricool en iyi saat: her gün 16:00 → Short 15:50 (Europe/Berlin), YouTube type "short".
 - Tarz: STICKMAN (kullanıcının örnek kareleri: resimli oda arka planı, yuvarlak beyaz kafalı çöp adamlar, renkli kıyafet). Eski low-poly 3D değil.
-- ÜCRETSİZ (kullanıcı 7 Ara: "Artlist kredi bitiyor, ücretsiz istiyorum"): Artlist KULLANMA.
-  - Ses: edge-tts (ücretsiz Microsoft sesi) `.venv/bin/python tools/etts.py de-DE-FlorianMultilingualNeural "<metin>" voice/nX.mp3 +4%` (proxy CA yaması içinde). Kontrol: tools/asr.py.
-  - Görsel: kodla Canvas2D, tools/short2d/lib2d.js (room, stick, heart, bubble, title, makeSubs). Şablon: films/ikea/page/main.js. Kamera: cam() ile zoom; iki kişilik sahnede z≈0.8.
-  - Zamanlama: tools/tim.py 0.4 0.3 2.5 (gaps.json). Müzik: films/frosch/music_ref.wav. Süre <60 sn.
-  - Render: node core/render/video.mjs <page> --fps 30 --workers 4 --size 1080x1920. Kodlama crf 20.
-- Yayınlanan Short: 8 Ara 15:50 IKEA-Effekt (Metricool 457583084, ikea_effekt_short.mp4).
-- Short konu sırası (kısa psikoloji, 40–55 sn, gerçek çalışma + günlük örnek + soru): 8 Ara IKEA-Effekt (Norton/Mochon/Ariely 2011) → Barnum-Effekt (Forer 1949) → Marmeladen-Studie (Iyengar & Lepper 2000) → Pratfall-Effekt (Aronson 1966) → Ben-Franklin-Effekt → Mere-Exposure (Zajonc 1968) → Halo-Effekt (Thorndike 1920) → Baader-Meinhof/Frequenz-Illusion → Placebo-Treppe (teure Placebos, Waber 2008).
+- GÖRSEL (kullanıcı 7 Ara seçti): Artlist RESİM, ses ÜCRETSİZ edge-tts. Kodla çizim kullanıcı beğenmedi ("hiç güzel değil").
+  - Resim: Artlist generate_batch, modelId 2453 (Nano Banana 2 Lite I2I), settings {"aspect_ratio":"9:16"}, 50 kredi/resim, ~8 resim = ~400 kredi. folderId 019fd0ba-1281-70be-86ee-1aefab020e09.
+  - B4 stil referansı input {assetId}: dış mekân 910c03a0-f280-41cc-9283-7a724ced48d8, iç mekân 861abf7b-4db1-4b5c-8ec4-395043b1d697.
+  - Her prompta stil kilidi: "Use the attached illustration ONLY as a drawing-style reference. ... Refined full-color 2D hand-drawn story illustration with clear black ink contours, broad painted color fields, simple cel shadows, subtle texture, readable foreground/midground/background. Characters: plain circular white heads, tiny black dot eyes, minimal mouth, single-line torso, black stick limbs, rounded WHITE cartoon gloves outlined black. No photorealism, no 3D, no text, no captions, no watermark."
+  - İndirme: get_generation_status sonrası assetUrl'i curl ile al (transcript jsonl'den regex). Resimler page/art/ içine (render sunucusu sadece page klasörünü görür).
+  - Şablon: films/isdal/page/main.js (PLAN: satır başına çerçeveler [img,u,v,z0,z1,du,dv], her çekim ≤3 sn, beyaz flaş geçiş, üst başlık TIT, alt kelime altyazı, lib2d sp=30).
+  - Ses: etts.py de-DE-ConradNeural "<metin>" voice/nX.mp3 +4%; asr.py; tim.py 0.4 0.3 2.5 (+gaps.json). Süre ≤59 sn.
+  - Render ~2 dk; miks music_ref + sidechain; crf 20.
+- KONU: KORKU / SUÇ / ÇÖZÜLMEMİŞ GİZEM (kullanıcı: "korku bir şey bul, cinayet falan"). Gerçek ve kaynaklı, vahşet yok, çocuk kurban yok. Önceden yapılanları TEKRARLAMA (videos dalındaki dosya adlarına bak: phantom_heilbronn, haarmann, kuerten, gladbeck, hinterkaifeck, dagobert, rolex_moerder, somerton, mary_celeste, flannan, djatlow, kaspar_hauser, tanzwut, rosenheim, shipman, oetker, gladow, isdal...).
+  - Sıradaki adaylar: Lead Masks (Brezilya 1966), Max Headroom yayın korsanı (1987), Zodiac şifresi 340 (2020 çözüldü), Tamam Shud değil (yapıldı), D. B. Cooper (1971), Jack the Ripper değil (vahşet), Villisca değil (çocuk), Yuba County Five (1978), Elisa Lam değil (görüntü), Bella im Wych Elm (1943), Dyatlov değil (yapıldı), Oak Island Geldgrube, Voynich-Manuskript.
+- IKEA-Effekt Short (Metricool 458096975) kullanıcı beğenmedi: TASLAK, private. Phantom von Heilbronn zaten yapılmıştı, iptal.
+- Yayınlanan Short: 8 Ara 15:50 Die Isdal-Frau (Metricool 458158877, isdal_frau_short.mp4).
 - GitHub'daki kaomei/stickman-video-director (B4 stili) görsel üretimi için kredi istiyor, kullanılmıyor.
 - Uzun videolar aynen devam: her gün 19:00, yatay, ~3 dk. Onlarda da ses artık ücretsiz edge-tts (Artlist yok).
 
