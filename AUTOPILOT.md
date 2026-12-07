@@ -37,6 +37,12 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 - Pastel boya (crayon) tarzı kullanılmayacak.
 - Bu oturumdaki günlük görev çift üretim olmasın diye kapalı.
 
+## GÜNLÜK UZUN VİDEO (kullanıcı, 7 Ara)
+- Her gün 19:00 (Europe/Berlin) bir yatay video, YouTube type "video" (Short değil). Günlük görev 10:13'te çalışır (trig_01SWv6TmdD4DSSBHFjdeUe3b).
+- Süre artık ~3 dakika (1 dk değil). Hayatımızdan daha çok örnek ve benzetme. Karakterler daha canlı: farklı kişiler, mimikler (üzgün, mutlu, şaşkın, gözyaşı).
+- Kullanıcı uzun bir referans video atarsa: o gün onun aynısını yap ve onu at (konu, yapı, tarz aynı; müzik demucs ile ayrılabilir, kullanıcı telif yok diyor).
+- 8 ve 9 Ara zaten dolu (1 dk'lık Elefant, Zeigarnik). 3 dakikalık seri 10 Ara'da başlar: Pygmalion.
+
 ## YATAY PSİKOLOJİ SERİSİ (kullanıcı, 7 Ara)
 - Kullanıcı referans videoyu istedi: koyu arka plan, düz vektör çizim, kelime kelime beyaz altyazı (anahtar kelimeler turuncu), termometre/sayaç, çöp adam (turuncu kafa).
 - Yapı: benzetme/hikâye → "Psychologen nennen das …" → günlük örnekler → kapanış sorusu. Gerçek bilgi; efsaneyse videoda söyle.
