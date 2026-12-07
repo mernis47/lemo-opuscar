@@ -43,6 +43,11 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 - Kullanıcı uzun bir referans video atarsa: o gün onun aynısını yap ve onu at (konu, yapı, tarz aynı; müzik demucs ile ayrılabilir, kullanıcı telif yok diyor).
 - 8 ve 9 Ara zaten dolu (1 dk'lık Elefant, Zeigarnik). 3 dakikalık seri 10 Ara'da başlar: Pygmalion.
 
+## GÜNLÜK SHORT (kullanıcı, 7 Ara)
+- Her gün 1 Short, en yoğun saatten 10 dk önce. Metricool en iyi saat: her gün 16:00 → Short 15:50 (Europe/Berlin), YouTube type "short".
+- Tarz: STICKMAN oturumunun videoları gibi (kullanıcı: "Stickman olanlara bakacaksın"). Eski low-poly 3D değil. Araçlar Stickman oturumundan istendi (studio dalı stickman/).
+- Uzun videolar aynen devam: her gün 19:00, yatay, ~3 dk.
+
 ## YATAY PSİKOLOJİ SERİSİ (kullanıcı, 7 Ara)
 - Kullanıcı referans videoyu istedi: koyu arka plan, düz vektör çizim, kelime kelime beyaz altyazı (anahtar kelimeler turuncu), termometre/sayaç, çöp adam (turuncu kafa).
 - Yapı: benzetme/hikâye → "Psychologen nennen das …" → günlük örnekler → kapanış sorusu. Gerçek bilgi; efsaneyse videoda söyle.
