@@ -29,7 +29,8 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 
 ## TARZ KURALI (kullanıcı, 7 Ara)
 - Kullanıcı söylemeden görsel tarzı, ses ya da müzik kaynağını ASLA değiştirme.
-- Şu anki crayon-book tarzı bir deneme. Hachiko ve Weihnachtsfrieden (7 Ara) yayınlanınca sonuca bakılacak.
+- 7 Ara: Kullanıcı pastel boya (crayon) videolarını PAYLAŞMA dedi. Hachiko, Weihnachtsfrieden ve Shipman Metricool'da taslağa çekildi (draft, private). Crayon tarzı kullanma. Günlük görev durduruldu, kullanıcı kararını bekliyor.
+- (eski not) crayon-book tarzı bir denemeydi. Hachiko ve Weihnachtsfrieden (7 Ara) yayınlanınca sonuca bakılacak.
 - Ölçüt: eski 3D tarz 1000 izlenmede 1–3 abone getiriyordu. Crayon tarzı bununla karşılaştırıp kullanıcıya bildir.
 
 ## Üretim hattı (7 Ara 2026'dan beri)
