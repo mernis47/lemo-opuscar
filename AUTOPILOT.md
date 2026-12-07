@@ -42,3 +42,4 @@ Bu dosya kalıcı hafızadır (lemo-opuscar `studio` dalı). 6 Ara 2026'da makin
 
 ## Yayın planı
 - 7 Ara 16:00 Hachiko (planlandı) · 7 Ara 19:00 Weihnachtsfrieden 1914 (planlandı)
+- 8 Ara 16:00 Harold Shipman "Über 20 Jahre lang übersah man seine Morde" (kullanıcı isteği, planlandı). 8 Ara 19:00 boş: günlük görev doldurur.
