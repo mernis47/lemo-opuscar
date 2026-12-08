@@ -1,0 +1,25 @@
+{
+ "setup": "EIN BÜRO …",
+ "payoff": "DER SPUK VON ROSENHEIM",
+ "payoffLines": [
+  "DER SPUK",
+  "VON ROSENHEIM"
+ ],
+ "lineSizes": [
+  230,
+  150
+ ],
+ "payoffAt": 0.6,
+ "before": "art/opening-before.png",
+ "after": "art/opening-after.png",
+ "meaning": "In the haunted office the measuring recorder's needle suddenly scrawls wild spikes and the technician, physicist and police officer recoil",
+ "width": 720,
+ "height": 1280,
+ "duration": 3,
+ "region": {
+  "x": 180,
+  "y": 1010,
+  "w": 1060,
+  "h": 1010
+ }
+}
