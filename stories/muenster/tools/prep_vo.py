@@ -25,7 +25,7 @@ while i<n:
     runs.append((i*hop/sr,j*hop/sr));i=j
   else:i+=1
 def norm(w): return ''.join(c for c in w.lower() if c.isalnum())
-anc=[w for w in words if norm(w[0])==norm(ANCH)]
+anc=[words[-1]] if ANCH=='LAST' else [w for w in words if norm(w[0])==norm(ANCH)]
 if not anc: sys.exit('anchor not found: '+ANCH+' in '+' '.join(w[0] for w in words))
 anc=anc[0]
 out=[];tm=[];pos=0.0;newt=0.0
