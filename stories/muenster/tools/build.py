@@ -92,6 +92,7 @@ ev=[];Y=1340;YEL='{\\c&H00D7FF&}';WH='{\\c&HFFFFFF&}'
 for ci,c in enumerate(chunks):
   cend=chunks[ci+1][0][1] if ci+1<len(chunks) else c[-1][2]+.4
   cend=min(cend,c[-1][2]+.6)
+  if c[-1][2]<=ES+.05: cend=min(cend,ES-.05)
   for k,w in enumerate(c):
     s=w[1];e=c[k+1][1] if k+1<len(c) else cend
     if e<=s: continue
