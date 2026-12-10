@@ -33,14 +33,12 @@ Kullanıcı kararları:
    - Çalıştır: `python3 ../tools/build.py partNN partNN/part.json`, ardından aynı komut `partNN-tr` için.
 5. **Kontrol:** iki video için kontak sayfası (18 kare): altyazı senkronu ve resimler. Ses ~-15 LUFS. Süre ≤ 65 s.
 6. **Kapak:** `python3 ../tools/cover_de.py N bg.png face.png "satır1" "satır2" partNN/cover-partNN.jpg`; Türkçesi `cover_tr.py` ile `partNN-tr/kapak-partNN.jpg`.
-7. **Yükleme (Almanca):**
-   - Videoyu crf 25 +faststart ile sıkıştır.
-   - Git plumbing ile `videos` dalına `gezaehlten_partNN.mp4` ve `gezaehlten_partNN_cover.jpg` koy.
-   - Metricool ayarları: blogId 7775285, YouTube type "short", privacy public, FILM_ANIMATION, madeForKids false, isAiGeneratedContent true, videoThumbnailUrl = kapak.
-   - Başlık: "PART N – <kanca> 😨 | Die Gezählten #shorts".
-   - Saat: her gün **21:00 Europe/Berlin**.
-   - **Türkçe:** getBrandSettings'te Türkçe YouTube markası varsa (kullanıcı bağlayınca) aynı şekilde `sayilanlar_partNN.mp4` yükle. Başlık: "PART N – <kanca> 😨 | Sayılanlar #shorts". Saat: 20:00 Europe/Istanbul. Marka yoksa yükleme yapma, sadece raporda hatırlat.
-8. **Kapanış:** commit + push (claude/adoring-babbage-ouwjlf). İki MP4'ü ve kapakları SendUserFile ile gönder, Türkçe kısa rapor yaz.
+7. **Yükleme paketi (Metricool KULLANILMIYOR, limit doldu; kullanıcı elle yükler):**
+   - Sıra: önce Almanca video, sonra Türkçe video.
+   - Sonra her ikisi için `YUKLEME-PART-NN.md` yaz (örnek: YUKLEME-PART-02.md). İçinde başlık, açıklama, etiketler, ayarlar ve kapak/video yolu olsun.
+   - Almanca başlık: "PART N – <kanca> 😨 | Die Gezählten #shorts".
+   - Türkçe başlık: "PART N – <kanca> 😨 | Sayılanlar #shorts".
+8. **Kapanış:** commit + push (claude/adoring-babbage-ouwjlf). SendUserFile ile sırayla gönder: Almanca MP4 + kapak, Türkçe MP4 + kapak, YUKLEME-PART-NN.md. Başlık, açıklama ve etiketleri sohbette kopyalanabilir şekilde de yaz.
 
 Kurallar:
 - Kan ve vahşet yok, çocuk kurban yok.
