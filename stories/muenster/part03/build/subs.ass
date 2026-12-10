@@ -1,0 +1,148 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Inter Black,70,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,6,2,5,40,40,0,1
+Style: Title,Inter Black,150,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,6,0,1,9,0,5,40,40,0,1
+Style: Big,Inter Black,110,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,2,0,1,8,0,5,40,40,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.30,0:00:00.52,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Der{\c&HFFFFFF&} Mann heißt
+Dialogue: 0,0:00:00.52,0:00:00.72,Cap,,0,0,0,,{\pos(540,1340)}Der {\c&H00D7FF&}Mann{\c&HFFFFFF&} heißt
+Dialogue: 0,0:00:00.72,0:00:01.00,Cap,,0,0,0,,{\pos(540,1340)}Der Mann {\c&H00D7FF&}heißt{\c&HFFFFFF&}
+Dialogue: 0,0:00:01.00,0:00:01.96,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Jonas.{\c&HFFFFFF&}
+Dialogue: 0,0:00:01.96,0:00:02.10,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Er{\c&HFFFFFF&} flüstert drei
+Dialogue: 0,0:00:02.10,0:00:02.58,Cap,,0,0,0,,{\pos(540,1340)}Er {\c&H00D7FF&}flüstert{\c&HFFFFFF&} drei
+Dialogue: 0,0:00:02.58,0:00:03.04,Cap,,0,0,0,,{\pos(540,1340)}Er flüstert {\c&H00D7FF&}drei{\c&HFFFFFF&}
+Dialogue: 0,0:00:03.04,0:00:03.95,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Regeln.{\c&HFFFFFF&}
+Dialogue: 0,0:00:03.95,0:00:04.64,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Eins:{\c&HFFFFFF&}
+Dialogue: 0,0:00:04.64,0:00:04.82,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Kein{\c&HFFFFFF&} Lärm.
+Dialogue: 0,0:00:04.82,0:00:05.50,Cap,,0,0,0,,{\pos(540,1340)}Kein {\c&H00D7FF&}Lärm.{\c&HFFFFFF&}
+Dialogue: 0,0:00:05.50,0:00:06.39,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Zwei:{\c&HFFFFFF&}
+Dialogue: 0,0:00:06.39,0:00:06.61,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Nicht{\c&HFFFFFF&} antworten.
+Dialogue: 0,0:00:06.61,0:00:07.78,Cap,,0,0,0,,{\pos(540,1340)}Nicht {\c&H00D7FF&}antworten.{\c&HFFFFFF&}
+Dialogue: 0,0:00:07.78,0:00:08.74,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Drei:{\c&HFFFFFF&}
+Dialogue: 0,0:00:08.86,0:00:09.10,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Nie{\c&HFFFFFF&} in den
+Dialogue: 0,0:00:09.10,0:00:09.63,Cap,,0,0,0,,{\pos(540,1340)}Nie {\c&H00D7FF&}in{\c&HFFFFFF&} den
+Dialogue: 0,0:00:09.63,0:00:09.77,Cap,,0,0,0,,{\pos(540,1340)}Nie in {\c&H00D7FF&}den{\c&HFFFFFF&}
+Dialogue: 0,0:00:09.77,0:00:10.42,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Nebel.{\c&HFFFFFF&}
+Dialogue: 0,0:00:10.42,0:00:10.76,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Hinter{\c&HFFFFFF&} ihnen knackt
+Dialogue: 0,0:00:10.76,0:00:11.04,Cap,,0,0,0,,{\pos(540,1340)}Hinter {\c&H00D7FF&}ihnen{\c&HFFFFFF&} knackt
+Dialogue: 0,0:00:11.04,0:00:11.62,Cap,,0,0,0,,{\pos(540,1340)}Hinter ihnen {\c&H00D7FF&}knackt{\c&HFFFFFF&}
+Dialogue: 0,0:00:11.62,0:00:11.72,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}der{\c&HFFFFFF&} Zug.
+Dialogue: 0,0:00:11.72,0:00:12.46,Cap,,0,0,0,,{\pos(540,1340)}der {\c&H00D7FF&}Zug.{\c&HFFFFFF&}
+Dialogue: 0,0:00:12.46,0:00:12.60,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Das{\c&HFFFFFF&} Feuer frisst
+Dialogue: 0,0:00:12.60,0:00:12.88,Cap,,0,0,0,,{\pos(540,1340)}Das {\c&H00D7FF&}Feuer{\c&HFFFFFF&} frisst
+Dialogue: 0,0:00:12.88,0:00:13.40,Cap,,0,0,0,,{\pos(540,1340)}Das Feuer {\c&H00D7FF&}frisst{\c&HFFFFFF&}
+Dialogue: 0,0:00:13.40,0:00:13.68,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}sich{\c&HFFFFFF&} zum Tank.
+Dialogue: 0,0:00:13.68,0:00:13.94,Cap,,0,0,0,,{\pos(540,1340)}sich {\c&H00D7FF&}zum{\c&HFFFFFF&} Tank.
+Dialogue: 0,0:00:13.94,0:00:14.85,Cap,,0,0,0,,{\pos(540,1340)}sich zum {\c&H00D7FF&}Tank.{\c&HFFFFFF&}
+Dialogue: 0,0:00:14.85,0:00:15.21,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Jonas{\c&HFFFFFF&} packt Lena:
+Dialogue: 0,0:00:15.21,0:00:15.81,Cap,,0,0,0,,{\pos(540,1340)}Jonas {\c&H00D7FF&}packt{\c&HFFFFFF&} Lena:
+Dialogue: 0,0:00:15.81,0:00:16.44,Cap,,0,0,0,,{\pos(540,1340)}Jonas packt {\c&H00D7FF&}Lena:{\c&HFFFFFF&}
+Dialogue: 0,0:00:16.44,0:00:16.78,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}„Gleich{\c&HFFFFFF&} knallt es.
+Dialogue: 0,0:00:16.78,0:00:17.34,Cap,,0,0,0,,{\pos(540,1340)}„Gleich {\c&H00D7FF&}knallt{\c&HFFFFFF&} es.
+Dialogue: 0,0:00:17.34,0:00:18.06,Cap,,0,0,0,,{\pos(540,1340)}„Gleich knallt {\c&H00D7FF&}es.{\c&HFFFFFF&}
+Dialogue: 0,0:00:18.06,0:00:18.36,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Dann{\c&HFFFFFF&} kommen sie
+Dialogue: 0,0:00:18.36,0:00:19.02,Cap,,0,0,0,,{\pos(540,1340)}Dann {\c&H00D7FF&}kommen{\c&HFFFFFF&} sie
+Dialogue: 0,0:00:19.02,0:00:19.30,Cap,,0,0,0,,{\pos(540,1340)}Dann kommen {\c&H00D7FF&}sie{\c&HFFFFFF&}
+Dialogue: 0,0:00:19.30,0:00:19.99,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}alle.“{\c&HFFFFFF&}
+Dialogue: 0,0:00:19.99,0:00:20.19,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Ein{\c&HFFFFFF&} Knall.
+Dialogue: 0,0:00:20.19,0:00:20.95,Cap,,0,0,0,,{\pos(540,1340)}Ein {\c&H00D7FF&}Knall.{\c&HFFFFFF&}
+Dialogue: 0,0:00:20.95,0:00:21.23,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Glas{\c&HFFFFFF&} regnet über
+Dialogue: 0,0:00:21.23,0:00:21.77,Cap,,0,0,0,,{\pos(540,1340)}Glas {\c&H00D7FF&}regnet{\c&HFFFFFF&} über
+Dialogue: 0,0:00:21.77,0:00:21.97,Cap,,0,0,0,,{\pos(540,1340)}Glas regnet {\c&H00D7FF&}über{\c&HFFFFFF&}
+Dialogue: 0,0:00:21.97,0:00:22.13,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}den{\c&HFFFFFF&} Domplatz.
+Dialogue: 0,0:00:22.13,0:00:22.67,Cap,,0,0,0,,{\pos(540,1340)}den {\c&H00D7FF&}Domplatz.{\c&HFFFFFF&}
+Dialogue: 0,0:00:22.67,0:00:23.53,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Aus{\c&HFFFFFF&} dem Nebel
+Dialogue: 0,0:00:23.53,0:00:23.69,Cap,,0,0,0,,{\pos(540,1340)}Aus {\c&H00D7FF&}dem{\c&HFFFFFF&} Nebel
+Dialogue: 0,0:00:23.69,0:00:24.11,Cap,,0,0,0,,{\pos(540,1340)}Aus dem {\c&H00D7FF&}Nebel{\c&HFFFFFF&}
+Dialogue: 0,0:00:24.11,0:00:24.55,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}lösen{\c&HFFFFFF&} sich die
+Dialogue: 0,0:00:24.55,0:00:24.73,Cap,,0,0,0,,{\pos(540,1340)}lösen {\c&H00D7FF&}sich{\c&HFFFFFF&} die
+Dialogue: 0,0:00:24.73,0:00:24.91,Cap,,0,0,0,,{\pos(540,1340)}lösen sich {\c&H00D7FF&}die{\c&HFFFFFF&}
+Dialogue: 0,0:00:24.91,0:00:25.85,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Gestalten.{\c&HFFFFFF&}
+Dialogue: 0,0:00:25.85,0:00:26.43,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Hunderte.{\c&HFFFFFF&}
+Dialogue: 0,0:00:26.43,0:00:27.85,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Lautlos.{\c&HFFFFFF&}
+Dialogue: 0,0:00:27.85,0:00:28.69,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Schnell.{\c&HFFFFFF&}
+Dialogue: 0,0:00:28.69,0:00:28.91,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}„Zum{\c&HFFFFFF&} Dom!“,
+Dialogue: 0,0:00:28.91,0:00:29.31,Cap,,0,0,0,,{\pos(540,1340)}„Zum {\c&H00D7FF&}Dom!“,{\c&HFFFFFF&}
+Dialogue: 0,0:00:29.31,0:00:29.91,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}ruft{\c&HFFFFFF&} die Ärztin.
+Dialogue: 0,0:00:29.91,0:00:30.07,Cap,,0,0,0,,{\pos(540,1340)}ruft {\c&H00D7FF&}die{\c&HFFFFFF&} Ärztin.
+Dialogue: 0,0:00:30.07,0:00:30.57,Cap,,0,0,0,,{\pos(540,1340)}ruft die {\c&H00D7FF&}Ärztin.{\c&HFFFFFF&}
+Dialogue: 0,0:00:30.57,0:00:31.20,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Dreizehn{\c&HFFFFFF&} Menschen rennen.
+Dialogue: 0,0:00:31.20,0:00:31.82,Cap,,0,0,0,,{\pos(540,1340)}Dreizehn {\c&H00D7FF&}Menschen{\c&HFFFFFF&} rennen.
+Dialogue: 0,0:00:31.82,0:00:32.60,Cap,,0,0,0,,{\pos(540,1340)}Dreizehn Menschen {\c&H00D7FF&}rennen.{\c&HFFFFFF&}
+Dialogue: 0,0:00:32.60,0:00:32.92,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Lena{\c&HFFFFFF&} hört Schritte
+Dialogue: 0,0:00:32.92,0:00:33.28,Cap,,0,0,0,,{\pos(540,1340)}Lena {\c&H00D7FF&}hört{\c&HFFFFFF&} Schritte
+Dialogue: 0,0:00:33.28,0:00:33.70,Cap,,0,0,0,,{\pos(540,1340)}Lena hört {\c&H00D7FF&}Schritte{\c&HFFFFFF&}
+Dialogue: 0,0:00:33.70,0:00:33.96,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}hinter{\c&HFFFFFF&} sich.
+Dialogue: 0,0:00:33.96,0:00:34.49,Cap,,0,0,0,,{\pos(540,1340)}hinter {\c&H00D7FF&}sich.{\c&HFFFFFF&}
+Dialogue: 0,0:00:34.49,0:00:34.93,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Keine{\c&HFFFFFF&} Schritte von
+Dialogue: 0,0:00:34.93,0:00:35.37,Cap,,0,0,0,,{\pos(540,1340)}Keine {\c&H00D7FF&}Schritte{\c&HFFFFFF&} von
+Dialogue: 0,0:00:35.37,0:00:35.61,Cap,,0,0,0,,{\pos(540,1340)}Keine Schritte {\c&H00D7FF&}von{\c&HFFFFFF&}
+Dialogue: 0,0:00:35.61,0:00:36.57,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Menschen.{\c&HFFFFFF&}
+Dialogue: 0,0:00:36.57,0:00:36.85,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Sie{\c&HFFFFFF&} reißt eine
+Dialogue: 0,0:00:36.85,0:00:37.17,Cap,,0,0,0,,{\pos(540,1340)}Sie {\c&H00D7FF&}reißt{\c&HFFFFFF&} eine
+Dialogue: 0,0:00:37.17,0:00:37.35,Cap,,0,0,0,,{\pos(540,1340)}Sie reißt {\c&H00D7FF&}eine{\c&HFFFFFF&}
+Dialogue: 0,0:00:37.35,0:00:37.97,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Blechdose{\c&HFFFFFF&} aus dem
+Dialogue: 0,0:00:37.97,0:00:38.23,Cap,,0,0,0,,{\pos(540,1340)}Blechdose {\c&H00D7FF&}aus{\c&HFFFFFF&} dem
+Dialogue: 0,0:00:38.23,0:00:38.37,Cap,,0,0,0,,{\pos(540,1340)}Blechdose aus {\c&H00D7FF&}dem{\c&HFFFFFF&}
+Dialogue: 0,0:00:38.37,0:00:38.85,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Rucksack{\c&HFFFFFF&} und wirft
+Dialogue: 0,0:00:38.85,0:00:39.07,Cap,,0,0,0,,{\pos(540,1340)}Rucksack {\c&H00D7FF&}und{\c&HFFFFFF&} wirft
+Dialogue: 0,0:00:39.07,0:00:39.43,Cap,,0,0,0,,{\pos(540,1340)}Rucksack und {\c&H00D7FF&}wirft{\c&HFFFFFF&}
+Dialogue: 0,0:00:39.43,0:00:39.59,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}sie{\c&HFFFFFF&} nach links.
+Dialogue: 0,0:00:39.59,0:00:39.77,Cap,,0,0,0,,{\pos(540,1340)}sie {\c&H00D7FF&}nach{\c&HFFFFFF&} links.
+Dialogue: 0,0:00:39.77,0:00:40.40,Cap,,0,0,0,,{\pos(540,1340)}sie nach {\c&H00D7FF&}links.{\c&HFFFFFF&}
+Dialogue: 0,0:00:40.40,0:00:41.27,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Klirren.{\c&HFFFFFF&}
+Dialogue: 0,0:00:41.27,0:00:41.49,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Die{\c&HFFFFFF&} Gestalten drehen
+Dialogue: 0,0:00:41.49,0:00:41.89,Cap,,0,0,0,,{\pos(540,1340)}Die {\c&H00D7FF&}Gestalten{\c&HFFFFFF&} drehen
+Dialogue: 0,0:00:41.89,0:00:42.35,Cap,,0,0,0,,{\pos(540,1340)}Die Gestalten {\c&H00D7FF&}drehen{\c&HFFFFFF&}
+Dialogue: 0,0:00:42.35,0:00:42.95,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}ab.{\c&HFFFFFF&}
+Dialogue: 0,0:00:42.95,0:00:43.09,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Das{\c&HFFFFFF&} Domportal fällt
+Dialogue: 0,0:00:43.09,0:00:43.99,Cap,,0,0,0,,{\pos(540,1340)}Das {\c&H00D7FF&}Domportal{\c&HFFFFFF&} fällt
+Dialogue: 0,0:00:43.99,0:00:44.25,Cap,,0,0,0,,{\pos(540,1340)}Das Domportal {\c&H00D7FF&}fällt{\c&HFFFFFF&}
+Dialogue: 0,0:00:44.25,0:00:44.91,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}zu.{\c&HFFFFFF&}
+Dialogue: 0,0:00:44.91,0:00:45.01,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Der{\c&HFFFFFF&} Polizist zählt.
+Dialogue: 0,0:00:45.01,0:00:45.55,Cap,,0,0,0,,{\pos(540,1340)}Der {\c&H00D7FF&}Polizist{\c&HFFFFFF&} zählt.
+Dialogue: 0,0:00:45.55,0:00:45.93,Cap,,0,0,0,,{\pos(540,1340)}Der Polizist {\c&H00D7FF&}zählt.{\c&HFFFFFF&}
+Dialogue: 0,0:00:45.93,0:00:47.21,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Dreizehn.{\c&HFFFFFF&}
+Dialogue: 0,0:00:47.21,0:00:47.47,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Alle{\c&HFFFFFF&} da.
+Dialogue: 0,0:00:47.47,0:00:47.75,Cap,,0,0,0,,{\pos(540,1340)}Alle {\c&H00D7FF&}da.{\c&HFFFFFF&}
+Dialogue: 0,0:00:47.75,0:00:48.60,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Dann{\c&HFFFFFF&} starrt er
+Dialogue: 0,0:00:48.60,0:00:49.28,Cap,,0,0,0,,{\pos(540,1340)}Dann {\c&H00D7FF&}starrt{\c&HFFFFFF&} er
+Dialogue: 0,0:00:49.28,0:00:49.36,Cap,,0,0,0,,{\pos(540,1340)}Dann starrt {\c&H00D7FF&}er{\c&HFFFFFF&}
+Dialogue: 0,0:00:49.36,0:00:49.54,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}auf{\c&HFFFFFF&} die Handschelle
+Dialogue: 0,0:00:49.54,0:00:49.68,Cap,,0,0,0,,{\pos(540,1340)}auf {\c&H00D7FF&}die{\c&HFFFFFF&} Handschelle
+Dialogue: 0,0:00:49.68,0:00:50.28,Cap,,0,0,0,,{\pos(540,1340)}auf die {\c&H00D7FF&}Handschelle{\c&HFFFFFF&}
+Dialogue: 0,0:00:50.28,0:00:50.44,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}an{\c&HFFFFFF&} seinem Gürtel.
+Dialogue: 0,0:00:50.44,0:00:50.62,Cap,,0,0,0,,{\pos(540,1340)}an {\c&H00D7FF&}seinem{\c&HFFFFFF&} Gürtel.
+Dialogue: 0,0:00:50.62,0:00:51.45,Cap,,0,0,0,,{\pos(540,1340)}an seinem {\c&H00D7FF&}Gürtel.{\c&HFFFFFF&}
+Dialogue: 0,0:00:51.45,0:00:52.30,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Offen.{\c&HFFFFFF&}
+Dialogue: 0,0:00:52.30,0:00:52.83,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Leer.{\c&HFFFFFF&}
+Dialogue: 0,0:00:52.83,0:00:53.27,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}„Mein{\c&HFFFFFF&} Gefangener.
+Dialogue: 0,0:00:53.27,0:00:54.63,Cap,,0,0,0,,{\pos(540,1340)}„Mein {\c&H00D7FF&}Gefangener.{\c&HFFFFFF&}
+Dialogue: 0,0:00:54.63,0:00:54.79,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Er{\c&HFFFFFF&} war im
+Dialogue: 0,0:00:54.79,0:00:54.97,Cap,,0,0,0,,{\pos(540,1340)}Er {\c&H00D7FF&}war{\c&HFFFFFF&} im
+Dialogue: 0,0:00:54.97,0:00:55.09,Cap,,0,0,0,,{\pos(540,1340)}Er war {\c&H00D7FF&}im{\c&HFFFFFF&}
+Dialogue: 0,0:00:55.09,0:00:55.89,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Zug.“{\c&HFFFFFF&}
+Dialogue: 0,0:00:55.89,0:00:56.11,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Aber{\c&HFFFFFF&} wer ist
+Dialogue: 0,0:00:56.11,0:00:56.37,Cap,,0,0,0,,{\pos(540,1340)}Aber {\c&H00D7FF&}wer{\c&HFFFFFF&} ist
+Dialogue: 0,0:00:56.37,0:00:56.69,Cap,,0,0,0,,{\pos(540,1340)}Aber wer {\c&H00D7FF&}ist{\c&HFFFFFF&}
+Dialogue: 0,0:00:56.69,0:00:56.95,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}dann{\c&HFFFFFF&} der Dreizehnte?
+Dialogue: 0,0:00:56.95,0:00:57.21,Cap,,0,0,0,,{\pos(540,1340)}dann {\c&H00D7FF&}der{\c&HFFFFFF&} Dreizehnte?
+Dialogue: 0,0:00:57.21,0:00:58.11,Cap,,0,0,0,,{\pos(540,1340)}dann der {\c&H00D7FF&}Dreizehnte?{\c&HFFFFFF&}
+Dialogue: 1,0:00:58.16,0:01:00.48,Cap,,0,0,0,,{\pos(540,1340)\i1\c&HE0E0FF&\fad(150,250)}„Ich.“
+Dialogue: 1,0:00:00.05,0:00:02.60,Title,,0,0,0,,{\pos(540,420)\fad(60,250)\t(0,180,\fscx112\fscy112)\t(180,400,\fscx100\fscy100)}PART 3
+Dialogue: 1,0:00:00.10,0:00:02.60,Cap,,0,0,0,,{\pos(540,560)\fs46\c&HC8C8C8&\fad(200,250)}DIE GEZÄHLTEN
+Dialogue: 1,0:00:03.95,0:00:04.95,Big,,0,0,0,,{\pos(540,520)\fad(120,200)}1
+Dialogue: 1,0:00:06.09,0:00:07.09,Big,,0,0,0,,{\pos(540,520)\fad(120,200)}2
+Dialogue: 1,0:00:08.22,0:00:09.22,Big,,0,0,0,,{\pos(540,520)\fad(120,200)}3
+Dialogue: 1,0:00:45.59,0:00:47.19,Big,,0,0,0,,{\pos(540,520)\fad(120,200)}13
+Dialogue: 1,0:00:56.57,0:00:58.57,Big,,0,0,0,,{\pos(540,520)\c&H2020E0&\fad(120,200)}14?
+Dialogue: 1,0:01:01.03,0:01:02.83,Big,,0,0,0,,{\pos(540,900)\fad(200,0)}Part 4
+Dialogue: 1,0:01:01.23,0:01:02.83,Cap,,0,0,0,,{\pos(540,1040)\c&HC8C8C8&\fad(200,0)}morgen · 00:13
