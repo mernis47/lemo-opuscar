@@ -1,0 +1,148 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Inter Black,70,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,6,2,5,40,40,0,1
+Style: Title,Inter Black,150,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,6,0,1,9,0,5,40,40,0,1
+Style: Big,Inter Black,110,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,2,0,1,8,0,5,40,40,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.30,0:00:00.55,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Dün{\c&HFFFFFF&} gece Lena,
+Dialogue: 0,0:00:00.55,0:00:00.76,Cap,,0,0,0,,{\pos(540,1340)}Dün {\c&H00D7FF&}gece{\c&HFFFFFF&} Lena,
+Dialogue: 0,0:00:00.76,0:00:01.61,Cap,,0,0,0,,{\pos(540,1340)}Dün gece {\c&H00D7FF&}Lena,{\c&HFFFFFF&}
+Dialogue: 0,0:00:01.61,0:00:01.78,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}gece{\c&HFFFFFF&} yarısını on
+Dialogue: 0,0:00:01.78,0:00:02.27,Cap,,0,0,0,,{\pos(540,1340)}gece {\c&H00D7FF&}yarısını{\c&HFFFFFF&} on
+Dialogue: 0,0:00:02.27,0:00:02.66,Cap,,0,0,0,,{\pos(540,1340)}gece yarısını {\c&H00D7FF&}on{\c&HFFFFFF&}
+Dialogue: 0,0:00:02.66,0:00:03.06,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}üç{\c&HFFFFFF&} geçe o
+Dialogue: 0,0:00:03.06,0:00:03.45,Cap,,0,0,0,,{\pos(540,1340)}üç {\c&H00D7FF&}geçe{\c&HFFFFFF&} o
+Dialogue: 0,0:00:03.45,0:00:03.58,Cap,,0,0,0,,{\pos(540,1340)}üç geçe {\c&H00D7FF&}o{\c&HFFFFFF&}
+Dialogue: 0,0:00:03.58,0:00:03.92,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}boruyu{\c&HFFFFFF&} duydu.
+Dialogue: 0,0:00:03.92,0:00:04.49,Cap,,0,0,0,,{\pos(540,1340)}boruyu {\c&H00D7FF&}duydu.{\c&HFFFFFF&}
+Dialogue: 0,0:00:04.49,0:00:04.82,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Bugün{\c&HFFFFFF&} Münster bomboş.
+Dialogue: 0,0:00:04.82,0:00:05.55,Cap,,0,0,0,,{\pos(540,1340)}Bugün {\c&H00D7FF&}Münster{\c&HFFFFFF&} bomboş.
+Dialogue: 0,0:00:05.55,0:00:06.26,Cap,,0,0,0,,{\pos(540,1340)}Bugün Münster {\c&H00D7FF&}bomboş.{\c&HFFFFFF&}
+Dialogue: 0,0:00:06.26,0:00:06.49,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Ne{\c&HFFFFFF&} araba var,
+Dialogue: 0,0:00:06.49,0:00:06.93,Cap,,0,0,0,,{\pos(540,1340)}Ne {\c&H00D7FF&}araba{\c&HFFFFFF&} var,
+Dialogue: 0,0:00:06.93,0:00:07.45,Cap,,0,0,0,,{\pos(540,1340)}Ne araba {\c&H00D7FF&}var,{\c&HFFFFFF&}
+Dialogue: 0,0:00:07.45,0:00:07.54,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}ne{\c&HFFFFFF&} ışık.
+Dialogue: 0,0:00:07.54,0:00:08.18,Cap,,0,0,0,,{\pos(540,1340)}ne {\c&H00D7FF&}ışık.{\c&HFFFFFF&}
+Dialogue: 0,0:00:08.18,0:00:08.63,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Şehirdeki{\c&HFFFFFF&} bütün saatler
+Dialogue: 0,0:00:08.63,0:00:08.91,Cap,,0,0,0,,{\pos(540,1340)}Şehirdeki {\c&H00D7FF&}bütün{\c&HFFFFFF&} saatler
+Dialogue: 0,0:00:08.91,0:00:09.52,Cap,,0,0,0,,{\pos(540,1340)}Şehirdeki bütün {\c&H00D7FF&}saatler{\c&HFFFFFF&}
+Dialogue: 0,0:00:09.52,0:00:09.80,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}gece{\c&HFFFFFF&} yarısını on
+Dialogue: 0,0:00:09.80,0:00:10.31,Cap,,0,0,0,,{\pos(540,1340)}gece {\c&H00D7FF&}yarısını{\c&HFFFFFF&} on
+Dialogue: 0,0:00:10.31,0:00:10.57,Cap,,0,0,0,,{\pos(540,1340)}gece yarısını {\c&H00D7FF&}on{\c&HFFFFFF&}
+Dialogue: 0,0:00:10.57,0:00:10.83,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}üç{\c&HFFFFFF&} geçeyi gösteriyor.
+Dialogue: 0,0:00:10.83,0:00:11.09,Cap,,0,0,0,,{\pos(540,1340)}üç {\c&H00D7FF&}geçeyi{\c&HFFFFFF&} gösteriyor.
+Dialogue: 0,0:00:11.09,0:00:12.22,Cap,,0,0,0,,{\pos(540,1340)}üç geçeyi {\c&H00D7FF&}gösteriyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:12.24,0:00:12.30,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Sonra{\c&HFFFFFF&} metal çığlık
+Dialogue: 0,0:00:12.30,0:00:12.88,Cap,,0,0,0,,{\pos(540,1340)}Sonra {\c&H00D7FF&}metal{\c&HFFFFFF&} çığlık
+Dialogue: 0,0:00:12.88,0:00:13.39,Cap,,0,0,0,,{\pos(540,1340)}Sonra metal {\c&H00D7FF&}çığlık{\c&HFFFFFF&}
+Dialogue: 0,0:00:13.39,0:00:14.00,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}atıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:14.00,0:00:14.29,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Lena{\c&HFFFFFF&} Domplatz'a koşuyor.
+Dialogue: 0,0:00:14.29,0:00:15.18,Cap,,0,0,0,,{\pos(540,1340)}Lena {\c&H00D7FF&}Domplatz'a{\c&HFFFFFF&} koşuyor.
+Dialogue: 0,0:00:15.18,0:00:15.85,Cap,,0,0,0,,{\pos(540,1340)}Lena Domplatz'a {\c&H00D7FF&}koşuyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:15.85,0:00:16.14,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Orada{\c&HFFFFFF&} bir tren
+Dialogue: 0,0:00:16.14,0:00:16.25,Cap,,0,0,0,,{\pos(540,1340)}Orada {\c&H00D7FF&}bir{\c&HFFFFFF&} tren
+Dialogue: 0,0:00:16.25,0:00:16.56,Cap,,0,0,0,,{\pos(540,1340)}Orada bir {\c&H00D7FF&}tren{\c&HFFFFFF&}
+Dialogue: 0,0:00:16.56,0:00:17.39,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}yatıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:17.39,0:00:18.18,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Devrilmiş,{\c&HFFFFFF&}
+Dialogue: 0,0:00:18.18,0:00:18.60,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}ağaçların{\c&HFFFFFF&} arasında.
+Dialogue: 0,0:00:18.60,0:00:19.29,Cap,,0,0,0,,{\pos(540,1340)}ağaçların {\c&H00D7FF&}arasında.{\c&HFFFFFF&}
+Dialogue: 0,0:00:19.29,0:00:19.52,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Burada{\c&HFFFFFF&} ray yok.
+Dialogue: 0,0:00:19.52,0:00:19.76,Cap,,0,0,0,,{\pos(540,1340)}Burada {\c&H00D7FF&}ray{\c&HFFFFFF&} yok.
+Dialogue: 0,0:00:19.76,0:00:20.25,Cap,,0,0,0,,{\pos(540,1340)}Burada ray {\c&H00D7FF&}yok.{\c&HFFFFFF&}
+Dialogue: 0,0:00:20.25,0:00:20.65,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}İnsanlar{\c&HFFFFFF&} camlardan
+Dialogue: 0,0:00:20.65,0:00:21.34,Cap,,0,0,0,,{\pos(540,1340)}İnsanlar {\c&H00D7FF&}camlardan{\c&HFFFFFF&}
+Dialogue: 0,0:00:21.34,0:00:21.98,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}sürünerek{\c&HFFFFFF&} çıkıyor.
+Dialogue: 0,0:00:21.98,0:00:22.67,Cap,,0,0,0,,{\pos(540,1340)}sürünerek {\c&H00D7FF&}çıkıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:22.67,0:00:22.80,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Bir{\c&HFFFFFF&} doktor bağırıyor:
+Dialogue: 0,0:00:22.80,0:00:23.18,Cap,,0,0,0,,{\pos(540,1340)}Bir {\c&H00D7FF&}doktor{\c&HFFFFFF&} bağırıyor:
+Dialogue: 0,0:00:23.18,0:00:23.55,Cap,,0,0,0,,{\pos(540,1340)}Bir doktor {\c&H00D7FF&}bağırıyor:{\c&HFFFFFF&}
+Dialogue: 0,0:00:23.55,0:00:24.22,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}"Yaralı{\c&HFFFFFF&} olan bana
+Dialogue: 0,0:00:24.22,0:00:24.48,Cap,,0,0,0,,{\pos(540,1340)}"Yaralı {\c&H00D7FF&}olan{\c&HFFFFFF&} bana
+Dialogue: 0,0:00:24.48,0:00:24.68,Cap,,0,0,0,,{\pos(540,1340)}"Yaralı olan {\c&H00D7FF&}bana{\c&HFFFFFF&}
+Dialogue: 0,0:00:24.68,0:00:25.64,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}gelsin!"{\c&HFFFFFF&}
+Dialogue: 0,0:00:25.64,0:00:25.84,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Bir{\c&HFFFFFF&} polis hayatta
+Dialogue: 0,0:00:25.84,0:00:25.85,Cap,,0,0,0,,{\pos(540,1340)}Bir {\c&H00D7FF&}polis{\c&HFFFFFF&} hayatta
+Dialogue: 0,0:00:25.85,0:00:26.27,Cap,,0,0,0,,{\pos(540,1340)}Bir polis {\c&H00D7FF&}hayatta{\c&HFFFFFF&}
+Dialogue: 0,0:00:26.27,0:00:26.78,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}kalanları{\c&HFFFFFF&} sayıyor.
+Dialogue: 0,0:00:26.78,0:00:27.18,Cap,,0,0,0,,{\pos(540,1340)}kalanları {\c&H00D7FF&}sayıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:27.18,0:00:27.66,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}On{\c&HFFFFFF&} iki.
+Dialogue: 0,0:00:27.66,0:00:28.14,Cap,,0,0,0,,{\pos(540,1340)}On {\c&H00D7FF&}iki.{\c&HFFFFFF&}
+Dialogue: 0,0:00:28.14,0:00:28.26,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Lena{\c&HFFFFFF&} ile on
+Dialogue: 0,0:00:28.26,0:00:28.55,Cap,,0,0,0,,{\pos(540,1340)}Lena {\c&H00D7FF&}ile{\c&HFFFFFF&} on
+Dialogue: 0,0:00:28.55,0:00:29.10,Cap,,0,0,0,,{\pos(540,1340)}Lena ile {\c&H00D7FF&}on{\c&HFFFFFF&}
+Dialogue: 0,0:00:29.10,0:00:29.65,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}üç.{\c&HFFFFFF&}
+Dialogue: 0,0:00:29.65,0:00:29.70,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Lena{\c&HFFFFFF&} Promenade'a koşuyor,
+Dialogue: 0,0:00:29.70,0:00:30.37,Cap,,0,0,0,,{\pos(540,1340)}Lena {\c&H00D7FF&}Promenade'a{\c&HFFFFFF&} koşuyor,
+Dialogue: 0,0:00:30.37,0:00:31.17,Cap,,0,0,0,,{\pos(540,1340)}Lena Promenade'a {\c&H00D7FF&}koşuyor,{\c&HFFFFFF&}
+Dialogue: 0,0:00:31.17,0:00:31.63,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}kardeşini{\c&HFFFFFF&} arıyor.
+Dialogue: 0,0:00:31.63,0:00:32.15,Cap,,0,0,0,,{\pos(540,1340)}kardeşini {\c&H00D7FF&}arıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:32.15,0:00:32.61,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Şebeke{\c&HFFFFFF&} yok.
+Dialogue: 0,0:00:32.61,0:00:33.04,Cap,,0,0,0,,{\pos(540,1340)}Şebeke {\c&H00D7FF&}yok.{\c&HFFFFFF&}
+Dialogue: 0,0:00:33.04,0:00:33.47,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Sadece{\c&HFFFFFF&} sis.
+Dialogue: 0,0:00:33.47,0:00:34.05,Cap,,0,0,0,,{\pos(540,1340)}Sadece {\c&H00D7FF&}sis.{\c&HFFFFFF&}
+Dialogue: 0,0:00:34.05,0:00:34.63,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Sisin{\c&HFFFFFF&} içine giriyor.
+Dialogue: 0,0:00:34.63,0:00:34.96,Cap,,0,0,0,,{\pos(540,1340)}Sisin {\c&H00D7FF&}içine{\c&HFFFFFF&} giriyor.
+Dialogue: 0,0:00:34.96,0:00:35.36,Cap,,0,0,0,,{\pos(540,1340)}Sisin içine {\c&H00D7FF&}giriyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:35.36,0:00:35.75,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}On{\c&HFFFFFF&} adım.
+Dialogue: 0,0:00:35.75,0:00:36.06,Cap,,0,0,0,,{\pos(540,1340)}On {\c&H00D7FF&}adım.{\c&HFFFFFF&}
+Dialogue: 0,0:00:36.06,0:00:36.74,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Yirmi.{\c&HFFFFFF&}
+Dialogue: 0,0:00:36.74,0:00:36.96,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Ve{\c&HFFFFFF&} yine Domplatz'a
+Dialogue: 0,0:00:36.96,0:00:37.24,Cap,,0,0,0,,{\pos(540,1340)}Ve {\c&H00D7FF&}yine{\c&HFFFFFF&} Domplatz'a
+Dialogue: 0,0:00:37.24,0:00:38.04,Cap,,0,0,0,,{\pos(540,1340)}Ve yine {\c&H00D7FF&}Domplatz'a{\c&HFFFFFF&}
+Dialogue: 0,0:00:38.04,0:00:38.63,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}çıkıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:38.63,0:00:38.97,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Trenin{\c&HFFFFFF&} önüne.
+Dialogue: 0,0:00:38.97,0:00:39.58,Cap,,0,0,0,,{\pos(540,1340)}Trenin {\c&H00D7FF&}önüne.{\c&HFFFFFF&}
+Dialogue: 0,0:00:39.58,0:00:39.96,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Siste{\c&HFFFFFF&} gölgeler kıpırdıyor.
+Dialogue: 0,0:00:39.96,0:00:40.50,Cap,,0,0,0,,{\pos(540,1340)}Siste {\c&H00D7FF&}gölgeler{\c&HFFFFFF&} kıpırdıyor.
+Dialogue: 0,0:00:40.50,0:00:41.52,Cap,,0,0,0,,{\pos(540,1340)}Siste gölgeler {\c&H00D7FF&}kıpırdıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:41.52,0:00:42.23,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Sessizce.{\c&HFFFFFF&}
+Dialogue: 0,0:00:42.23,0:00:42.74,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Gürültüye{\c&HFFFFFF&} doğru geliyorlar.
+Dialogue: 0,0:00:42.74,0:00:42.95,Cap,,0,0,0,,{\pos(540,1340)}Gürültüye {\c&H00D7FF&}doğru{\c&HFFFFFF&} geliyorlar.
+Dialogue: 0,0:00:42.95,0:00:43.77,Cap,,0,0,0,,{\pos(540,1340)}Gürültüye doğru {\c&H00D7FF&}geliyorlar.{\c&HFFFFFF&}
+Dialogue: 0,0:00:43.77,0:00:44.08,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Sonra{\c&HFFFFFF&} bir ses
+Dialogue: 0,0:00:44.08,0:00:44.32,Cap,,0,0,0,,{\pos(540,1340)}Sonra {\c&H00D7FF&}bir{\c&HFFFFFF&} ses
+Dialogue: 0,0:00:44.32,0:00:44.67,Cap,,0,0,0,,{\pos(540,1340)}Sonra bir {\c&H00D7FF&}ses{\c&HFFFFFF&}
+Dialogue: 0,0:00:44.67,0:00:44.81,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}onun{\c&HFFFFFF&} adını çağırıyor.
+Dialogue: 0,0:00:44.81,0:00:45.29,Cap,,0,0,0,,{\pos(540,1340)}onun {\c&H00D7FF&}adını{\c&HFFFFFF&} çağırıyor.
+Dialogue: 0,0:00:45.29,0:00:45.78,Cap,,0,0,0,,{\pos(540,1340)}onun adını {\c&H00D7FF&}çağırıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:00:45.78,0:00:46.77,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Büyükannesinin{\c&HFFFFFF&} sesi.
+Dialogue: 0,0:00:46.77,0:00:47.59,Cap,,0,0,0,,{\pos(540,1340)}Büyükannesinin {\c&H00D7FF&}sesi.{\c&HFFFFFF&}
+Dialogue: 0,0:00:51.56,0:00:51.76,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Ama{\c&HFFFFFF&} büyükannesi bir
+Dialogue: 0,0:00:51.76,0:00:52.20,Cap,,0,0,0,,{\pos(540,1340)}Ama {\c&H00D7FF&}büyükannesi{\c&HFFFFFF&} bir
+Dialogue: 0,0:00:52.20,0:00:52.47,Cap,,0,0,0,,{\pos(540,1340)}Ama büyükannesi {\c&H00D7FF&}bir{\c&HFFFFFF&}
+Dialogue: 0,0:00:52.47,0:00:52.95,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}yıldır{\c&HFFFFFF&} ölü.
+Dialogue: 0,0:00:52.95,0:00:53.40,Cap,,0,0,0,,{\pos(540,1340)}yıldır {\c&H00D7FF&}ölü.{\c&HFFFFFF&}
+Dialogue: 0,0:00:53.40,0:00:53.69,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Gri{\c&HFFFFFF&} paltolu bir
+Dialogue: 0,0:00:53.69,0:00:54.01,Cap,,0,0,0,,{\pos(540,1340)}Gri {\c&H00D7FF&}paltolu{\c&HFFFFFF&} bir
+Dialogue: 0,0:00:54.01,0:00:54.33,Cap,,0,0,0,,{\pos(540,1340)}Gri paltolu {\c&H00D7FF&}bir{\c&HFFFFFF&}
+Dialogue: 0,0:00:54.33,0:00:54.57,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}adam{\c&HFFFFFF&} Lena'nın kolunu
+Dialogue: 0,0:00:54.57,0:00:55.19,Cap,,0,0,0,,{\pos(540,1340)}adam {\c&H00D7FF&}Lena'nın{\c&HFFFFFF&} kolunu
+Dialogue: 0,0:00:55.19,0:00:55.55,Cap,,0,0,0,,{\pos(540,1340)}adam Lena'nın {\c&H00D7FF&}kolunu{\c&HFFFFFF&}
+Dialogue: 0,0:00:55.55,0:00:56.42,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}yakalıyor:{\c&HFFFFFF&}
+Dialogue: 0,0:00:56.42,0:00:56.65,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}"Cevap{\c&HFFFFFF&} verme.
+Dialogue: 0,0:00:56.65,0:00:57.16,Cap,,0,0,0,,{\pos(540,1340)}"Cevap {\c&H00D7FF&}verme.{\c&HFFFFFF&}
+Dialogue: 0,0:00:57.16,0:00:57.60,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Cevap{\c&HFFFFFF&} vereni alırlar."
+Dialogue: 0,0:00:57.60,0:00:57.89,Cap,,0,0,0,,{\pos(540,1340)}Cevap {\c&H00D7FF&}vereni{\c&HFFFFFF&} alırlar."
+Dialogue: 0,0:00:57.89,0:00:58.51,Cap,,0,0,0,,{\pos(540,1340)}Cevap vereni {\c&H00D7FF&}alırlar."{\c&HFFFFFF&}
+Dialogue: 0,0:00:58.51,0:00:58.80,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Elinin{\c&HFFFFFF&} üstünde bir
+Dialogue: 0,0:00:58.80,0:00:59.33,Cap,,0,0,0,,{\pos(540,1340)}Elinin {\c&H00D7FF&}üstünde{\c&HFFFFFF&} bir
+Dialogue: 0,0:00:59.33,0:00:59.44,Cap,,0,0,0,,{\pos(540,1340)}Elinin üstünde {\c&H00D7FF&}bir{\c&HFFFFFF&}
+Dialogue: 0,0:00:59.44,0:00:59.79,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}sayı{\c&HFFFFFF&} yazıyor.
+Dialogue: 0,0:00:59.79,0:01:00.68,Cap,,0,0,0,,{\pos(540,1340)}sayı {\c&H00D7FF&}yazıyor.{\c&HFFFFFF&}
+Dialogue: 0,0:01:00.68,0:01:01.27,Cap,,0,0,0,,{\pos(540,1340)}{\c&H00D7FF&}Sıfır.{\c&HFFFFFF&}
+Dialogue: 1,0:00:47.41,0:00:51.07,Cap,,0,0,0,,{\pos(540,1340)\i1\c&HE0E0FF&\fad(150,250)}“Lena … yavrum … yanıma gel.”
+Dialogue: 1,0:00:00.05,0:00:02.60,Title,,0,0,0,,{\pos(540,420)\fad(60,250)\t(0,180,\fscx112\fscy112)\t(180,400,\fscx100\fscy100)}PART 2
+Dialogue: 1,0:00:00.10,0:00:02.60,Cap,,0,0,0,,{\pos(540,560)\fs46\c&HC8C8C8&\fad(200,250)}SAYILANLAR
+Dialogue: 1,0:00:09.55,0:00:11.75,Big,,0,0,0,,{\pos(540,520)\c&H2020E0&\fad(120,200)}00:13
+Dialogue: 1,0:00:28.05,0:00:29.65,Big,,0,0,0,,{\pos(540,520)\fad(120,200)}13
+Dialogue: 1,0:01:00.26,0:01:01.86,Big,,0,0,0,,{\pos(540,420)\c&H2020E0&\fad(120,200)}0
+Dialogue: 1,0:01:01.12,0:01:02.92,Big,,0,0,0,,{\pos(540,900)\fad(200,0)}Part 3
+Dialogue: 1,0:01:01.32,0:01:02.92,Cap,,0,0,0,,{\pos(540,1040)\c&HC8C8C8&\fad(200,0)}yarın · 00:13

@@ -1,5 +1,14 @@
 # Karakterler (FIGUREN): canlı tutulan süreklilik dosyası
 
+> **10 Ara: seri Lost tarzına döndü. Güncel dünya ve kadro: KURS-LOST.md.** Aşağıdaki görünüşler geçerli; roller KURS-LOST.md'ye göre okunur.
+
+## Görsel referanslar (Artlist generationId)
+- Lena: 01a2525e-97b8-70ab-9916-b9a333e770ed
+- Kathi (kısa gri saç, beyaz önlük, stetoskop) ve Ralf (gri bıyık, lacivert polis üniforması, şapka, el feneri): 01a25ea2-70c7-76e4-96fe-1bfd402c2997
+- Jonas (dağınık koyu saç, sakal izi, gri uzun palto, sırtında bakır boru, eldivende "0"): 01a25ea2-71c1-75d8-a7d0-9cc353587cbb
+- Sisteki figürler (solgun gri, boş beyaz gözler, ağızsız): 01a25ea2-7156-7c5d-a3f2-0f6e32568911
+- Devrik tren, Domplatz: 01a25ea2-703b-7bd2-a0fa-9082ca3dd10b
+
 Her bölümden sonra güncellenir. Bir karakterin konuşması, alışkanlığı ve eşyası bölümden bölüme aynı kalır.
 B4 görünüş: beyaz yuvarlak kafa, siyah nokta gözler, beyaz eldiven; kişiyi kıyafet rengi ve tek bir eşya tanıtır.
 
