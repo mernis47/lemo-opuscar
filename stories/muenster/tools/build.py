@@ -92,9 +92,9 @@ ev=[];Y=1340;YEL='{\\c&H00D7FF&}';WH='{\\c&HFFFFFF&}'
 for ci,c in enumerate(chunks):
   cend=chunks[ci+1][0][1] if ci+1<len(chunks) else c[-1][2]+.4
   cend=min(cend,c[-1][2]+.6)
-  if c[-1][2]<=ES+.05: cend=min(cend,ES-.05)
+  if c[0][1]<ES: cend=min(cend,ES-.05)
   for k,w in enumerate(c):
-    s=w[1];e=c[k+1][1] if k+1<len(c) else cend
+    s=w[1];e=min(c[k+1][1],cend) if k+1<len(c) else cend
     if e<=s: continue
     txt=' '.join((YEL+x[0]+WH) if j==k else x[0] for j,x in enumerate(c))
     ev.append(f'Dialogue: 0,{ts(s)},{ts(e)},Cap,,0,0,0,,{{\\pos(540,{Y})}}{txt}')
