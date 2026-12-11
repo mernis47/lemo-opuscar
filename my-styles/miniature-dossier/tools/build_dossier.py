@@ -55,6 +55,10 @@ for k,s in enumerate(shots):
   img=s.get('img')
   if not img:
     cmd=['ffmpeg','-y','-loglevel','error','-f','lavfi','-i',f'color=c=0x05070a:s={W_}x{H_}:r={FPS}:d={n/FPS}','-c:v','libx264','-pix_fmt','yuv420p','-crf','18',out]
+  elif s.get('fx') is not None or C.get('animate'):
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import animate
+    def _at(l,f=0.0): return at(l,f)
+    animate.render(D+'img/'+img+'.png',n,t0,s,_at,out);continue
   else:
     z0,z1=s.get('z',[1.05,1.2]);x0,y0,x1,y1=s.get('c',[.5,.5,.5,.5]);sh=s.get('shake',0)
     p=f'(on/{max(n-1,1)})';e=f'(3*{p}*{p}-2*{p}*{p}*{p})'
