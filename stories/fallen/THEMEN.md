@@ -18,7 +18,7 @@ Liste bitmeden önce aynı türde yeni konular eklenir (gerçek, belgeli olaylar
 11. Operation Bernhard – falsche Pfundnoten
 
 ## 🇹🇷 Türkçe kanal (Tarihin Tuzakları)
-1. Haliç'e karadan yürüyen gemiler (1453)
+1. Haliç'e karadan yürüyen gemiler (1453) ✅ 2026-12-11 halic
 2. Malazgirt (1071) – Turan taktiği: sahte geri çekilme
 3. Nusret mayın gemisi (18 Mart 1915) – gece döşenen 26 mayın
 4. Mohaç (1526) – iki saatte biten savaş

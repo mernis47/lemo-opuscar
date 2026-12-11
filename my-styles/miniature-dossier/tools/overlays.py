@@ -16,10 +16,10 @@ def caption(text,red_words=(),y=0.79,size=62,seed=1,maxw=1000):
   """Paper strip caption. '|' splits into lines; shrinks to fit maxw."""
   rnd=random.Random(seed);lines=[l.strip() for l in text.split('|')]
   tmp=ImageDraw.Draw(Image.new('RGBA',(10,10)))
-  while size>30 and max(tmp.textlength(l,font=ImageFont.truetype(F_CAP,size)) for l in lines)+70>maxw: size-=2
+  while size>30 and max(tmp.textlength(l,font=ImageFont.truetype(F_CAP,size)) for l in lines)+120>maxw: size-=2
   f=ImageFont.truetype(F_CAP,size)
   L=Image.new('RGBA',(W,H));d=ImageDraw.Draw(L)
-  tw=max(tmp.textlength(l,font=f) for l in lines);lh=size+14;pw,ph=tw+70,lh*len(lines)+32
+  tw=max(tmp.textlength(l,font=f) for l in lines);lh=size+14;pw,ph=tw+120,lh*len(lines)+32
   x0=(W-pw)/2;y0=H*y-ph/2
   card=Image.new('RGBA',(int(pw),int(ph)),PAPER);cd=ImageDraw.Draw(card)
   for i,ln in enumerate(lines):
@@ -45,7 +45,9 @@ def tag(text,x=60,y=200):
   c=Image.new('RGBA',(w,58),PAPER);ImageDraw.Draw(c).text((18,10),'• '+text,font=f,fill=INK)
   L=Image.new('RGBA',(W,H));L.paste(c,(x,y),c);return _shadow(L,(x+5,y+8,x+w+5,y+66),6)
 def title(t1,t2,x=60,y=230):
-  f1=ImageFont.truetype(F_COND,92);f2=ImageFont.truetype(F_MONO,40);tmp=ImageDraw.Draw(Image.new('RGBA',(10,10)))
+  fs=92
+  while fs>50 and ImageDraw.Draw(Image.new('RGBA',(10,10))).textlength(t1,font=ImageFont.truetype(F_COND,fs))+80>W-2*x: fs-=2
+  f1=ImageFont.truetype(F_COND,fs);f2=ImageFont.truetype(F_MONO,40);tmp=ImageDraw.Draw(Image.new('RGBA',(10,10)))
   w=int(max(tmp.textlength(t1,font=f1),tmp.textlength(t2,font=f2))+80);h=210
   c=Image.new('RGBA',(w,h),PAPER);d=ImageDraw.Draw(c);d.rectangle((6,6,w-7,h-7),outline=INK,width=3)
   d.text((36,22),t1,font=f1,fill=INK);d.rectangle((36,128,w-36,136),fill=RED);d.text((38,146),t2,font=f2,fill=INK)

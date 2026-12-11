@@ -104,8 +104,10 @@ def endcard():
   yy=y0+105
   for ln in L['end'][1]: d.text((x0+50,yy),ln,font=fb,fill=(30,27,24,255));yy+=78
   d.text((x0+50,y0+ch-75),L['end'][2],font=fs,fill=(90,84,78,255))
+  fz=52
+  while fz>30 and d.textlength(L['end'][3],font=ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Black.otf',fz))>372: fz-=2
   st_=Image.new('RGBA',(420,90));sd=ImageDraw.Draw(st_);sd.rectangle((4,4,415,85),outline=(200,40,43,230),width=6)
-  sd.text((24,14),L['end'][3],font=ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Black.otf',52),fill=(200,40,43,230))
+  sd.text((210,45),L['end'][3],font=ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Black.otf',fz),fill=(200,40,43,230),anchor='mm')
   st_=st_.rotate(8,expand=True);Lr.paste(st_,(x0+cw-380,y0-70),st_)
   ff=ImageFont.truetype(fs.path,40);t=L['end'][4];d.text(((OW-d.textlength(t,font=ff))/2,y0+ch+60),t,font=ff,fill=(241,234,217,230))
   return Lr
