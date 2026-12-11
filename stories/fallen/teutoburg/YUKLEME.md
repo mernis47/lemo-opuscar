@@ -7,7 +7,7 @@ Wie ein Verräter 3 römische Legionen in die Falle lockte 😳 #shorts
 
 **Açıklama:**
 ```
-Im Jahr 9 verschwinden drei römische Legionen im Wald Germaniens – für immer. Der Mann, der sie in die Falle führt, ist ihr eigener Verbündeter: Arminius. Ein Wall aus Erde, ein schmaler Weg zwischen Berg und Moor, drei Tage Regen. Erst 1987 findet man bei Kalkriese die Spur.
+Im Jahr 9 n. Chr. verschwinden drei römische Legionen im Wald Germaniens – für immer. Der Mann, der sie in die Falle führt, ist ihr eigener Verbündeter: Arminius. Ein Wall aus Erde, ein schmaler Weg zwischen Berg und Moor, drei Tage Regen. Erst 1987 findet man bei Kalkriese die Spur.
 
 Hättest du Arminius vertraut? Schreib es in die Kommentare.
 

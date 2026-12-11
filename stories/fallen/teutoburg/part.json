@@ -1194,7 +1194,7 @@
   "de": {
    "title": [
     "DIE VARUS-FALLE",
-    "GERMANIEN · JAHR 9"
+    "GERMANIEN · 9 N. CHR."
    ],
    "insert": "„Varus, gib mir|meine Legionen zurück!“",
    "cards": [
@@ -1216,7 +1216,7 @@
     {
      "line": 10,
      "type": "tag",
-     "text": "HERBST · JAHR 9",
+     "text": "HERBST · 9 N. CHR.",
      "d": 2.6
     },
     {
@@ -1260,7 +1260,8 @@
     "neunzehn": "19",
     "neun": "9",
     "drei": "3",
-    "Drei": "3"
+    "Drei": "3",
+    "Jahr 9": "Jahr 9 n. Chr."
    }
   }
  }
