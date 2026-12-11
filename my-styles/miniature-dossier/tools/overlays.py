@@ -12,15 +12,20 @@ def _shadow(layer,box,r=10):
   return Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(r)),layer)
 def _tape(d,cx,cy,ang):
   t=Image.new('RGBA',(110,40),TAPE);return t.rotate(ang,expand=True)
-def caption(text,red_words=(),y=0.79,size=62,seed=1):
-  rnd=random.Random(seed);f=ImageFont.truetype(F_CAP,size)
+def caption(text,red_words=(),y=0.79,size=62,seed=1,maxw=1000):
+  """Paper strip caption. '|' splits into lines; shrinks to fit maxw."""
+  rnd=random.Random(seed);lines=[l.strip() for l in text.split('|')]
+  tmp=ImageDraw.Draw(Image.new('RGBA',(10,10)))
+  while size>30 and max(tmp.textlength(l,font=ImageFont.truetype(F_CAP,size)) for l in lines)+70>maxw: size-=2
+  f=ImageFont.truetype(F_CAP,size)
   L=Image.new('RGBA',(W,H));d=ImageDraw.Draw(L)
-  words=text.split();tw=d.textlength(text,font=f);pw,ph=tw+70,size+46
+  tw=max(tmp.textlength(l,font=f) for l in lines);lh=size+14;pw,ph=tw+70,lh*len(lines)+32
   x0=(W-pw)/2;y0=H*y-ph/2
   card=Image.new('RGBA',(int(pw),int(ph)),PAPER);cd=ImageDraw.Draw(card)
-  x=35
-  for w in words:
-    cd.text((x,18),w,font=f,fill=RED if w.strip('.,:;?!') in red_words or any(c.isdigit() for c in w) else INK);x+=cd.textlength(w+' ',font=f)
+  for i,ln in enumerate(lines):
+    x=(pw-cd.textlength(ln,font=f))/2
+    for w in ln.split():
+      cd.text((x,16+i*lh),w,font=f,fill=RED if w.strip('.,:;?!„“"') in red_words or any(c.isdigit() for c in w) else INK);x+=cd.textlength(w+' ',font=f)
   card=card.rotate(rnd.uniform(-1.5,1.5),expand=True,resample=Image.BICUBIC)
   L.paste(card,(int(x0),int(y0)),card)
   for sx,ang in((x0-10,35),(x0+pw-70,-35)):

@@ -1,0 +1,23 @@
+# Die Varus-Falle – YouTube yükleme bilgileri (Almanca)
+
+**Başlık:**
+```
+Wie ein Verräter 3 römische Legionen in die Falle lockte 😳 #shorts
+```
+
+**Açıklama:**
+```
+Im Jahr 9 verschwinden drei römische Legionen im Wald Germaniens – für immer. Der Mann, der sie in die Falle führt, ist ihr eigener Verbündeter: Arminius. Ein Wall aus Erde, ein schmaler Weg zwischen Berg und Moor, drei Tage Regen. Erst 1987 findet man bei Kalkriese die Spur.
+
+Hättest du Arminius vertraut? Schreib es in die Kommentare.
+
+#geschichte #varusschlacht #römer #arminius #kalkriese #shorts #history
+```
+
+**Etiketler:**
+```
+varusschlacht, varus, arminius, hermann der cherusker, teutoburger wald, kalkriese, römer, römisches reich, legionen, germanen, geschichte, history, falle, antike, osnabrück, shorts
+```
+
+**Ayarlar:** Çocuklara özel değil · Kategori: Eğitim · Değiştirilmiş/yapay içerik: Evet
+**Kapak:** cover-varus.jpg
