@@ -57,7 +57,8 @@ def render(src,n,t0,shot,at,out):
     cx=x0+(x1-x0)*q;cy=y0+(y1-y0)*q
     cw,ch=BW/z,BH/z
     ox=min(max(cx*BW-cw/2+(sh*math.sin(f*1.7)+sh*.6*math.sin(f*3.1) if sh else 0),0),BW-cw)
-    oy=min(max(cy*BH-ch/2+(sh*math.cos(f*2.3) if sh else 0),0),BH-ch)
+    bob=shot.get('bob');by=(bob[0]*abs(math.sin(math.pi*bob[1]*t))*BH/H) if bob else 0
+    oy=min(max(cy*BH-ch/2+(sh*math.cos(f*2.3) if sh else 0)-by,0),BH-ch)
     b_=bases[seq[int(t*afps)%len(seq)]] if len(bases)>1 else base
     fr=b_.resize((W,H),Image.BILINEAR,box=(ox,oy,ox+cw,oy+ch))
     sc=W/cw
