@@ -48,11 +48,19 @@ Her gün **1 Almanca + 1 Türkçe** video, **farklı konular** (`THEMEN.md`). Ö
    `python3 /home/user/lemo-opuscar/my-styles/miniature-dossier/tools/build_dossier.py . part.json`
    (~10 dk, arka planda). 8–12 kare + son kart kontrol et: altyazı taşmıyor, kartlar üst üste binmiyor,
    efektler doğru yerde. Gerekirse düzelt, tekrar.
-7. **Kapak** `cover.jpg` (1080x1920): en güçlü resim + kâğıt başlık kartı (konu adı, kırmızı vurgu) +
-   küçük etiket (yer · yıl) + kanca altyazısı + kırmızı "AKTE N"/"DOSYA N" damgası.
-   `teutoburg` kapak kodunu örnek al (overlays.py). Yazılar birbirine binmesin.
-8. **YUKLEME.md:** başlık (kanca + 😳/😨 + #shorts), açıklama (3–4 cümle + soru + hashtag),
-   etiketler (15 civarı), ayarlar (Çocuklara özel değil · Eğitim · Yapay içerik: Evet).
+7. **Kapak (kanca kapağı)** `cover.json` yaz, sonra
+   `python3 ../../../my-styles/miniature-dossier/tools/make_cover.py cover.json` (örnek: `halic/cover.json`,
+   `teutoburg/cover.json`). Kurallar: en dramatik resim; üstte kırmızı etiket (yer · yıl);
+   3 satır DEV yazı, en fazla 3 kelime/satır, şok eden kelime sarı kutuda (sayı ya da fiil:
+   "15.000 / SOLDATEN / SPURLOS!", "GEMİLER / KARADAN / YÜRÜDÜ!"); altta merak cümlesi
+   (cevabı vermeyen, "…donup kaldı", "…war der Verräter"); kırmızı damga (GEHEIMAKTE / GİZLİ DOSYA);
+   ana nesne yazının altında kalırsa `shift` (px) ile resmi aşağı kaydır, `arrow` ile ona ok koy.
+   Küçültülmüş halini kontrol et: yazı binmiyor, ana nesne görünüyor, telefonda okunuyor.
+8. **YUKLEME.md:** başlık = en güçlü kanca, büyük harfli tek vurgu kelime + merak boşluğu + 😱 + #shorts
+   (≤ 80 karakter, cevabı verme: "Gemiler KARADAN yürüdü… Bizans sabah uyanınca donup kaldı 😱").
+   Açıklamanın ilk satırı ikinci kanca (soru), sonra 3–4 cümle + yorum sorusu + hashtag;
+   etiketler ~15–18 (aranan isimler + "tarihin sırları"/"rätsel der geschichte" gibi geniş terimler);
+   ayarlar (Çocuklara özel değil · Eğitim · Yapay içerik: Evet).
 9. `THEMEN.md`'de konuyu ✅ tarih + klasörle işaretle. Commit + push.
 10. **Teslim:** `SendUserFile` ile iki video + iki kapak (`status: proactive`). Sohbette her dil için
     başlık, açıklama, etiketler kopyalanabilir kod bloklarında. Kısa Türkçe rapor: konu, süre, harcanan
