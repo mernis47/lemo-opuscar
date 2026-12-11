@@ -12,7 +12,7 @@ def _shadow(layer,box,r=10):
   return Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(r)),layer)
 def _tape(d,cx,cy,ang):
   t=Image.new('RGBA',(110,40),TAPE);return t.rotate(ang,expand=True)
-def caption(text,red_words=(),y=0.79,size=62,seed=1,maxw=1000):
+def caption(text,red_words=(),y=0.64,size=62,seed=1,maxw=820):
   """Paper strip caption. '|' splits into lines; shrinks to fit maxw."""
   rnd=random.Random(seed);lines=[l.strip() for l in text.split('|')]
   tmp=ImageDraw.Draw(Image.new('RGBA',(10,10)))
@@ -20,7 +20,7 @@ def caption(text,red_words=(),y=0.79,size=62,seed=1,maxw=1000):
   f=ImageFont.truetype(F_CAP,size)
   L=Image.new('RGBA',(W,H));d=ImageDraw.Draw(L)
   tw=max(tmp.textlength(l,font=f) for l in lines);lh=size+14;pw,ph=tw+120,lh*len(lines)+32
-  x0=(W-pw)/2;y0=H*y-ph/2
+  x0=(W-pw)/2-40;y0=H*y-ph/2
   card=Image.new('RGBA',(int(pw),int(ph)),PAPER);cd=ImageDraw.Draw(card)
   for i,ln in enumerate(lines):
     x=(pw-cd.textlength(ln,font=f))/2

@@ -48,7 +48,7 @@ if C.get('arrow'):
 if C.get('sub'):
   fs=ImageFont.truetype(BD,64)
   while d.textlength(C['sub'],font=fs)>W-140: fs=ImageFont.truetype(BD,fs.size-4)
-  tw=d.textlength(C['sub'],font=fs);y0=H-330
+  tw=d.textlength(C['sub'],font=fs);y0=int(H*0.70)
   d.rounded_rectangle(((W-tw)/2-36,y0,(W+tw)/2+36,y0+fs.size+50),24,fill=(0,0,0,215),outline=YEL,width=5)
   d.text((W/2,y0+(fs.size+50)/2),C['sub'],font=fs,fill=WH,anchor='mm')
 if C.get('stamp'):
@@ -56,5 +56,5 @@ if C.get('stamp'):
   f=ImageFont.truetype(BK,60)
   while sd.textlength(C['stamp'],font=f)>320: f=ImageFont.truetype(BK,f.size-4)
   sd.text((180,60),C['stamp'],font=f,fill=RED,anchor='mm');st=st.rotate(-12,expand=True,resample=Image.BICUBIC)
-  L.paste(st,(W-st.width-30,H-560),st)
+  sx,sy=C.get('stamp_xy',[W-st.width-30,int(H*0.70)-st.height-20]);L.paste(st,(int(sx),int(sy)),st)
 Image.alpha_composite(im,L).convert('RGB').save(C['out'],quality=93)
