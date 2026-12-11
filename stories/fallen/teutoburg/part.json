@@ -31,7 +31,12 @@
      "a": 0.28,
      "speed": 25
     }
-   ]
+   ],
+   "frames": [
+    "t01-legionen-b",
+    "t01-legionen-c"
+   ],
+   "afps": 6
   },
   {
    "line": 0,
@@ -58,7 +63,12 @@
      "a": 0.28,
      "speed": 25
     }
-   ]
+   ],
+   "frames": [
+    "t01-legionen-b",
+    "t01-legionen-c"
+   ],
+   "afps": 6
   },
   {
    "line": 1,
@@ -223,7 +233,12 @@
      "n": 160,
      "a": 60
     }
-   ]
+   ],
+   "frames": [
+    "t01-legionen-b",
+    "t01-legionen-c"
+   ],
+   "afps": 6
   },
   {
    "line": 5,
@@ -604,7 +619,12 @@
      "n": 30,
      "a": 50
     }
-   ]
+   ],
+   "frames": [
+    "t07-mauer-b",
+    "t07-mauer-c"
+   ],
+   "afps": 4
   },
   {
    "line": 9,
@@ -641,7 +661,12 @@
      "n": 30,
      "a": 50
     }
-   ]
+   ],
+   "frames": [
+    "t07-mauer-b",
+    "t07-mauer-c"
+   ],
+   "afps": 4
   },
   {
    "line": 10,

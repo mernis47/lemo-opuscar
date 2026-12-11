@@ -27,7 +27,10 @@ def fogtex(seed=3):
   im=Image.fromarray((a*255).astype('uint8')).resize((W*2,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(40))
   _fogcache[seed]=im;return im
 def render(src,n,t0,shot,at,out):
-  S=1.5;base=Image.open(src).convert('RGB').resize((int(W*S),int(H*S)),Image.LANCZOS)
+  S=1.5;import os
+  srcs=[src]+[os.path.join(os.path.dirname(src),f+'.png') for f in shot.get('frames',[])]
+  bases=[Image.open(x).convert('RGB').resize((int(W*S),int(H*S)),Image.LANCZOS) for x in srcs];base=bases[0]
+  seq=shot.get('seq',[0,1,2,1] if len(bases)==3 else list(range(len(bases))));afps=shot.get('afps',8)
   BW,BH=base.size;z0,z1=shot.get('z',[1.05,1.2]);x0,y0,x1,y1=shot.get('c',[.5,.5,.5,.5]);sh=shot.get('shake',0)
   dur=n/FPS;fx=shot.get('fx',[])
   def T(o,key='t'):
@@ -55,7 +58,8 @@ def render(src,n,t0,shot,at,out):
     cw,ch=BW/z,BH/z
     ox=min(max(cx*BW-cw/2+(sh*math.sin(f*1.7)+sh*.6*math.sin(f*3.1) if sh else 0),0),BW-cw)
     oy=min(max(cy*BH-ch/2+(sh*math.cos(f*2.3) if sh else 0),0),BH-ch)
-    fr=base.resize((W,H),Image.BILINEAR,box=(ox,oy,ox+cw,oy+ch))
+    b_=bases[seq[int(t*afps)%len(seq)]] if len(bases)>1 else base
+    fr=b_.resize((W,H),Image.BILINEAR,box=(ox,oy,ox+cw,oy+ch))
     sc=W/cw
     def m(x,y): return ((x*BW-ox)*sc,(y*BH-oy)*sc)
     arr=None
