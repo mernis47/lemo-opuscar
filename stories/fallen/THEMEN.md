@@ -7,7 +7,7 @@ Liste bitmeden önce aynı türde yeni konular eklenir (gerçek, belgeli olaylar
 ## 🇩🇪 Almanca kanal (Die Fallen der Geschichte)
 1. ✅ 2026-12-11 `teutoburg` – Die Varus-Falle (Teutoburger Wald, 9 n. Chr.)
 2. ✅ 2026-12-11 `koepenick` – Der Hauptmann von Köpenick (1906) – ein Schuster, eine Uniform, ein ganzes Rathaus
-3. Operation Mincemeat (1943) – der Tote, der Hitler täuschte
+3. ✅ 2026-12-12 `mincemeat` – Operation Mincemeat (1943) – der Tote, der Hitler täuschte
 4. Die Geisterarmee (1944) – aufblasbare Panzer und Lautsprecher-Lärm
 5. Operation Flagship (1985) – Gratis-Tickets für 3.000 Gesuchte
 6. Operation Trojan Shield / ANOM (2021) – das FBI verkauft Kriminellen ihre Handys
@@ -20,7 +20,7 @@ Liste bitmeden önce aynı türde yeni konular eklenir (gerçek, belgeli olaylar
 ## 🇹🇷 Türkçe kanal (Tarihin Tuzakları)
 1. Haliç'e karadan yürüyen gemiler (1453) ✅ 2026-12-11 halic
 2. Malazgirt (1071) – Turan taktiği: sahte geri çekilme ✅ 2026-12-11 malazgirt
-3. Nusret mayın gemisi (18 Mart 1915) – gece döşenen 26 mayın
+3. Nusret mayın gemisi (18 Mart 1915) – gece döşenen 26 mayın ✅ 2026-12-12 nusret
 4. Mohaç (1526) – iki saatte biten savaş
 5. Büyük Taarruz'un gizli hazırlığı (1922) – ordular gece yürüdü
 6. Kadeş (MÖ 1274) – Hititlerin sahte casusları
