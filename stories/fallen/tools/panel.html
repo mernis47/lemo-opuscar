@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yükleme paneli</title>
+<meta name="claude:search" content="Kısa tarih videoları için sabit YouTube yükleme paneli. Her video sayfada oynatılır, video ve kapak indirilebilir; başlık, açıklama ve etiketler tek dokunuşla kopyalanır. Almanca ve Türkçe filtre, her videonun yanında yüklendi veya yüklenmedi düğmesi var. Bir yayın planlama listesi gibi görünür.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9edf1,#10161c);--card:light-dark(#fff,#19222b);--ink:light-dark(#10161c,#eef2f5);--mute:light-dark(#56616b,#9aa7b2);--line:light-dark(#d3dae0,#2a3540);--red:#d7261e;--box:light-dark(#f3f6f8,#121a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#10161c;color:#eef2f5;padding:22px 16px 18px;border-bottom:4px solid var(--red)}
+header div,main{max-width:1000px;margin:0 auto}
+h1{font:800 36px/1.05 Archivo,Inter,sans-serif;margin:0 0 6px}
+header p{margin:0;color:#b8c3cc}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+nav button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #3a4652;background:transparent;color:#eef2f5;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+main{padding:16px}
+article{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+article.done{opacity:.6}
+article video{width:100%;aspect-ratio:9/16;background:#000;border-radius:8px;display:block}
+.st{font:700 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--red);background:transparent;color:var(--red);cursor:pointer}
+.st.on{background:#2f8a4e;border-color:#2f8a4e;color:#fff}
+.row button.dl{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--box);color:var(--ink);cursor:pointer}
+.msg{font-size:14px;color:var(--mute);min-height:1.2em}
+h2{font:800 22px/1.15 Archivo,Inter,sans-serif;margin:0 0 4px}
+.meta{color:var(--mute);font-size:14px;margin-bottom:10px}
+.f{margin-bottom:10px}
+.f b{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);font-weight:600;margin-bottom:4px}
+.f pre{margin:0;background:var(--box);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;font:15px/1.45 Inter,sans-serif;max-height:9.5em;overflow:auto}
+button.c{font:600 14px Inter,sans-serif;min-height:40px;min-width:92px;padding:0 14px;border-radius:8px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button.c.ok{background:#2f8a4e}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
+label input{width:22px;height:22px;accent-color:var(--red)}
+.set{font-size:14px;color:var(--mute);margin-top:6px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:560px){article{grid-template-columns:minmax(0,1fr)}article video{max-width:260px;margin:0 auto}}
+</style></head><body>
+<header><div><h1>Yükleme paneli</h1><p id="sum">Her gün yeni videolar en üstte.</p>
+<nav><button data-f="all" aria-pressed="true">Hepsi</button><button data-f="de" aria-pressed="false">Almanca</button><button data-f="tr" aria-pressed="false">Türkçe</button><button data-f="open" aria-pressed="false">Yüklenmeyenler</button></nav></div></header>
+<main id="list"></main>
+<script>
+{
+const D=/*DATA*/[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let done={},db=null,dl=null;try{done=JSON.parse(localStorage.getItem('yuklendi')||'{}')}catch(e){}
+const keep=()=>{try{localStorage.setItem('yuklendi',JSON.stringify(done))}catch(e){}};
+claude.use('db').then(d=>{if(!d)return;db=d;db.collection('status').onSnapshot(q=>{const n={};q.docs.forEach(x=>{if(x.data().done)n[x.id]=1});if(q.metadata&&q.metadata.fromCache&&!q.docs.length)return;done=n;keep();draw()},()=>{})}).catch(()=>{});
+claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+let filt='all';
+const flag={de:'Almanca',tr:'Türkçe'};
+const fmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'}):'';
+function draw(){
+  const L=D.filter(i=>filt=='all'||(filt=='open'?!done[i.id]:i.lang==filt));
+  const open=D.filter(i=>!done[i.id]).length;
+  document.getElementById('sum').textContent=D.length+' video · '+open+' tanesi yüklenmeyi bekliyor';
+  document.getElementById('list').innerHTML=L.map(i=>`<article class="${done[i.id]?'done':''}">
+<video src="${esc(i.video)}" poster="${esc(i.cover)}" controls preload="none" playsinline></video>
+<div><h2>${esc(i.name)}</h2><div class="meta">${flag[i.lang]} · ${esc(fmt(i.date))}</div>
+<div class="row" style="margin-bottom:10px"><button class="st ${done[i.id]?'on':''}" data-st="${esc(i.id)}">${done[i.id]?'✓ Yüklendi':'Yüklenmedi'}</button></div>
+${[['Başlık','title'],['Açıklama','desc'],['Etiketler','tags']].map(([n,k])=>`<div class="f"><b>${n}<button class="c" data-id="${esc(i.id)}" data-k="${k}">Kopyala</button></b><pre>${esc(i[k])}</pre></div>`).join('')}
+<div class="row"><button class="dl" data-dl="${esc(i.id)}" data-t="v">Videoyu indir</button><button class="dl" data-dl="${esc(i.id)}" data-t="c">Kapağı indir</button></div>
+<div class="msg" id="m-${esc(i.id)}"></div>
+<div class="set">Çocuklara özel değil · Kategori: Eğitim · Yapay içerik: Evet</div></div></article>`).join('')||'<p>Burada video yok.</p>';
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button.c');
+  if(b){const i=D.find(x=>x.id==b.dataset.id);try{await navigator.clipboard.writeText(i[b.dataset.k]);b.textContent='Kopyalandı';b.classList.add('ok')}catch(err){b.textContent='Elle seç';const r=document.createRange();r.selectNodeContents(b.closest('.f').querySelector('pre'));const s=getSelection();s.removeAllRanges();s.addRange(r)}setTimeout(()=>{b.textContent='Kopyala';b.classList.remove('ok')},1800);return}
+  const st=e.target.closest('button.st');
+  if(st){const id=st.dataset.st;const v=!done[id];if(v)done[id]=1;else delete done[id];keep();draw();
+    if(db)db.doc('status/'+id).set({done:v,at:Date.now()}).catch(()=>{});return}
+  const d=e.target.closest('button.dl');
+  if(d){const i=D.find(x=>x.id==d.dataset.dl),m=document.getElementById('m-'+i.id),v=d.dataset.t=='v';
+    if(!dl){m.textContent='İndirme burada açılmıyor. Sayfayı claude.ai içinde aç.';return}
+    d.disabled=true;m.textContent='Hazırlanıyor…';
+    try{const r=await fetch(v?i.video:i.cover);const blob=await r.blob();m.textContent='';
+      await dl.save({filename:v?i.vname:i.cname,data:blob});m.textContent=(v?'Video':'Kapak')+' indirildi.'}
+    catch(err){m.textContent=err&&err.code=='declined'?'İndirme iptal edildi.':err&&err.code=='host_unavailable'?'Bu uygulama dosya kaydedemiyor; tarayıcıda aç.':'İndirilemedi, tekrar dene.'}
+    d.disabled=false;return}
+  const n=e.target.closest('nav button');
+  if(n){filt=n.dataset.f;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x==n));draw()}
+});
+draw();
+}
+</script></body></html>

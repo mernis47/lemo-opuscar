@@ -17,9 +17,17 @@ Her gün **1 Almanca + 1 Türkçe** video, **farklı konular** (`THEMEN.md`). Ö
   `Claude-Session: https://claude.ai/code/session_011R3aMDeKvmF2zoAjpkeP1L`. `build/` klasörünü sil, commit etme.
 
 ## Altyazı yeri (YouTube Shorts)
-- **Almanca:** `part.json` içine `"cap": {"y": 0.745, "size": 50, "maxw": 780}`. Küçük yazı, kanal adının hemen üstünde.
-- **Türkçe:** varsayılan (`y` 0.64, `size` 62). Kullanıcı değiştirmedikçe böyle kalsın.
+- **İki dil için de** varsayılan: çok küçük yazı (`size` 34), kanal adının hemen üstünde (`y` 0.765). Eski videolara dokunma.
+  `part.json`'a `cap` ekleme; kullanıcı küçük ve aşağıda istiyor ("insan ekranı izlemek istiyor").
 - Alt %20 (kanal adı, başlık) ve sağ şerit (butonlar) boş kalmalı.
+
+## Yükleme paneli (sabit sayfa)
+Kullanıcı her şeyi tek sabit sayfadan alır: https://claude.ai/artifact/6fJ5vVsSSkU9X3Dok3gVfJ (slug `2dd67c48-b285-40a7-a651-db6966cd4435`).
+Videolar sayfada oynar, video ve kapak indirilir, başlık/açıklama/etiket kopyalanır, her videonun yanında "Yüklendi / Yüklenmedi" düğmesi var.
+Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
+1. `python3 tools/panel.py` (panel/ klasörünü üretir; videoları <32 MB'a sıkıştırır).
+2. `get_artifact` ile sürümü al, `publish_files` ile slug'a patch: `index.html` + yeni `<klasör>.mp4` + `<klasör>.jpg` (eskilere dokunma). Bir çağrıda en fazla 64 MB.
+3. Sohbette uzun metin yazma: kısa rapor + panel linki. Başlık/açıklama/etiketler panelde.
 
 ## Adımlar (her dil için ayrı klasör: `stories/fallen/<slug>/`)
 1. **Konu:** `THEMEN.md`'de o dilin sıradaki açık konusu. O gün o dil için video zaten varsa atla.
