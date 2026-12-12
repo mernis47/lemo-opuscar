@@ -16,6 +16,11 @@ Her gün **1 Almanca + 1 Türkçe** video, **farklı konular** (`THEMEN.md`). Ö
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` ve
   `Claude-Session: https://claude.ai/code/session_011R3aMDeKvmF2zoAjpkeP1L`. `build/` klasörünü sil, commit etme.
 
+## Altyazı yeri (YouTube Shorts)
+- **Almanca:** `part.json` içine `"cap": {"y": 0.745, "size": 50, "maxw": 780}`. Küçük yazı, kanal adının hemen üstünde.
+- **Türkçe:** varsayılan (`y` 0.64, `size` 62). Kullanıcı değiştirmedikçe böyle kalsın.
+- Alt %20 (kanal adı, başlık) ve sağ şerit (butonlar) boş kalmalı.
+
 ## Adımlar (her dil için ayrı klasör: `stories/fallen/<slug>/`)
 1. **Konu:** `THEMEN.md`'de o dilin sıradaki açık konusu. O gün o dil için video zaten varsa atla.
 2. **Metin** `script.txt`: 16–18 satır, ~160–175 kelime (≈75 sn). Yapı:

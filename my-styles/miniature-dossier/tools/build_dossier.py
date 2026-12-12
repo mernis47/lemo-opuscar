@@ -112,7 +112,7 @@ def endcard():
   ff=ImageFont.truetype(fs.path,40);t=L['end'][4];d.text(((OW-d.textlength(t,font=ff))/2,y0+ch+60),t,font=ff,fill=(241,234,217,230))
   return Lr
 def layer(kind,a):
-  if kind=='cap': return caption(a[0],(),seed=a[1])
+  if kind=='cap': return caption(a[0],(),seed=a[1],**C.get('cap',{}))
   if kind=='title': return title(a[0],a[1])
   if kind=='fact': return factcard(a['label'],a['value'],a.get('unit',''),y=a.get('y',240),ang=a.get('ang',-1.2))
   if kind=='tag': return tag(a['text'],y=a.get('y',200))
