@@ -29,6 +29,9 @@ Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
 2. `get_artifact` ile sürümü al, `publish_files` ile slug'a patch: `index.html` + yeni `<klasör>.mp4` + `<klasör>.jpg` (eskilere dokunma). Bir çağrıda en fazla 64 MB.
 3. Sohbette uzun metin yazma: kısa rapor + panel linki. Başlık/açıklama/etiketler panelde.
 
+**Referans linkleri:** Panelin altındaki sabit kutuya kullanıcı TikTok/Instagram/YouTube linki yapıştırır (db koleksiyonu `refs`: url, at, seen).
+"Linkleri izle" denince: `db_list` ile `refs` oku, `seen:false` olanları `yt-dlp` ile scratchpad'e indir, kare kare incele, sonra `db_write` ile `seen:true` yap.
+
 ## Adımlar (her dil için ayrı klasör: `stories/fallen/<slug>/`)
 1. **Konu:** `THEMEN.md`'de o dilin sıradaki açık konusu. O gün o dil için video zaten varsa atla.
 2. **Metin** `script.txt`: 16–18 satır, ~160–175 kelime (≈75 sn). Yapı:
