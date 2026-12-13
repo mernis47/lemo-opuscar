@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yükleme paneli</title>
-<meta name="claude:search" content="Kısa tarih videoları için sabit YouTube yükleme paneli. Her video sayfada oynatılır, video ve kapak indirilebilir; başlık, açıklama ve etiketler tek dokunuşla kopyalanır. Almanca ve Türkçe filtre, her videonun yanında yüklendi veya yüklenmedi düğmesi var. Altta sabit bir kutuya referans video linkleri yapıştırılıp kaydedilir. Bir yayın planlama listesi gibi görünür.">
+<meta name="claude:search" content="Kısa tarih videoları için sabit YouTube yükleme paneli. Her video sayfada oynatılır, video ve kapak indirilebilir; başlık, açıklama ve etiketler tek dokunuşla kopyalanır. Almanca ve Türkçe filtre, her videonun yanında yüklendi veya yüklenmedi düğmesi var. Bir yayın planlama listesi gibi görünür.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9edf1,#10161c);--card:light-dark(#fff,#19222b);--ink:light-dark(#10161c,#eef2f5);--mute:light-dark(#56616b,#9aa7b2);--line:light-dark(#d3dae0,#2a3540);--red:#d7261e;--box:light-dark(#f3f6f8,#121a21)}
@@ -37,23 +37,11 @@ label input{width:22px;height:22px;accent-color:var(--red)}
 .set{font-size:14px;color:var(--mute);margin-top:6px}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 @media(max-width:560px){article{grid-template-columns:minmax(0,1fr)}article video{max-width:260px;margin:0 auto}}
-#refs{max-width:1000px;margin:0 auto;padding:0 16px 120px}
-#refs h2{margin:8px 0 10px}
-#refs li{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px;overflow-wrap:anywhere}
-#refs ul{list-style:none;margin:0;padding:0}
-#refs li small{color:var(--mute)}
-#refs li button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--box);color:var(--ink);cursor:pointer;flex:none}
-#bar{position:fixed;left:0;right:0;bottom:0;background:#10161c;border-top:3px solid var(--red);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:9}
-#bar form{max-width:1000px;margin:0 auto;display:flex;gap:8px}
-#bar input{flex:1;font:16px Inter,sans-serif;min-height:46px;padding:0 12px;border-radius:8px;border:1px solid #3a4652;background:#19222b;color:#eef2f5}
-#bar button{font:700 15px Inter,sans-serif;min-height:46px;padding:0 18px;border-radius:8px;border:0;background:var(--red);color:#fff;cursor:pointer}
-#bar p{max-width:1000px;margin:4px auto 0;color:#b8c3cc;font-size:13px;min-height:1em}
 </style></head><body>
 <header><div><h1>Yükleme paneli</h1><p id="sum">Her gün yeni videolar en üstte.</p>
 <nav><button data-f="all" aria-pressed="true">Hepsi</button><button data-f="de" aria-pressed="false">Almanca</button><button data-f="tr" aria-pressed="false">Türkçe</button><button data-f="open" aria-pressed="false">Yüklenmeyenler</button></nav></div></header>
 <main id="list"></main>
-<section id="refs"><h2>Referans videolar</h2><p class="set">Linki alttaki kutuya yapıştır. Bana "linkleri izle" demen yeter.</p><ul id="rl"></ul></section>
-<div id="bar"><form id="rf"><input id="ri" type="url" inputmode="url" placeholder="TikTok / Instagram / YouTube linki yapıştır" aria-label="Video linki"><button>Kaydet</button></form><p id="rm"></p></div>
+
 <script>
 {
 const D=/*DATA*/[];
@@ -95,15 +83,6 @@ document.addEventListener('click',async e=>{
   const n=e.target.closest('nav button');
   if(n){filt=n.dataset.f;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x==n));draw()}
 });
-let refs=[];
-function drawRefs(){document.getElementById('rl').innerHTML=refs.length?refs.map(r=>`<li><span>${esc(r.url)}<br><small>${new Date(r.at).toLocaleString('tr-TR')}${r.seen?' · izlendi':''}</small></span><button data-rm="${esc(r.id)}">Sil</button></li>`).join(''):'<li><small>Henüz link yok.</small></li>'}
-drawRefs();
-claude.use('db').then(d=>{if(!d)return;d.collection('refs').onSnapshot(q=>{refs=q.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.at-a.at);drawRefs()},()=>{})}).catch(()=>{});
-document.getElementById('rf').addEventListener('submit',async e=>{e.preventDefault();const i=document.getElementById('ri'),m=document.getElementById('rm'),u=i.value.trim();
-  if(!/^https?:\/\//.test(u)){m.textContent='Geçerli bir link yapıştır.';return}
-  if(!db){m.textContent='Kaydedilemedi: sayfayı claude.ai içinde aç.';return}
-  const id='r'+Date.now();try{await db.doc('refs/'+id).set({url:u,at:Date.now(),seen:false});i.value='';m.textContent='Kaydedildi.'}catch(err){m.textContent='Kaydedilemedi, tekrar dene.'}});
-document.getElementById('rl').addEventListener('click',e=>{const b=e.target.closest('button[data-rm]');if(b&&db)db.doc('refs/'+b.dataset.rm).delete().catch(()=>{})});
 draw();
 }
 </script></body></html>

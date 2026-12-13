@@ -29,8 +29,7 @@ Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
 2. `get_artifact` ile sürümü al, `publish_files` ile slug'a patch: `index.html` + yeni `<klasör>.mp4` + `<klasör>.jpg` (eskilere dokunma). Bir çağrıda en fazla 64 MB.
 3. Sohbette uzun metin yazma: kısa rapor + panel linki. Başlık/açıklama/etiketler panelde.
 
-**Referans linkleri:** Panelin altındaki sabit kutuya kullanıcı TikTok/Instagram/YouTube linki yapıştırır (db koleksiyonu `refs`: url, at, seen).
-"Linkleri izle" denince: `db_list` ile `refs` oku, `seen:false` olanları `yt-dlp` ile scratchpad'e indir, kare kare incele, sonra `db_write` ile `seen:true` yap.
+**Referans videolar ayrı sayfada** (https://claude.ai/artifact/RsDrLU1sRLZom4pWxLbdoF, slug `c95e6f91-60cf-4e4a-b28e-e4b343fe202a`, db `refs`). Sadece UZUN tablo videoları için; günlük Shorts üretiminde KULLANMA.
 
 ## Adımlar (her dil için ayrı klasör: `stories/fallen/<slug>/`)
 1. **Konu:** `THEMEN.md`'de o dilin sıradaki açık konusu. O gün o dil için video zaten varsa atla.

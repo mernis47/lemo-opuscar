@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Referans videolar</title>
+<meta name="claude:search" content="Uzun tablo videoları için referans video linklerinin toplandığı sabit sayfa. Altta sabit bir kutuya TikTok, Instagram veya YouTube linki yapıştırılıp kaydedilir, kaydedilen linkler not ve izlendi durumuyla liste halinde görünür. Bir yer imi listesi gibi.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe9df,#16130f);--card:light-dark(#fff,#221d17);--ink:light-dark(#1d1914,#f2ece3);--mute:light-dark(#6b6157,#a99d8f);--line:light-dark(#ddd3c5,#3a3229);--acc:#a8321e;--box:light-dark(#f7f2ea,#1b1712)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#1d1914;color:#f2ece3;padding:22px 16px 18px;border-bottom:4px solid var(--acc)}
+header div,main{max-width:900px;margin:0 auto}
+h1{font:800 36px/1.05 Archivo,Inter,sans-serif;margin:0 0 6px}
+header p{margin:0;color:#c9bdae}
+main{padding:16px 16px 140px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+li a{color:var(--ink);overflow-wrap:anywhere;font-weight:600}
+li small{display:block;color:var(--mute);font-weight:400}
+li button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--box);color:var(--ink);cursor:pointer;flex:none}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#2f8a4e;color:#fff;margin-left:6px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1d1914;border-top:3px solid var(--acc);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:9}
+#bar form{max-width:900px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#bar input{font:16px Inter,sans-serif;min-height:46px;padding:0 12px;border-radius:8px;border:1px solid #4a4036;background:#221d17;color:#f2ece3}
+#bar #rn{grid-column:1/-1}
+#bar button{font:700 15px Inter,sans-serif;min-height:46px;padding:0 18px;border-radius:8px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+#bar p{max-width:900px;margin:4px auto 0;color:#c9bdae;font-size:13px;min-height:1em}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style></head><body>
+<header><div><h1>Referans videolar</h1><p>Uzun tablo videoları için. Linki alttaki kutuya yapıştır, bana "linkleri izle" yaz.</p></div></header>
+<main><ul id="rl"><li><small>Yükleniyor…</small></li></ul></main>
+<div id="bar"><form id="rf"><input id="ri" type="url" inputmode="url" placeholder="TikTok / Instagram / YouTube linki" aria-label="Video linki"><button>Kaydet</button><input id="rn" type="text" placeholder="Not (isteğe bağlı): neyini beğendin?" aria-label="Not"></form><p id="rm"></p></div>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let db=null,refs=[],loaded=false;
+const rl=document.getElementById('rl'),m=document.getElementById('rm');
+function draw(){rl.innerHTML=refs.length?refs.map(r=>{const u=String(r.url||'');const safe=/^https:\/\//.test(u);
+  return `<li><span>${safe?`<a href="${esc(u)}">${esc(u)}</a>`:esc(u)}${r.seen?'<span class="tag">izlendi</span>':''}<small>${esc(new Date(r.at).toLocaleString('tr-TR'))}${r.note?' · '+esc(r.note):''}</small></span><button data-rm="${esc(r.id)}">Sil</button></li>`}).join(''):`<li><small>${loaded?'Henüz link yok.':'Liste yüklenemedi. Sayfayı claude.ai içinde aç.'}</small></li>`}
+const tm=setTimeout(()=>{if(!loaded)draw()},10000);
+claude.use('db').then(d=>{if(!d){clearTimeout(tm);draw();return}db=d;d.collection('refs').onSnapshot(q=>{clearTimeout(tm);loaded=true;refs=q.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.at-a.at);draw()},()=>{clearTimeout(tm);draw()})}).catch(()=>draw());
+document.getElementById('rf').addEventListener('submit',async e=>{e.preventDefault();const i=document.getElementById('ri'),n=document.getElementById('rn'),u=i.value.trim();
+  if(!/^https?:\/\//.test(u)){m.textContent='Geçerli bir link yapıştır.';return}
+  if(!db){m.textContent='Kaydedilemedi: sayfayı claude.ai içinde aç.';return}
+  try{await db.doc('refs/r'+Date.now()).set({url:u,note:n.value.trim(),at:Date.now(),seen:false});i.value='';n.value='';m.textContent='Kaydedildi.'}catch(err){m.textContent='Kaydedilemedi, tekrar dene.'}});
+rl.addEventListener('click',e=>{const b=e.target.closest('button[data-rm]');if(b&&db)db.doc('refs/'+b.dataset.rm).delete().catch(()=>{m.textContent='Silinemedi.'})});
+}
+</script></body></html>
