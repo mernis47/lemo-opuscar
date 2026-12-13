@@ -178,7 +178,7 @@ if __name__=='__main__':
   mus=C.get('music');amb=C.get('amb')
   inp=['-i',D+'/audio/vo-final.wav'];fl='[0:a]volume=1.0[v];';mix='[v]';n=1
   if mus:
-    inp+=['-i',D+'/'+mus];fl+=f'[{n}:a]volume={C.get("music_vol",0.13)},afade=t=out:st={DUR-3}:d=3[m];';mix+='[m]';n+=1
+    inp+=['-stream_loop','-1','-i',D+'/'+mus];fl+=f'[{n}:a]volume={C.get("music_vol",0.13)},afade=t=out:st={DUR-3}:d=3[m];';mix+='[m]';n+=1
   if amb:
     inp+=['-stream_loop','-1','-i',D+'/'+amb];fl+=f'[{n}:a]volume={C.get("amb_vol",0.08)}[a];';mix+='[a]';n+=1
   fl+=f'{mix}amix=inputs={n}:normalize=0:duration=first,loudnorm=I=-15:TP=-1.5[out]'
