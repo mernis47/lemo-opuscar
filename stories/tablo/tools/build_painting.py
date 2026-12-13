@@ -125,9 +125,26 @@ def overlay_items(im,t,geo,mode):
         for s in(2.6,-2.6): d.line((x2,y2,x2+26*math.cos(ang+s),y2+26*math.sin(ang+s)),fill=col,width=9)
   im=im.convert('RGBA');im.alpha_composite(ov);return im
 VIG=Image.open(D+'/kit/vignette.png').convert('RGBA').resize((W,H)) if os.path.exists(D+'/kit/vignette.png') else None
+_ST={}
+def still(t,st):
+  a,b,f,p0,p1=st[:5]
+  if f not in _ST: _ST[f]=Image.open(D+'/img/'+f).convert('RGB')
+  im=_ST[f];iw,ih=im.size;u=ease((t-a)/(b-a))
+  cx,cy,z=[p0[i]+(p1[i]-p0[i])*u for i in range(3)]
+  h=ih/z;w=h*W/H
+  if w>iw: w=iw;h=w*H/W
+  x0=max(0,min(iw-w,cx*iw-w/2));y0=max(0,min(ih-h,cy*ih-h/2))
+  out=im.resize((W,H),Image.LANCZOS,box=(x0,y0,x0+w,y0+h))
+  if len(st)>5 and st[5]=='flicker':
+    k=1+0.035*math.sin(t*9.1)+0.025*math.sin(t*23.7)
+    out=Image.eval(out,lambda v:min(255,int(v*k)))
+  return out
 def frame(t):
-  lb=in_seg(t,C['letterbox'])
-  if lb:
+  lb=in_seg(t,C['letterbox']);sl=in_seg(t,C.get('stills',[]))
+  if sl:
+    im=still(t,sl);geo=(0,0,W,H);mode='still'
+    if VIG: im=im.convert('RGBA');im.alpha_composite(VIG)
+  elif lb:
     z=(lb[3] if len(lb)>3 else 1.0)+lb[2]*(t-lb[0])/(lb[1]-lb[0]) if len(lb)>2 else 1.0
     im,geo=letterbox(t,z);mode='lb'
   else:
@@ -137,6 +154,8 @@ def frame(t):
   for s in C.get('dim',[]):
     if s[0]<=t<s[1]:
       al=fade(t,s[0],s[1],0.5)*s[2];im=Image.blend(im.convert('RGB'),Image.new('RGB',(W,H),(0,0,0)),al)
+  for xa in C.get('xfade',[]):  # dip to black around cut points
+    if abs(t-xa)<0.35: im=Image.blend(im.convert('RGB'),Image.new('RGB',(W,H),(0,0,0)),1-abs(t-xa)/0.35)
   im=overlay_items(im,t,geo,mode)
   d=ImageDraw.Draw(im);caption(d,t)
   # fade in/out
