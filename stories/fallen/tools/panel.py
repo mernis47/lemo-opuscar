@@ -22,8 +22,10 @@ for y in sorted(glob.glob('*/YUKLEME.md')):
   im.save(f'panel/{d}.jpg',quality=88)
   v=f'panel/{d}.mp4'
   if not os.path.exists(v) or os.path.getmtime(v)<os.path.getmtime(f'{d}/{mp4[0]}'):
+    dur=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f'{d}/{mp4[0]}'],capture_output=True,text=True).stdout)
+    mr=min(2400,int(30*8*1024*0.92/dur)-170)  # stay under 30 MB
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'{d}/{mp4[0]}','-c:v','libx264','-crf','24','-preset','slow',
-      '-maxrate','2400k','-bufsize','4800k','-c:a','aac','-b:a','160k','-movflags','+faststart',v],check=True)
+      '-maxrate',f'{mr}k','-bufsize',f'{2*mr}k','-c:a','aac','-b:a','160k','-movflags','+faststart',v],check=True)
   items.append(dict(id=d,date=date,lang=lang,name=name,title=blocks[0],desc=blocks[1],tags=blocks[2],
     video=f'{d}.mp4',wide=im.width>im.height,cover=f'{d}.jpg',vname=mp4[0],cname=mp4[0][:-4]+'-Kapak.jpg'))
 items.sort(key=lambda i:(i['date'],i['lang']=='tr'),reverse=True)
