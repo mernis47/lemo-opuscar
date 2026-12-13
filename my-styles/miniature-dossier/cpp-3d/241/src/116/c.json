@@ -1,0 +1,10 @@
+{
+  "style": "Miniature diorama animation",
+  "title": "Out on a Limb",
+  "action": "A circus bear tiptoes between model turrets and shakes one foot to free a wire pine it has pulled clean out of its socket.",
+  "mechanism": "Stack individual foam courses and plant flocked branches in exposed sockets. Follow the spotlight with a narrow pupil focus pull from the nearest tower to the eyes and finally the roots.",
+  "risk": "The branch needs to stay hooked behind the toe while the loose trunk swings and the socket falls out of focus.",
+  "poster": 112,
+  "control": "STUDY_CONTROL=1 holds every plane in focus during the same lateral move.",
+  "transfer": "A tiny rescue launch lifts the plug from a flooded toy harbour."
+}
