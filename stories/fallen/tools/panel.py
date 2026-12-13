@@ -11,7 +11,8 @@ for y in sorted(glob.glob('*/YUKLEME.md')):
   blocks=re.findall(r'```\n(.*?)\n```',s,re.S)
   if len(blocks)<3: continue
   m=re.search(r'✅ (\d{4}-\d\d-\d\d) `?'+re.escape(d)+r'\b',themen)
-  date=m.group(1) if m else ''
+  m2=re.search(r'<!-- date: (\S+) -->',s)
+  date=m.group(1) if m else (m2.group(1) if m2 else '')
   lang='de' if 'Almanca' in s.split('\n')[0] else 'tr'
   name=s.split('\n')[0].lstrip('# ').split(' – ')[0]
   mp4=[f for f in os.listdir(d) if f.endswith('.mp4')]
