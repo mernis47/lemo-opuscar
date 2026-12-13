@@ -58,7 +58,7 @@ function draw(){
   const open=D.filter(i=>!done[i.id]).length;
   document.getElementById('sum').textContent=D.length+' video · '+open+' tanesi yüklenmeyi bekliyor';
   document.getElementById('list').innerHTML=L.map(i=>`<article class="${done[i.id]?'done':''}">
-<video src="${esc(i.video)}" poster="${esc(i.cover)}" controls preload="none" playsinline></video>
+<video ${i.wide?'style="aspect-ratio:16/9"':''} src="${esc(i.video)}" poster="${esc(i.cover)}" controls preload="none" playsinline></video>
 <div><h2>${esc(i.name)}</h2><div class="meta">${flag[i.lang]} · ${esc(fmt(i.date))}</div>
 <div class="row" style="margin-bottom:10px"><button class="st ${done[i.id]?'on':''}" data-st="${esc(i.id)}">${done[i.id]?'✓ Yüklendi':'Yüklenmedi'}</button></div>
 ${[['Başlık','title'],['Açıklama','desc'],['Etiketler','tags']].map(([n,k])=>`<div class="f"><b>${n}<button class="c" data-id="${esc(i.id)}" data-k="${k}">Kopyala</button></b><pre>${esc(i[k])}</pre></div>`).join('')}

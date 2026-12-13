@@ -4,7 +4,7 @@ import sys,json,math,subprocess,os
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 D=sys.argv[1];C=json.load(open(sys.argv[2]))
-W,H,FPS=1080,1920,30
+W,H=C.get('size',[1080,1920]);FPS=30
 T=json.load(open(D+'/audio/timing.json'));DUR=C.get('dur',T['dur'])
 words=[list(w) for w in T['words'] if w[1]<C.get('cut_words_after',1e9)]
 _m=[]
@@ -37,9 +37,9 @@ def view(cx,cy,h):
   return SRC.resize((W,H),Image.LANCZOS,box=(x0,y0,x0+w,y0+h)),(x0,y0,w,h)
 def letterbox(t,zoom=1.0):
   im=Image.new('RGB',(W,H),BG)
-  pw=int(W*0.94*zoom);ph=int(pw*SH/SW)
+  sc=min(W*0.94/SW,H*C.get('lb_h',0.8)/SH)*zoom;pw=int(SW*sc);ph=int(SH*sc)
   p=SRC.resize((pw,ph),Image.LANCZOS)
-  x=(W-pw)//2;y=int(H*0.42-ph/2);im.paste(p,(x,y));return im,(x,y,pw/SW)
+  x=(W-pw)//2;y=int(H*C.get('lb_y',0.42)-ph/2);im.paste(p,(x,y));return im,(x,y,pw/SW)
 def in_seg(t,segs):
   for s in segs:
     if s[0]<=t<s[1]: return s
@@ -58,7 +58,7 @@ for w in words:
 if cur: phr.append(cur)
 groups=[]
 for p in phr:
-  L=len(' '.join(x[0] for x in p));k=max(1,math.ceil(L/26))
+  L=len(' '.join(x[0] for x in p));k=max(1,math.ceil(L/C.get('cap_chars',26)))
   n=len(p);per=math.ceil(n/k)
   # split near even char length
   tgt=L/k;g=[];acc=0
