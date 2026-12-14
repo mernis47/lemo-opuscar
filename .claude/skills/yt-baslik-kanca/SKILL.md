@@ -18,3 +18,11 @@ description: Bir videonun başlığını ve kancasını (ilk cümle, ilk 3 saniy
    - Tek kelime BÜYÜK ya da tek emoji; fazlası spam gibi durur.
    - Kanca: 14 kelimeyi geçmez, selam/giriş yok, ilk cümlede çatışma ("… Aber …", soru, rakam).
    - Başlık kapaktaki yazıyı tekrar etmez, tamamlar.
+
+## Kapak puanı
+```
+python3 .claude/skills/yt-baslik-kanca/kapak_puan.py DIR/cover.json "BAŞLIK" --goz yuz,ozne,temiz,kontrast
+```
+Önce kapağı tam boy ve 120 px genişlikte (akıştaki boyut) yan yana çiz, gözle bak; `--goz`a sadece gerçekten geçen maddeleri yaz.
+Kurallar: kapak başlığı TEKRAR ETMEZ, tamamlar (başlık = olay, kapak = şaşırtıcı rakam/ayrıntı) · büyük yazıda rakam ·
+en çok 6 kelime · halka/ok ana nesnede · damga nesneye binmez (yer yoksa damgayı kaldır) · alt cümle "…" ile biter. 75+ hazır.
