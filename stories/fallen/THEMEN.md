@@ -6,6 +6,7 @@ Hitler adı başlıkta, kapakta ve kancada KULLANILMAZ (Almanya'da hassas, eriş
 Liste bitmeden önce aynı türde yeni konular eklenir (gerçek, belgeli olaylar; kan/vahşet yok, çocuk kurban yok).
 
 ## 🇩🇪 Almanca kanal (Die Fallen der Geschichte)
+Kural: Savaş konusu en fazla 3 videoda 1; iki savaş konusu asla arka arkaya gelmez.
 1. ✅ 2026-12-11 `teutoburg` – Die Varus-Falle (Teutoburger Wald, 9 n. Chr.)
 2. ✅ 2026-12-11 `koepenick` – Der Hauptmann von Köpenick (1906) – ein Schuster, eine Uniform, ein ganzes Rathaus
 3. ✅ 2026-12-12 `mincemeat` – Operation Mincemeat (1943) – der Tote, der Hitler täuschte
@@ -19,13 +20,20 @@ Liste bitmeden önce aynı türde yeni konular eklenir (gerçek, belgeli olaylar
 11. Operation Bernhard – falsche Pfundnoten
 
 ## 🇹🇷 Türkçe kanal (Tarihin Tuzakları)
+Kural: Savaş konusu en fazla 3 videoda 1; iki savaş konusu asla arka arkaya gelmez.
 1. Haliç'e karadan yürüyen gemiler (1453) ✅ 2026-12-11 halic
 2. Malazgirt (1071) – Turan taktiği: sahte geri çekilme ✅ 2026-12-11 malazgirt
 3. Nusret mayın gemisi (18 Mart 1915) – gece döşenen 26 mayın ✅ 2026-12-12 nusret
 4. Mohaç (1526) – iki saatte biten savaş ✅ 2026-12-13 mohac
-5. Büyük Taarruz'un gizli hazırlığı (1922) – ordular gece yürüdü
-6. Kadeş (MÖ 1274) – Hititlerin sahte casusları
-7. Salamis (MÖ 480) – Themistokles'in sahte mesajı
-8. Truva Atı – efsane mi gerçek mi?
-9. Kalka (1223) – Moğolların dokuz günlük sahte kaçışı
-10. Viyana (1683) – yerin altındaki lağımcı savaşı
+5. Mekanik Türk (1770) – Avrupa'yı 84 yıl kandıran satranç makinesi
+6. Kobra etkisi – İngilizlerin kobra ödülü, kobraları çoğalttı
+7. Kanuni'nin ölümü 48 gün saklandı (Zigetvar, 1566) – Sokullu'nun sırrı
+8. Victor Lustig – Eyfel Kulesi'ni hurdacılara satan adam (1925)
+9. Keops Piramidi'nin granit tıkaçları – mezar soyguncularına karşı
+10. Büyük Taarruz'un gizli hazırlığı (1922) – ordular gece yürüdü
+11. Piltdown Adamı (1912) – bilimi 40 yıl kandıran kafatası
+12. Charles Ponzi (1920) – parayı yeni gelenle ödeyen adam
+13. Düzmece Mustafa – ölmüş şehzadeyim diyen adam
+14. Qin Shi Huang'ın mezarı – cıva nehirleri ve tetikli yaylar
+15. Kadeş (MÖ 1274) – Hititlerin sahte casusları
+16. Salamis (MÖ 480) – Themistokles'in sahte mesajı
