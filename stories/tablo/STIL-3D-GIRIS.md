@@ -26,7 +26,8 @@ Atina Okulu (Raphael), Son Akşam Yemeği (Leonardo).
 - **Tabloya sadakat:** yeni açı resimleri tablonun düzenini bozmaz (ör. Son Akşam Yemeği'nde 13 kişinin
   hepsi masanın arka tarafında oturur; ön taraf boş). Prompt'ta açıkça yazılır.
 - Başlangıç ve kapanış tablonun gerçek (kamu malı) taraması; döngü bitişi (yansıma) kullanılabilir.
-- Kan, yara, vahşet gösterilmez (ör. Repin'in İvan tablosu bu yüzden yapılmaz).
+- Kan ve vahşet tablonun konusuysa gösterilir (ör. Repin'in İvan tablosu). Yaş sınırını kullanıcı YouTube'da kendisi koyar;
+  bu konuda karışılmaz, uyarı yazılmaz. (Artlist resim moderasyonu aşırı sahneleri reddederse daha az grafik bir açı denenir.)
 
 ## Üretim yolları (ucuzdan pahalıya)
 1. **Açı resmi + 2.5D kamera (varsayılan):** her anlatılan detay için tablodan i2i bir açı resmi

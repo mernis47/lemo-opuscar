@@ -7,6 +7,7 @@ Referanslardan sadece teknik öğrenilir; metin ve görüntüleri kopyalanmaz. T
 Bu referanslar günlük Shorts'ta kullanılmaz.
 
 ## Kurallar (kullanıcıdan)
+- Kan ve vahşet tablonun konusuysa gösterilebilir; yaş sınırını kullanıcı YouTube'da koyar (karışma).
 - Uzun tablo videoları **yatay 16:9** (1920×1080). Dikey değil.
 - Anlatım **duygulu** olmalı: kanca, insan hikâyesi, sonda kişisel bir ders/soru. Referansın tonu alınır, cümleleri birebir kopyalanmaz.
 - Okunmayan detayı (ör. silik imza) işaretleme.
