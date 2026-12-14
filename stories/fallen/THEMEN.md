@@ -15,9 +15,11 @@ Kural: Savaş konusu en fazla 3 videoda 1; iki savaş konusu asla arka arkaya ge
 6. Operation Trojan Shield / ANOM (2021) – das FBI verkauft Kriminellen ihre Handys
 7. Cannae (216 v. Chr.) – Hannibal lässt die Mitte nachgeben
 8. Der Nachtigallenboden der Nijō-Burg (Kyoto, 1603)
-9. Hastings (1066) – die vorgetäuschte Flucht
-10. Alesia (52 v. Chr.) – Caesar baut zwei Mauern
-11. Operation Bernhard – falsche Pfundnoten
+9. Der Kluge Hans (1904) – das Pferd, das rechnen konnte
+10. Hastings (1066) – die vorgetäuschte Flucht
+11. Harry Domela (1926) – der falsche Prinz, dem ganz Thüringen glaubte
+12. Gert Postel – der Postbote, der Oberarzt wurde
+13. Alesia (52 v. Chr.) – Caesar baut zwei Mauern
 
 ## 🇹🇷 Türkçe kanal (Tarihin Tuzakları)
 Kural: Savaş konusu en fazla 3 videoda 1; iki savaş konusu asla arka arkaya gelmez.
