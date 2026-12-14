@@ -12,3 +12,10 @@ Bu referanslar günlük Shorts'ta kullanılmaz.
 - Okunmayan detayı (ör. silik imza) işaretleme.
 - Doğrulanamayan alıntıları kullanma.
 - Araç: `tools/build_painting.py DIR shots.json` (`"size":[1920,1080]`).
+
+## Haftalık uzun video (2026-12-14'ten itibaren)
+- Haftada 2 uzun video (Almanca, yatay): Pazartesi ve Perşembe, otomatik görev.
+- Konular sırayla `QUEUE.md`'den; kaynak "Tablonun Sesi" kanalı.
+- Anlatıcının yorumları ve detay okumaları alınır ama kendi cümlelerimizle yazılır, üstüne kendi yorumumuz eklenir.
+  Birebir çeviri, kaynağın görüntüsü ya da kurgusu kullanılmaz (telif).
+- Adımlar: `PRODUKTION-UZUN.md`. Shorts referansı değildir.
