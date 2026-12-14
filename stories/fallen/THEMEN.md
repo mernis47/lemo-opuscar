@@ -11,7 +11,7 @@ Kural: Savaş konusu en fazla 3 videoda 1; iki savaş konusu asla arka arkaya ge
 2. ✅ 2026-12-11 `koepenick` – Der Hauptmann von Köpenick (1906) – ein Schuster, eine Uniform, ein ganzes Rathaus
 3. ✅ 2026-12-12 `mincemeat` – Operation Mincemeat (1943) – der Tote, der Hitler täuschte
 4. ✅ 2026-12-13 `geisterarmee` – Die Geisterarmee (1944) – aufblasbare Panzer und Lautsprecher-Lärm
-5. Operation Flagship (1985) – Gratis-Tickets für 3.000 Gesuchte
+5. Operation Flagship (1985) – Gratis-Tickets für 3.000 Gesuchte ✅ 2026-12-14 (flagship)
 6. Operation Trojan Shield / ANOM (2021) – das FBI verkauft Kriminellen ihre Handys
 7. Cannae (216 v. Chr.) – Hannibal lässt die Mitte nachgeben
 8. Der Nachtigallenboden der Nijō-Burg (Kyoto, 1603)
@@ -27,7 +27,7 @@ Kural: Savaş konusu en fazla 3 videoda 1; iki savaş konusu asla arka arkaya ge
 2. Malazgirt (1071) – Turan taktiği: sahte geri çekilme ✅ 2026-12-11 malazgirt
 3. Nusret mayın gemisi (18 Mart 1915) – gece döşenen 26 mayın ✅ 2026-12-12 nusret
 4. Mohaç (1526) – iki saatte biten savaş ✅ 2026-12-13 mohac
-5. Mekanik Türk (1770) – Avrupa'yı 84 yıl kandıran satranç makinesi
+5. Mekanik Türk (1770) – Avrupa'yı 84 yıl kandıran satranç makinesi ✅ 2026-12-14 (mekanikturk)
 6. Kobra etkisi – İngilizlerin kobra ödülü, kobraları çoğalttı
 7. Kanuni'nin ölümü 48 gün saklandı (Zigetvar, 1566) – Sokullu'nun sırrı
 8. Victor Lustig – Eyfel Kulesi'ni hurdacılara satan adam (1925)

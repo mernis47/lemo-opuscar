@@ -55,7 +55,7 @@ if __name__ == '__main__':
         a.baslik = m.group(1).strip() if m else ''
     if a.metin:
         k = ''
-        for c in re.split(r'(?<=[.!?…])\s+', open(a.metin).read().strip()):
+        for c in re.split(r'(?<=[.!?])\s+', open(a.metin).read().strip()):
             k = (k + ' ' + c).strip()
             if len(k.split()) >= (4 if a.tur == 'short' else 10): break
         a.kanca = k
