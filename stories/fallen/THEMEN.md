@@ -2,6 +2,7 @@
 
 Kural: Almanca ve Türkçe kanal **asla aynı konuyu** işlemez (YouTube iki kanalı da engelliyor).
 Her gün listeden sıradaki "açık" konu alınır, bitince satır `✅ TARİH klasör` olarak işaretlenir.
+Hitler adı başlıkta, kapakta ve kancada KULLANILMAZ (Almanya'da hassas, erişim/reklam riski). İki 2. Dünya Savaşı konusu arka arkaya gelmez.
 Liste bitmeden önce aynı türde yeni konular eklenir (gerçek, belgeli olaylar; kan/vahşet yok, çocuk kurban yok).
 
 ## 🇩🇪 Almanca kanal (Die Fallen der Geschichte)

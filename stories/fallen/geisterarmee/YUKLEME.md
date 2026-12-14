@@ -2,7 +2,7 @@
 
 **Başlık:**
 ```
-1.100 Künstler gegen Hitler… mit Panzern aus GUMMI 😱 #shorts
+1.100 Künstler gegen eine Armee… mit Panzern aus GUMMI 😱 #shorts
 ```
 
 **Açıklama:**
