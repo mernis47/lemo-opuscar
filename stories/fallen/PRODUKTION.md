@@ -80,3 +80,7 @@ Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
 10. **Teslim:** `SendUserFile` ile iki video + iki kapak (`status: proactive`). Sohbette her dil için
     başlık, açıklama, etiketler kopyalanabilir kod bloklarında. Kısa Türkçe rapor: konu, süre, harcanan
     kredi, kalan kredi (`get_balance`).
+
+## Başlık + kanca kontrolü
+script.txt ve YUKLEME.md yazılınca: `python3 .claude/skills/yt-baslik-kanca/hook_puan.py --dosya DIR/YUKLEME.md --metin DIR/script.txt --tur short`. 75 altı → başlığı düzelt (kanca metin aşamasında, ses üretilmeden önce).
+Konu seçimi: ayda bir `/yt-viral-analiz` ile benzer kanalların outlier'larına bak, THEMEN.md'ye ekle.

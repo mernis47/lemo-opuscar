@@ -7,8 +7,19 @@ Kural: Telifi bitmemiş tablolar ATLANIR (ressam 70 yıldan kısa süre önce ö
 Öncelik: duygusal hikâyesi güçlü olanlar.
 
 Durum: ⬜ sırada · ✅ tarih yapıldı
+Sıra yeniden: ayda bir `/yt-viral-analiz` ile kaynağı tara, yeni outlier'ları en üste koy.
+Shorts konuları da uzun video olur: 1 dk'lık Short → 3–4 dk (daha çok detay, insan hikâyesi, tarihsel arka plan).
 
-## Uzun videoları (önce bunlar)
+## Önce: kaynağın en çok tutan Shorts'ları (outlier analizi 2026-12-14)
+- ⬜ `KqutKWkL6W0` Son Akşam Yemeği – Leonardo (362K, 54x)
+- ⬜ `Sw6R96DsLc8` Belşazzar'ın Ziyafeti – John Martin (126K, 19x)
+- ⬜ `SnK9xldqGCc` Bir Roma Meyhanesinde – Carl Bloch (74K, 11x)
+- ⬜ `Xks-COOqeTw` Hokkabaz – Bosch (58K, 9x)
+- ⬜ `_5HICgV_Ino` Ecce Homo – Ciseri (48K, 7x)
+- ⬜ `wwhUVLVgO8M` Napolyon'un Taç Giyme Töreni – David (24K)
+- ⬜ `yD-n9c1F1r8` Kule Merdivenindeki Buluşma – Burton (24K)
+
+## Kaynağın uzun videoları
 - ✅ 2026-12-13 `xvyVSyYytE8` Halı Satıcısı – Osman Hamdi Bey → teppichhaendler-h
 - ⬜ `dPwF4F2TJ54` Bu Leke Yandan Bakınca Kafatasına Dönüşüyor (Elçiler – Holbein)
 - ⬜ `IJdHt6oaRtA` A Woman Asked For The Coffin In This Boat (Ölüler Adası – Böcklin)

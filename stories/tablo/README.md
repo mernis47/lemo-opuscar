@@ -18,4 +18,5 @@ Bu referanslar günlük Shorts'ta kullanılmaz.
 - Konular sırayla `QUEUE.md`'den; kaynak "Tablonun Sesi" kanalı.
 - Anlatıcının yorumları ve detay okumaları alınır ama kendi cümlelerimizle yazılır, üstüne kendi yorumumuz eklenir.
   Birebir çeviri, kaynağın görüntüsü ya da kurgusu kullanılmaz (telif).
+- Uydurma hikâye "uydurma" diye etiketlenmez; "Stell dir vor…" çerçevesiyle anlatılır.
 - Adımlar: `PRODUKTION-UZUN.md`. Shorts referansı değildir.

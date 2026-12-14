@@ -1,0 +1,20 @@
+---
+name: yt-baslik-kanca
+description: Bir videonun başlığını ve kancasını (ilk cümle, ilk 3 saniye) yayından önce 0-100 puanlar, zayıfsa 3 daha güçlü alternatif yazar. Her Short ve uzun video için YUKLEME.md yazıldıktan sonra, yüklemeden önce kullan.
+---
+# Başlık + kanca puanı
+
+1. Puanla (kredi yok):
+   ```
+   python3 .claude/skills/yt-baslik-kanca/hook_puan.py --dosya DIR/YUKLEME.md --metin DIR/script.txt --tur short
+   python3 .claude/skills/yt-baslik-kanca/hook_puan.py --baslik "..." --kanca "..." --tur uzun --dil de
+   ```
+   75+ hazır · 55–74 düzelt · altı yeniden yaz. Puan kurallara dayalı bir ön kontrol; son karar içerik.
+2. 75 altıysa: listedeki eksiklere göre 3 alternatif başlık (ve gerekirse kanca) yaz, her birini tekrar puanla, en yükseğini YUKLEME.md'ye koy.
+   Kanca değişirse ses yeniden üretilir (kredi), o yüzden kanca metin aşamasında kontrol edilir: script.txt yazılır yazılmaz puanla.
+3. Kurallar (puanın arkasındaki mantık):
+   - Telefonda ~40 karakter görünür: en güçlü kelime başa.
+   - Rakam + merak boşluğu + duygu = tıklama. Cevabı başlıkta verme.
+   - Tek kelime BÜYÜK ya da tek emoji; fazlası spam gibi durur.
+   - Kanca: 14 kelimeyi geçmez, selam/giriş yok, ilk cümlede çatışma ("… Aber …", soru, rakam).
+   - Başlık kapaktaki yazıyı tekrar etmez, tamamlar.
