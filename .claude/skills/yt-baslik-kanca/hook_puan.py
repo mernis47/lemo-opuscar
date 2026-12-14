@@ -28,8 +28,8 @@ def puanla(baslik, kanca, tur='short', dil=None):
     n = len(re.sub(r'[\U0001F300-\U0001FAFF\u2600-\u27BF]', '', b).strip())
     kural(25 <= n <= (60 if tur == 'short' else 70), 10, '', f'Başlık {n} karakter: 25–{60 if tur=="short" else 70} arası olmalı (telefonda ~40 karakter görünür).')
     kural(bool(re.search(r'\d', b)), 8, '', 'Başlıkta rakam yok (yıl, sayı, miktar dikkat çeker).')
-    kural(bool(re.search(MERAK[dil], bl)), 12, '', 'Merak boşluğu yok (neden/kim/kimse/gizli/aslında…).')
-    kural(bool(re.search(DUYGU[dil], bl)) or bool(re.search(r'\b(aber|doch|ama|fakat|sonunda)\b', bl)), 10, '', 'Duygu ya da çelişki yok (ölüm, ihanet, tuzak… ya da "X – aber/ama Y").')
+    kural(bool(re.search(MERAK[dil], bl)) or '…' in b, 12, '', 'Merak boşluğu yok (neden/kim/kimse/gizli/aslında…).')
+    kural(bool(re.search(DUYGU[dil], bl)) or bool(re.search(r'\b(aber|doch|und|ama|fakat|ve|sonunda)\b', bl)), 10, '', 'Duygu ya da çelişki yok (ölüm, ihanet, tuzak… ya da "X – aber/ama Y").')
     kural(bool(re.search(r'\b[A-ZÄÖÜÇĞİŞ]{3,}\b', b)) or bool(re.search(r'[\U0001F300-\U0001FAFF]', b)), 5, '', 'Vurgu yok: tek bir kelimeyi BÜYÜK yaz ya da bir emoji ekle.')
     kural(len(re.findall(r'\b[A-ZÄÖÜÇĞİŞ]{3,}\b', b)) <= 2, 5, '', 'Çok fazla BÜYÜK harf: en fazla 1–2 kelime.')
     kural(not re.search(r'[.!]$', b.replace('😱','').replace('😳','').strip()) or '…' in b, 5, '', 'Başlık nokta ile bitiyor: cevabı vermiş gibi duruyor, "…" ya da soru daha iyi.')
@@ -40,8 +40,8 @@ def puanla(baslik, kanca, tur='short', dil=None):
     kural(0 < kel <= lim, 8, '', f'Kanca {kel} kelime: en çok {lim} (Short: ilk 2 saniye).')
     kural(not re.match(r'^\s*\d{3,4}\.', kanca), 4, '', 'Kanca tek başına yılla başlıyor ("1453."): paradoksla başla, yılı sonra ver.')
     kural(not re.search(BOS[dil], kl), 8, '', 'Kanca boş girişle başlıyor ("bu videoda", "merhaba"…): doğrudan olayla başla.')
-    kural(bool(re.search(r'\d', kanca)) or bool(re.search(MERAK[dil], kl)), 10, '', 'Kancada rakam ya da merak kelimesi yok.')
-    kural(bool(re.search(DUYGU[dil], kl)) or '?' in kanca or bool(re.search(r'\b(aber|doch|ama|fakat)\b', kl)), 10, '', 'Kancada çatışma yok (ama/aber, soru ya da duygu kelimesi).')
+    kural(bool(re.search(r'\d', kanca)) or bool(re.search(MERAK[dil], kl)) or len(set(re.findall(r'\w{4,}', kl))) < len(re.findall(r'\w{4,}', kl)), 10, '', 'Kancada rakam ya da merak kelimesi yok.')
+    kural(bool(re.search(DUYGU[dil], kl)) or '?' in kanca or bool(re.search(r'\b(aber|doch|und|ama|fakat|ve)\b', kl)), 10, '', 'Kancada çatışma yok (ama/aber, soru ya da duygu kelimesi).')
     return p, notlar, dil
 
 if __name__ == '__main__':
