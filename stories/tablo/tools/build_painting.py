@@ -87,6 +87,7 @@ def overlay_items(im,t,geo,mode):
   for it in C.get('fx',[]):
     a,b=it['t']
     if not(a<=t<b): continue
+    if mode=='dive' and it['type'] in('ring','gaze') and it.get('mode')!='dive': continue
     if it.get('mode','any') not in ('any',mode): continue
     al=fade(t,a,b,it.get('f',0.4))
     k=it['type']
@@ -139,9 +140,38 @@ def still(t,st):
     k=1+0.035*math.sin(t*9.1)+0.025*math.sin(t*23.7)
     out=Image.eval(out,lambda v:min(255,int(v*k)))
   return out
+_DV={}
+def dive(t,dv):
+  # 2.5D derinlik paralaksı: [t0,t1,file,[cx,cy,z,sway],[cx,cy,z,sway]] (cx,cy oran)
+  import numpy as np,cv2
+  a,b,f,p0,p1=dv[:5]
+  if f not in _DV:
+    S=cv2.imread(D+'/img/'+f,cv2.IMREAD_COLOR);sh,sw=S.shape[:2]
+    Dp=cv2.imread(D+'/img/depth_'+f.rsplit('.',1)[0]+'.png',cv2.IMREAD_GRAYSCALE).astype(np.float32)/255
+    Dp=cv2.GaussianBlur(cv2.resize(Dp,(sw,sh)),(0,0),3)
+    gx,gy=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32))
+    _DV[f]=(S,Dp,gx,gy)
+  S,Dp,gx,gy=_DV[f];ih,iw=S.shape[:2];u=ease((t-a)/(b-a))
+  cx,cy,z,sw=[p0[i]+(p1[i]-p0[i])*u for i in range(4)]
+  h=ih;w=h*W/H
+  if w>iw: w=iw;h=w*H/W
+  cx=min(max(cx*iw,w/2),iw-w/2);cy=min(max(cy*ih,h/2),ih-h/2)
+  qx=cx-w/2+gx*w/W;qy=cy-h/2+gy*h/H;px,py=qx.copy(),qy.copy()
+  for _ in range(3):
+    d=cv2.remap(Dp,px,py,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    sc=1/(1-z*(0.82+0.18*d));off=sw*(d-0.5)
+    px=cx+(qx-cx)/sc+off;py=cy+(qy-cy)/sc
+  fr=cv2.remap(S,px,py,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT)
+  out=Image.fromarray(fr[:,:,::-1].copy())
+  if len(dv)>5 and dv[5]=='flicker':
+    k=1+0.035*math.sin(t*9.1)+0.025*math.sin(t*23.7);out=Image.eval(out,lambda v:min(255,int(v*k)))
+  return out
 def frame(t):
-  lb=in_seg(t,C['letterbox']);sl=in_seg(t,C.get('stills',[]))
-  if sl:
+  lb=in_seg(t,C['letterbox']);sl=in_seg(t,C.get('stills',[]));dv=in_seg(t,C.get('dives',[]))
+  if dv:
+    im=dive(t,dv);geo=(0,0,W,H);mode='dive'
+    if VIG: im=im.convert('RGBA');im.alpha_composite(VIG)
+  elif sl:
     im=still(t,sl);geo=(0,0,W,H);mode='still'
     if VIG: im=im.convert('RGBA');im.alpha_composite(VIG)
   elif lb:
