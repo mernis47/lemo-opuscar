@@ -11,7 +11,7 @@ Sıra yeniden: ayda bir `/yt-viral-analiz` ile kaynağı tara, yeni outlier'lar�
 Shorts konuları da uzun video olur: 1 dk'lık Short → 3–4 dk (daha çok detay, insan hikâyesi, tarihsel arka plan).
 
 ## Önce: kaynağın en çok tutan Shorts'ları (outlier analizi 2026-12-14)
-- ⬜ `KqutKWkL6W0` Son Akşam Yemeği – Leonardo (362K, 54x)
+- ✅ 2026-12-14 `KqutKWkL6W0` Son Akşam Yemeği – Leonardo (362K, 54x) → sonaksam
 - ⬜ `Sw6R96DsLc8` Belşazzar'ın Ziyafeti – John Martin (126K, 19x)
 - ⬜ `SnK9xldqGCc` Bir Roma Meyhanesinde – Carl Bloch (74K, 11x)
 - ⬜ `Xks-COOqeTw` Hokkabaz – Bosch (58K, 9x)
