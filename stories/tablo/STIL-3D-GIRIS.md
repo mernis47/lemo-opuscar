@@ -43,3 +43,14 @@ Atina Okulu (Raphael), Son Akşam Yemeği (Leonardo).
 - `sonaksam/img/a2-arkadan.png`: Judas'ın omzunun arkasından, elinde kese, karşıda pencerenin önünde İsa. ✔
 - `sonaksam/img/a1-kusbakisi.png`: kuşbakışı masa. ✘ Kişiler masanın iki yanına oturmuş (tabloda hepsi
   tek tarafta) → prompt'a "all thirteen seated on the far side only" eklenmeli.
+
+## Ek analiz (6 referans daha, 2026-12-14) — 18 sn'lik milyon izlenen
+Hepsi 720×1280, sadece müzik (konuşma yok), ~20 sn plan + 4 sn kapanış kartı. Milyon izlenen (Caravaggio, *Aziz Matta'nın Çağrılışı*) **17,9 sn**, kapanış kartı yok, hiç kesme yok.
+Neden tuttu (kare kare):
+1. **0–1 sn:** Tablonun tamamı, hemen harekete geçiyor (bekleme yok).
+2. **1–6 sn:** Kamera tek bir **hikâye ipine** dalıyor: işaret eden parmak → masadaki **paraya bastıran parmak** → madeni paranın makro çekimi. Tablonun bütün dramı tek bir nesneye indirgeniyor (para = Matta'nın günahı).
+3. **6–9 sn:** Geri çekilip sahneye dönüyor (gerilim/rahatlama).
+4. **9–12 sn:** **Ters köşe:** tablo bir şövalenin üstünde, ressam fırçayla boyuyor. İzleyici "sahnenin içindeydim" → "bu bir tabloymuş" farkına varıyor.
+5. **12–18 sn:** Tablonun kendisine dönüp kararıyor → video başa sarınca kusursuz **döngü**. Kısa + döngü = %100+ izlenme oranı.
+Diğerlerinde de aynı kalıp: Gece Devriyesi (göz bebeğinde tablo yansıması), Değişim (İsa'nın arkasından), Çığlık (figürün ağzının içine), Yıldızlı Gece (penceredeki ışığa, sonra şövale), kırmızı soytarı (mühürlü mektup = sır).
+**Kural:** Her dalış tek bir nesnede/sırda biter (para, mektup, göz, ağız, pencere); bitişte ya şövale/ressam ya da yansımayla tabloya dönülür.
