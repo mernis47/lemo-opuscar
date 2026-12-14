@@ -1,0 +1,17 @@
+{"prompt": "A real Renaissance refectory in Milan as a physical room: a long table with a white tablecloth, bread, plates and cups, thirteen men in red, blue, green, pink and orange robes all sitting behind the table on one side, coffered wooden ceiling, dark tapestries on the side walls, three bright windows with a hilly landscape behind the central figure in red and blue. Warm daylight, fresco colours.",
+ "map": [141, 0.35986, 0.35982],
+ "shots": {
+  "intro":   {"dur": 10.4, "keys": [[0, "start", [1890,1000]], [1, [1890,1000], 2.2, 0, 0]]},
+  "jesus":   {"dur": 10.6, "keys": [[0, [1890,1000], 1.4, -0.2, 0], [0.45, [1890,1000], 1.6, -0.25, 0], [1, [1890,1050], 4.2, 0.6, 0]]},
+  "bart":    {"dur": 7.1,  "keys": [[0, [520,1050], 3.0, 0, 0.8], [1, [400,1000], 1.4, -0.25, 0.6]]},
+  "jakobus": {"dur": 4.9,  "keys": [[0, [2330,1000], 2.4, 0, 0], [1, [2330,1000], 1.3, 0, -0.2]]},
+  "thomas":  {"dur": 7.6,  "keys": [[0, [2150,1000], 2.2, 0, 0], [1, [2150,955], 1.1, -0.5, 0.1]]},
+  "philipp": {"dur": 4.5,  "keys": [[0, [2490,1025], 2.2, 0, 0], [1, [2490,1000], 1.2, 0, 0]]},
+  "rechts":  {"dur": 6.6,  "keys": [[0, [3250,1060], 3.0, 0, -0.8], [1, [3250,1060], 1.6, 0.1, -0.4]]},
+  "petrus":  {"dur": 9.1,  "keys": [[0, [1000,1050], 2.4, 0, 0], [0.5, [980,1000], 1.4, 0, 0.3], [1, [920,1245], 1.0, -0.2, 0.4]]},
+  "johannes":{"dur": 7.9,  "keys": [[0, [1340,1010], 2.0, 0, 0], [1, [1340,1010], 1.1, 0, 0.2]]},
+  "judas":   {"dur": 13.3, "keys": [[0, [1160,1035], 2.0, 0, 0], [0.5, [1160,1035], 1.1, 0, -0.2], [1, [1195,1270], 0.8, 0.3, -0.2]]},
+  "nah":     {"dur": 9.0,  "keys": [[0, [1160,1035], 1.2, 0, -0.4], [1, [1500,1050], 2.0, 0, -0.6]]},
+  "haende":  {"dur": 9.9,  "keys": [[0, [1890,1000], 1.6, 0, 0], [0.5, [1890,1000], 1.4, 0, 0], [1, [1900,1280], 1.2, 0.8, 0]]},
+  "fenster": {"dur": 8.1,  "keys": [[0, [1890,1000], 1.4, 0, 0], [1, [1960,880], 0.9, 0.1, 0]]}
+ }}

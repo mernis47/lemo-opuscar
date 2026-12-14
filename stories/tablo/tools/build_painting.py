@@ -166,9 +166,26 @@ def dive(t,dv):
   if len(dv)>5 and dv[5]=='flicker':
     k=1+0.035*math.sin(t*9.1)+0.025*math.sin(t*23.7);out=Image.eval(out,lambda v:min(255,int(v*k)))
   return out
+_CL={}
+def clip(t,cl):
+  # Atlas dalış klibi: [t0,t1,'atlas/x.mp4'] — klip t0'da başlar, sığmazsa son kare tutulur
+  import cv2
+  a,b,f=cl[:3]
+  st=_CL.get(f)
+  if st is None:
+    cap=cv2.VideoCapture(D+'/'+f);st=_CL[f]={'cap':cap,'i':-1,'fr':None,'fps':cap.get(cv2.CAP_PROP_FPS) or 24}
+  want=int((t-a)*st['fps'])
+  while st['i']<want:
+    ok,fr=st['cap'].read()
+    if not ok: break
+    st['i']+=1;st['fr']=fr
+  return Image.fromarray(st['fr'][:,:,::-1].copy()).resize((W,H),Image.LANCZOS)
 def frame(t):
-  lb=in_seg(t,C['letterbox']);sl=in_seg(t,C.get('stills',[]));dv=in_seg(t,C.get('dives',[]))
-  if dv:
+  lb=in_seg(t,C['letterbox']);sl=in_seg(t,C.get('stills',[]));dv=in_seg(t,C.get('dives',[]));cl=in_seg(t,C.get('clips',[]))
+  if cl:
+    im=clip(t,cl);geo=(0,0,W,H);mode='dive'
+    if VIG: im=im.convert('RGBA');im.alpha_composite(VIG)
+  elif dv:
     im=dive(t,dv);geo=(0,0,W,H);mode='dive'
     if VIG: im=im.convert('RGBA');im.alpha_composite(VIG)
   elif sl:
