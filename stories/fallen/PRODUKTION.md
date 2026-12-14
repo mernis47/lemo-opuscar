@@ -33,11 +33,17 @@ Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
 
 ## Adımlar (her dil için ayrı klasör: `stories/fallen/<slug>/`)
 1. **Konu:** `THEMEN.md`'de o dilin sıradaki açık konusu. O gün o dil için video zaten varsa atla.
-2. **Metin** `script.txt`: 16–18 satır, ~160–175 kelime (≈75 sn). Yapı:
-   - Satır 0 = kanca: yıl + olay + şaşırtıcı sonuç (ilk 3 sn).
-   - Kurulum → tuzak nasıl kuruldu (adım adım, somut) → tuzak kapanıyor → sonuç → bugün ne biliyoruz.
-   - Bir satır, bir alıntıya giriş (": " ile biter); alıntı ayrı ses (insert) olur.
-   - Son satır merak bırakan kısa cümle.
+2. **Metin** `script.txt`: 11–13 satır, **95–110 kelime (hedef 45–52 sn, asla 55 sn üstü)**. Studio verisi (2026-12-14):
+   izleyicinin %49'u ilk saniyelerde kaydırıyor, ortalama izleme %61 → kısa ve keskin olmalı.
+   - Satır 0 = kanca, **en çok 8 kelime**, ilk 2 sn: paradoks/çelişki tek cümlede.
+     Tutan kalıp: "80 Millionen Bäume fielen – aber niemand fand einen Krater", "Eine Armee gegen Vögel… und die Vögel gewannen".
+     Yıl ile BAŞLAMA ("1453." tek başına kanca değil); yıl ikinci cümlede.
+   - Kurulum yok denecek kadar kısa → tuzak nasıl kuruldu (2–3 somut adım) → tuzak kapanıyor.
+   - Zirvede ya da hemen sonunda tek kısa abone nedeni (anlatımda, en çok 7 kelime):
+     DE "Jeden Tag eine neue Falle der Geschichte." · TR "Her gün tarihten yeni bir tuzak."
+   - Son satır = sürpriz/ters köşe (cevabı en sona sakla), sonra hemen bitir. "Bugün ne biliyoruz" satırı yok.
+   - Bir alıntı en fazla, kısa (": " ile biten satırdan sonra ayrı ses).
+   - Ses üretmeden önce hook_puan.py ile kontrol, 75+.
 3. **Ses** (Artlist `generate_voiceover`, folderId `01a25253-4751-79fe-8134-f7d2c2e78dfb`):
    - Anlatım: ses **Professor** (voiceId 75), `{"language":"German"|"Turkish","voice_stability":0.5}`,
      metin = script.txt satırları boşlukla birleşik → `audio/vo-raw.mp3`.
@@ -51,8 +57,8 @@ Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
    Gelen `assetUrl`'leri curl ile `img/<ad>.png` olarak indir. Biri harita/kroki olsun (rota `route` fx).
    Bina/kişi adı, logo, yazı resme koyma; etiketleri kod ekler.
 5. **part.json**: `teutoburg/part.json`'u örnek al. `insert_after` = alıntıya giren satır no;
-   `lang`; `out`; 22–28 `shots` (her 2–4 sn bir kesme, line/f ile anlatıma bağlı, `z`,`c`, `fx`);
-   `sfx`; `texts.<lang>`: `title`, `insert` (uzunsa `|` ile iki satır), `cards` (fact/tag, 4–6 adet,
+   `lang`; `out`; 16–20 `shots` (her 2–3 sn bir kesme; ilk çekim en güçlü resim, ilk 2 sn içinde hareket/ punch, line/f ile anlatıma bağlı, `z`,`c`, `fx`);
+   `sfx`; `title_span`: [kanca bitişi, +1.8] (başlık damgası ilk 2 sn'yi KAPATMAZ, kancadan sonra gelir); `texts.<lang>`: `title`, `insert` (uzunsa `|` ile iki satır), `cards` (fact/tag, 4–6 adet,
    tag'ler `y` ile resimdeki yazılara binmesin), `capmap` (sayı kelimeleri→rakam), `end`
    (Soru kartı: DE "Und du?"/"AKTE ZU"/"Folge für die nächste Akte"; TR "Ya sen?"/"DOSYA KAPANDI"/
    "Sonraki dosya için takip et").
@@ -71,7 +77,7 @@ Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
    (cevabı vermeyen, "…donup kaldı", "…war der Verräter"); kırmızı damga (GEHEIMAKTE / GİZLİ DOSYA);
    ana nesne yazının altında kalırsa `shift` (px) ile resmi aşağı kaydır, `arrow` ile ona ok koy.
    Küçültülmüş halini kontrol et: yazı binmiyor, ana nesne görünüyor, telefonda okunuyor.
-8. **YUKLEME.md:** başlık = en güçlü kanca, büyük harfli tek vurgu kelime + merak boşluğu + 😱 + #shorts
+8. **YUKLEME.md:** başlık = kancayla aynı paradoks ("X – aber niemand …" / "… ve sonunda …"), en çok 55 karakter, büyük harfli tek vurgu kelime + merak boşluğu + 😱 + #shorts
    (≤ 80 karakter, cevabı verme: "Gemiler KARADAN yürüdü… Bizans sabah uyanınca donup kaldı 😱").
    Açıklamanın ilk satırı ikinci kanca (soru), sonra 3–4 cümle + yorum sorusu + hashtag;
    etiketler ~15–18 (aranan isimler + "tarihin sırları"/"rätsel der geschichte" gibi geniş terimler);

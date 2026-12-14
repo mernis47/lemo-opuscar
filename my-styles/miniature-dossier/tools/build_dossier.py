@@ -91,7 +91,7 @@ for ci,c in enumerate(chunks):
     ev.append((s0,e0,'cap',(tx,ci)))
 L=C['texts'][LANG]
 ev.append((ES,EE+.5,'cap',(L['insert'],999)))
-ev.append((0.05,2.8,'title',tuple(L['title'])))
+ev.append((*C.get('title_span',[0.05,2.8]),'title',tuple(L['title'])))
 for o in L.get('cards',[]):
   t0=at(o['line'],o.get('f',0));ev.append((t0,t0+o.get('d',3.0),o['type'],o))
 ev.append((DUR_VO+.15,END,'end',None))
