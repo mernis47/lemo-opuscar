@@ -26,3 +26,7 @@ python3 .claude/skills/yt-baslik-kanca/kapak_puan.py DIR/cover.json "BAŞLIK" --
 Önce kapağı tam boy ve 120 px genişlikte (akıştaki boyut) yan yana çiz, gözle bak; `--goz`a sadece gerçekten geçen maddeleri yaz.
 Kurallar: kapak başlığı TEKRAR ETMEZ, tamamlar (başlık = olay, kapak = şaşırtıcı rakam/ayrıntı) · büyük yazıda rakam ·
 en çok 6 kelime · halka/ok ana nesnede · damga nesneye binmez (yer yoksa damgayı kaldır) · alt cümle "…" ile biter. 75+ hazır.
+
+## Her video için zorunlu (panelden önce)
+`python3 .claude/skills/yt-baslik-kanca/puanla.py DIR --tur short|uzun` → DIR/PUAN.json. İki puan da 75+ olmadan panele koyma.
+Panel puanları her videonun yanında gösterir. Bekleyen (yüklenmemiş) videolar da yeniden puanlanır.

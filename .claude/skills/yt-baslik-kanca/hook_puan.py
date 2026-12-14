@@ -57,7 +57,7 @@ if __name__ == '__main__':
         k = ''
         for c in re.split(r'(?<=[.!?…])\s+', open(a.metin).read().strip()):
             k = (k + ' ' + c).strip()
-            if len(k.split()) >= 4: break
+            if len(k.split()) >= (4 if a.tur == 'short' else 10): break
         a.kanca = k
     p, notlar, dil = puanla(a.baslik or '', a.kanca, a.tur, a.dil)
     print(f'PUAN {p}/100  ({dil}, {a.tur})\n  başlık: {a.baslik}\n  kanca : {a.kanca}')

@@ -20,6 +20,7 @@ Haftada 2 video (Pazartesi, Perşembe). Sıra: `QUEUE.md`, ilk ⬜.
    stills (+flicker), xfade, dim. Okunmayan detay işaretlenmez. Altyazılar küçük, alt ortada.
 6b. **Başlık + kanca kontrolü:** script.txt yazılınca ve YUKLEME.md yazılınca `/yt-baslik-kanca` (hook_puan.py --tur uzun). 75 altı → düzelt.
 7. **Kapak 1280×720** (kanca yazısı + kırmızı halka), `YUKLEME.md` (başlık, açıklama, etiketler; `<!-- date: YYYY-MM-DD -->`).
+7c. **ZORUNLU puan:** `python3 .claude/skills/yt-baslik-kanca/puanla.py DIR --tur uzun` (kapak için cover-meta.json + "goz"). 75+ olmadan panele koyma.
 8. **Panel:** `stories/fallen/` içinde symlink (`ln -sfn ../tablo/<dir> <dir>`), `python3 tools/panel.py`, publish_files
    (slug 2dd67c48-b285-40a7-a651-db6966cd4435; mp4 < 32 MiB).
 9. Repo: mp4 > 95 MB ise crf 22 ile sıkıştır. Commit + push. `QUEUE.md`'de ✅ işaretle.

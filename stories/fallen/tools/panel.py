@@ -26,7 +26,8 @@ for y in sorted(glob.glob('*/YUKLEME.md')):
     mr=min(2400,int(30*8*1024*0.92/dur)-170)  # stay under 30 MB
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'{d}/{mp4[0]}','-c:v','libx264','-crf','24','-preset','slow',
       '-maxrate',f'{mr}k','-bufsize',f'{2*mr}k','-c:a','aac','-b:a','160k','-movflags','+faststart',v],check=True)
-  items.append(dict(id=d,date=date,lang=lang,name=name,title=blocks[0],desc=blocks[1],tags=blocks[2],
+  pz=json.load(open(f'{d}/PUAN.json')) if os.path.exists(f'{d}/PUAN.json') else None
+  items.append(dict(id=d,puan=pz,date=date,lang=lang,name=name,title=blocks[0],desc=blocks[1],tags=blocks[2],
     video=f'{d}.mp4',wide=im.width>im.height,cover=f'{d}.jpg',vname=mp4[0],cname=mp4[0][:-4]+'-Kapak.jpg'))
 items.sort(key=lambda i:(i['date'],i['lang']=='tr'),reverse=True)
 tpl=open('tools/panel.html').read()

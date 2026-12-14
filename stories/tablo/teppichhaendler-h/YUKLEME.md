@@ -3,7 +3,7 @@
 
 **Başlık:**
 ```
-Niemand wusste, was in diesem Teppich steckt – Berlin, 1888 | Osman Hamdi Bey
+Niemand sah die Tränen in diesem Teppich… | Osman Hamdi Bey, 1888
 ```
 
 **Açıklama:**
