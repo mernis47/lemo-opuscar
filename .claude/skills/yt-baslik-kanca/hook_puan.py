@@ -36,7 +36,9 @@ def puanla(baslik, kanca, tur='short', dil=None):
     kural(tur != 'short' or '#shorts' in baslik.lower(), 5, '', '#shorts etiketi yok.')
     # KANCA (40)
     kel = len(kanca.split())
-    kural(0 < kel <= 14, 12, '', f'İlk cümle {kel} kelime: 14 kelimeyi geçmesin (ilk 3 saniye).')
+    lim = 8 if tur == 'short' else 14
+    kural(0 < kel <= lim, 8, '', f'Kanca {kel} kelime: en çok {lim} (Short: ilk 2 saniye).')
+    kural(not re.match(r'^\s*\d{3,4}\.', kanca), 4, '', 'Kanca tek başına yılla başlıyor ("1453."): paradoksla başla, yılı sonra ver.')
     kural(not re.search(BOS[dil], kl), 8, '', 'Kanca boş girişle başlıyor ("bu videoda", "merhaba"…): doğrudan olayla başla.')
     kural(bool(re.search(r'\d', kanca)) or bool(re.search(MERAK[dil], kl)), 10, '', 'Kancada rakam ya da merak kelimesi yok.')
     kural(bool(re.search(DUYGU[dil], kl)) or '?' in kanca or bool(re.search(r'\b(aber|doch|ama|fakat)\b', kl)), 10, '', 'Kancada çatışma yok (ama/aber, soru ya da duygu kelimesi).')
@@ -55,7 +57,7 @@ if __name__ == '__main__':
         k = ''
         for c in re.split(r'(?<=[.!?…])\s+', open(a.metin).read().strip()):
             k = (k + ' ' + c).strip()
-            if len(k.split()) >= 5: break
+            if len(k.split()) >= 4: break
         a.kanca = k
     p, notlar, dil = puanla(a.baslik or '', a.kanca, a.tur, a.dil)
     print(f'PUAN {p}/100  ({dil}, {a.tur})\n  başlık: {a.baslik}\n  kanca : {a.kanca}')
