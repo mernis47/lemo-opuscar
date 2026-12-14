@@ -2,7 +2,7 @@
 
 **Başlık:**
 ```
-Ihre Panzer waren aus GUMMI – und die Wehrmacht fiel darauf rein 😱 #shorts
+1.100 Künstler gegen Hitler… mit Panzern aus GUMMI 😱 #shorts
 ```
 
 **Açıklama:**

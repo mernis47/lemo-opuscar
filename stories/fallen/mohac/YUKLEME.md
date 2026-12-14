@@ -2,7 +2,7 @@
 
 **Başlık:**
 ```
-2 SAATTE biten savaş… Şövalyeler tuzağı çok geç gördü 😱 #shorts
+Şövalyeler zafere koştu… ama TUZAĞA koşuyorlardı 😱 #shorts
 ```
 
 **Açıklama:**
