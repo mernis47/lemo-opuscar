@@ -41,6 +41,8 @@ Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
    - Kurulum yok denecek kadar kısa → tuzak nasıl kuruldu (2–3 somut adım) → tuzak kapanıyor.
    - Zirvede ya da hemen sonunda tek kısa abone nedeni (anlatımda, en çok 7 kelime):
      DE "Jeden Tag eine neue Falle der Geschichte." · TR "Her gün tarihten yeni bir tuzak."
+   - Mincemeat verisi (2026-12-14): izleyici ortalama 46. sn'de çıktı, asıl sürpriz 64. sn'deydi → sürpriz en geç 40–45. sn'de.
+     Detay listeleri (cepteki eşyalar, yolculuk) tek hızlı cümle. Kancada sürprize ipucu ver ("…ve kim olduğunu 55 yıl kimse bilmedi").
    - Son satır = sürpriz/ters köşe (cevabı en sona sakla), sonra hemen bitir. "Bugün ne biliyoruz" satırı yok.
    - Bir alıntı en fazla, kısa (": " ile biten satırdan sonra ayrı ses).
    - Ses üretmeden önce hook_puan.py ile kontrol, 75+.
