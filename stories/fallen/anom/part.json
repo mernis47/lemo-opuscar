@@ -1,0 +1,473 @@
+{
+ "insert_after": 7,
+ "amb": "indoor",
+ "amb_gain": 0.12,
+ "lang": "de",
+ "out": {
+  "de": "Operation-Trojan-Shield.mp4"
+ },
+ "shots": [
+  {
+   "line": 0,
+   "img": "a01-gangster",
+   "z": [
+    1.0,
+    1.15
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "punch",
+     "p": 0,
+     "amt": 0.1
+    },
+    {
+     "type": "flicker",
+     "amt": 0.06,
+     "pts": [
+      [
+       0.55,
+       0.5,
+       0.05
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": 0,
+   "img": "a02-rechner",
+   "z": [
+    1.2,
+    1.4
+   ],
+   "c": [
+    0.5,
+    0.6,
+    0.5,
+    0.58
+   ],
+   "fx": [],
+   "f": 0.5
+  },
+  {
+   "line": 1,
+   "img": "a07-empfehlung",
+   "z": [
+    1.0,
+    1.15
+   ],
+   "c": [
+    0.5,
+    0.45,
+    0.5,
+    0.42
+   ],
+   "fx": []
+  },
+  {
+   "line": 2,
+   "img": "a02-rechner",
+   "z": [
+    1.0,
+    1.2
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.5,
+    0.6
+   ],
+   "fx": [
+    {
+     "type": "glint",
+     "x": 0.5,
+     "y": 0.62,
+     "t": [
+      2,
+      0.8
+     ],
+     "size": 60
+    }
+   ]
+  },
+  {
+   "line": 3,
+   "img": "a01-gangster",
+   "z": [
+    1.3,
+    1.5
+   ],
+   "c": [
+    0.55,
+    0.55,
+    0.5,
+    0.6
+   ],
+   "fx": []
+  },
+  {
+   "line": 4,
+   "img": "a05-karte",
+   "z": [
+    1.0,
+    1.2
+   ],
+   "c": [
+    0.5,
+    0.6,
+    0.5,
+    0.6
+   ],
+   "fx": [
+    {
+     "type": "ring",
+     "x": 0.45,
+     "y": 0.55,
+     "t": [
+      4,
+      0.3
+     ],
+     "every": 0.35,
+     "count": 5
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "img": "a03-hafen",
+   "z": [
+    1.0,
+    1.15
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.5,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "fog",
+     "a": 0.1,
+     "speed": 20
+    }
+   ],
+   "f": 0.55
+  },
+  {
+   "line": 5,
+   "img": "a03-hafen",
+   "z": [
+    1.3,
+    1.5
+   ],
+   "c": [
+    0.6,
+    0.55,
+    0.62,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "flicker",
+     "amt": 0.06,
+     "pts": [
+      [
+       0.75,
+       0.38,
+       0.05
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": 6,
+   "img": "a04-ermittler",
+   "z": [
+    1.0,
+    1.15
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.5,
+    0.55
+   ],
+   "fx": [
+    {
+     "type": "flicker",
+     "amt": 0.04,
+     "pts": [
+      [
+       0.4,
+       0.45,
+       0.08
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": 6,
+   "img": "a04-ermittler",
+   "z": [
+    1.4,
+    1.6
+   ],
+   "c": [
+    0.4,
+    0.5,
+    0.38,
+    0.52
+   ],
+   "fx": [],
+   "f": 0.6
+  },
+  {
+   "line": 7,
+   "img": "a06-zugriff",
+   "z": [
+    1.2,
+    1.35
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.5,
+    0.48
+   ],
+   "fx": [
+    {
+     "type": "flicker",
+     "amt": 0.08,
+     "pts": [
+      [
+       0.85,
+       0.3,
+       0.06
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": "insert",
+   "img": "a06-zugriff",
+   "z": [
+    1.0,
+    1.15
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "punch",
+     "p": 0.02,
+     "amt": 0.12
+    },
+    {
+     "type": "vignette",
+     "a": 120
+    }
+   ]
+  },
+  {
+   "line": 8,
+   "img": "a05-karte",
+   "z": [
+    1.2,
+    1.4
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.5,
+    0.55
+   ],
+   "fx": [
+    {
+     "type": "ring",
+     "x": 0.55,
+     "y": 0.5,
+     "t": [
+      8,
+      0.2
+     ],
+     "every": 0.3,
+     "count": 6
+    }
+   ]
+  },
+  {
+   "line": 9,
+   "img": "a07-empfehlung",
+   "z": [
+    1.0,
+    1.2
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.5,
+    0.45
+   ],
+   "fx": []
+  },
+  {
+   "line": 10,
+   "img": "a07-empfehlung",
+   "z": [
+    1.4,
+    1.7
+   ],
+   "c": [
+    0.52,
+    0.42,
+    0.5,
+    0.4
+   ],
+   "fx": [
+    {
+     "type": "glint",
+     "x": 0.5,
+     "y": 0.42,
+     "t": [
+      10,
+      0.6
+     ],
+     "size": 60
+    }
+   ]
+  },
+  {
+   "line": 11,
+   "img": "a01-gangster",
+   "z": [
+    1.15,
+    1.0
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "dust",
+     "n": 25,
+     "a": 35
+    }
+   ]
+  }
+ ],
+ "sfx": [
+  {
+   "line": 0,
+   "fx": "thump",
+   "g": 0.3
+  },
+  {
+   "line": 2,
+   "fx": "click",
+   "g": 0.25,
+   "repeat": 3,
+   "every": 0.2
+  },
+  {
+   "line": 4,
+   "fx": "whoosh",
+   "g": 0.2
+  },
+  {
+   "line": 6,
+   "fx": "heartbeat",
+   "g": 0.3,
+   "repeat": 2,
+   "every": 0.8
+  },
+  {
+   "line": "insert",
+   "dt": -0.2,
+   "fx": "thump",
+   "g": 0.35
+  },
+  {
+   "line": 8,
+   "fx": "horn",
+   "g": 0.12,
+   "d": 1.5
+  }
+ ],
+ "music_gaps": [],
+ "title_span": [
+  3.4,
+  5.2
+ ],
+ "texts": {
+  "de": {
+   "title": [
+    "OPERATION TROJAN SHIELD",
+    "WELTWEIT · 2018–2021"
+   ],
+   "insert": "„Zugriff!“",
+   "capmap": {
+    "Zwölftausend": "12.000",
+    "zwölftausend": "12.000",
+    "Zweitausendachtzehn": "2018",
+    "siebzehnhundert": "1.700",
+    "Siebenundzwanzig": "27",
+    "achthundert": "800",
+    "zweitausendeinundzwanzig": "2021",
+    "hundert": "100"
+   },
+   "cards": [
+    {
+     "line": 1,
+     "type": "tag",
+     "text": "APP: ANOM",
+     "d": 2.4
+    },
+    {
+     "line": 3,
+     "type": "tag",
+     "text": "~1.700 $ / 6 MONATE",
+     "d": 2.4
+    },
+    {
+     "line": 6,
+     "type": "tag",
+     "text": "27 MIO. NACHRICHTEN",
+     "d": 2.4
+    },
+    {
+     "line": 8,
+     "type": "tag",
+     "text": "800+ FESTNAHMEN",
+     "d": 2.4
+    }
+   ],
+   "end": [
+    "Und du?",
+    [
+     "Hättest du dem",
+     "Handy vertraut?"
+    ],
+    "Schreib es in die Kommentare.",
+    "AKTE ZU",
+    "Folge für die nächste Akte"
+   ]
+  }
+ }
+}
