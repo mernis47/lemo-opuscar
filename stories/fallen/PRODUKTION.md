@@ -27,7 +27,8 @@ Videolar sayfada oynar, video ve kapak indirilir, başlık/açıklama/etiket kop
 Yeni videolar bitince (YUKLEME.md ve THEMEN ✅ yazıldıktan sonra):
 1. `python3 tools/panel.py` (panel/ klasörünü üretir; videoları <32 MB'a sıkıştırır).
 2. `get_artifact` ile sürümü al, `publish_files` ile slug'a patch: `index.html` + yeni `<klasör>.mp4` + `<klasör>.jpg` (eskilere dokunma). Bir çağrıda en fazla 64 MB.
-3. Sohbette uzun metin yazma: kısa rapor + panel linki. Başlık/açıklama/etiketler panelde.
+3. Panel 256 MB'ı aşarsa: paneldeki `status` veritabanında "Yüklendi" (done) olan klasörleri `tools/panel_archive.txt`'ye ekle, `panel.py` çalıştır, `publish_files` çağrısında onların `.mp4` dosyalarını `remove` ile kaldır (kapak ve metinler kalır).
+4. Sohbette uzun metin yazma: kısa rapor + panel linki. Başlık/açıklama/etiketler panelde.
 
 **Referans videolar ayrı sayfada** (https://claude.ai/artifact/RsDrLU1sRLZom4pWxLbdoF, slug `c95e6f91-60cf-4e4a-b28e-e4b343fe202a`, db `refs`). Sadece UZUN tablo videoları için; günlük Shorts üretiminde KULLANMA.
 

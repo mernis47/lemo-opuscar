@@ -59,11 +59,11 @@ function draw(){
   const open=D.filter(i=>!done[i.id]).length;
   document.getElementById('sum').textContent=D.length+' video · '+open+' tanesi yüklenmeyi bekliyor';
   document.getElementById('list').innerHTML=L.map(i=>`<article class="${done[i.id]?'done':''}">
-<video ${i.wide?'style="aspect-ratio:16/9"':''} src="${esc(i.video)}" poster="${esc(i.cover)}" controls preload="none" playsinline></video>
+${i.video?`<video ${i.wide?'style="aspect-ratio:16/9"':''} src="${esc(i.video)}" poster="${esc(i.cover)}" controls preload="none" playsinline></video>`:`<img src="${esc(i.cover)}" style="width:100%;border-radius:8px" alt="">`}
 <div><h2>${esc(i.name)}</h2><div class="meta">${flag[i.lang]} · ${esc(fmt(i.date))}</div>
 <div class="row" style="margin-bottom:10px"><button class="st ${done[i.id]?'on':''}" data-st="${esc(i.id)}">${done[i.id]?'✓ Yüklendi':'Yüklenmedi'}</button>${i.puan?`<span class="pz" title="${esc((i.puan.notlar||[]).join('\n'))}"><b class="${i.puan.baslik_kanca>=75?'ok':i.puan.baslik_kanca>=55?'mid':'bad'}">Başlık+kanca ${i.puan.baslik_kanca}</b><b class="${i.puan.kapak>=75?'ok':i.puan.kapak>=55?'mid':'bad'}">Kapak ${i.puan.kapak}</b></span>`:''}</div>
 ${[['Başlık','title'],['Açıklama','desc'],['Etiketler','tags']].map(([n,k])=>`<div class="f"><b>${n}<button class="c" data-id="${esc(i.id)}" data-k="${k}">Kopyala</button></b><pre>${esc(i[k])}</pre></div>`).join('')}
-<div class="row"><button class="dl" data-dl="${esc(i.id)}" data-t="v">Videoyu indir</button><button class="dl" data-dl="${esc(i.id)}" data-t="c">Kapağı indir</button></div>
+<div class="row">${i.video?`<button class="dl" data-dl="${esc(i.id)}" data-t="v">Videoyu indir</button>`:`<span class="meta">Yüklendi, video panelden kaldırıldı (repoda duruyor)</span>`}<button class="dl" data-dl="${esc(i.id)}" data-t="c">Kapağı indir</button></div>
 <div class="msg" id="m-${esc(i.id)}"></div>
 <div class="set">Çocuklara özel değil · Kategori: Eğitim · Yapay içerik: Evet</div></div></article>`).join('')||'<p>Burada video yok.</p>';
 }
