@@ -14,7 +14,7 @@ Kural: Savaş konusu en fazla 3 videoda 1; iki savaş konusu asla arka arkaya ge
 5. Operation Flagship (1985) – Gratis-Tickets für 3.000 Gesuchte ✅ 2026-12-14 (flagship)
 6. ✅ Operation Trojan Shield / ANOM (2021) – das FBI verkauft Kriminellen ihre Handys
 7. ✅ 2026-12-16 `cannae` – Cannae (216 v. Chr.) – Hannibal lässt die Mitte nachgeben
-8. Der Nachtigallenboden der Nijō-Burg (Kyoto, 1603)
+8. Der Nachtigallenboden der Nijō-Burg (Kyoto, 1603) ✅ 2026-12-17 `nijo`
 9. Der Kluge Hans (1904) – das Pferd, das rechnen konnte
 10. Hastings (1066) – die vorgetäuschte Flucht
 11. Harry Domela (1926) – der falsche Prinz, dem ganz Thüringen glaubte
@@ -30,7 +30,7 @@ Kural: Savaş konusu en fazla 3 videoda 1; iki savaş konusu asla arka arkaya ge
 5. Mekanik Türk (1770) – Avrupa'yı 84 yıl kandıran satranç makinesi ✅ 2026-12-14 (mekanikturk)
 6. ✅ Hanoi fare ödülü (1902) – kuyruk başına ödül, fareler çoğaldı (Kobra etkisinin belgeli hali)
 7. ✅ 2026-12-16 `zigetvar` – Kanuni'nin ölümü 48 gün saklandı (Zigetvar, 1566) – Sokullu'nun sırrı
-8. Victor Lustig – Eyfel Kulesi'ni hurdacılara satan adam (1925)
+8. Victor Lustig – Eyfel Kulesi'ni hurdacılara satan adam (1925) ✅ 2026-12-17 `lustig`
 9. Keops Piramidi'nin granit tıkaçları – mezar soyguncularına karşı
 10. Büyük Taarruz'un gizli hazırlığı (1922) – ordular gece yürüdü
 11. Piltdown Adamı (1912) – bilimi 40 yıl kandıran kafatası

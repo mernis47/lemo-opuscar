@@ -1,0 +1,373 @@
+{
+ "insert_after": 3,
+ "amb": "indoor",
+ "amb_gain": 0.1,
+ "lang": "tr",
+ "out": {
+  "tr": "Eyfel-Kulesini-Satan-Adam.mp4"
+ },
+ "shots": [
+  {
+   "line": 0,
+   "img": "l01-eyfel",
+   "z": [
+    1.0,
+    1.25
+   ],
+   "c": [
+    0.5,
+    0.4,
+    0.5,
+    0.35
+   ],
+   "fx": [
+    {
+     "type": "punch",
+     "p": 0,
+     "amt": 0.1
+    }
+   ]
+  },
+  {
+   "line": 0,
+   "img": "l02-lustig",
+   "z": [
+    1.1,
+    1.3
+   ],
+   "c": [
+    0.5,
+    0.45,
+    0.5,
+    0.4
+   ],
+   "fx": [],
+   "f": 0.55
+  },
+  {
+   "line": 1,
+   "img": "l01-eyfel",
+   "z": [
+    1.25,
+    1.0
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "dust",
+     "n": 30,
+     "a": 40
+    }
+   ]
+  },
+  {
+   "line": 2,
+   "img": "l02-lustig",
+   "z": [
+    1.0,
+    1.3
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.55,
+    0.62
+   ],
+   "fx": [
+    {
+     "type": "glint",
+     "x": 0.6,
+     "y": 0.62,
+     "t": [
+      2,
+      0.8
+     ],
+     "size": 50
+    }
+   ]
+  },
+  {
+   "line": 3,
+   "img": "l03-otel",
+   "z": [
+    1.0,
+    1.25
+   ],
+   "c": [
+    0.5,
+    0.6,
+    0.5,
+    0.62
+   ],
+   "fx": [
+    {
+     "type": "flicker",
+     "amt": 0.05,
+     "pts": [
+      [
+       0.5,
+       0.15,
+       0.06
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": "insert",
+   "img": "l03-otel",
+   "z": [
+    1.3,
+    1.55
+   ],
+   "c": [
+    0.55,
+    0.65,
+    0.58,
+    0.62
+   ],
+   "fx": [
+    {
+     "type": "vignette",
+     "a": 110
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "img": "l03-otel",
+   "z": [
+    1.2,
+    1.45
+   ],
+   "c": [
+    0.4,
+    0.62,
+    0.38,
+    0.6
+   ],
+   "fx": []
+  },
+  {
+   "line": 5,
+   "img": "l04-karisi",
+   "z": [
+    1.0,
+    1.3
+   ],
+   "c": [
+    0.5,
+    0.6,
+    0.45,
+    0.55
+   ],
+   "fx": [
+    {
+     "type": "flicker",
+     "amt": 0.05,
+     "pts": [
+      [
+       0.47,
+       0.35,
+       0.05
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": 6,
+   "img": "l05-para",
+   "z": [
+    1.0,
+    1.3
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.55,
+    0.62
+   ],
+   "fx": []
+  },
+  {
+   "line": 7,
+   "img": "l05-para",
+   "z": [
+    1.3,
+    1.55
+   ],
+   "c": [
+    0.55,
+    0.62,
+    0.55,
+    0.66
+   ],
+   "fx": [
+    {
+     "type": "glint",
+     "x": 0.55,
+     "y": 0.65,
+     "t": [
+      7,
+      0.6
+     ],
+     "size": 50
+    }
+   ]
+  },
+  {
+   "line": 8,
+   "img": "l06-tren",
+   "z": [
+    1.0,
+    1.3
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.55,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "fog",
+     "a": 0.12,
+     "speed": 20
+    }
+   ],
+   "bob": [
+    10,
+    1.6
+   ]
+  },
+  {
+   "line": 9,
+   "img": "l04-karisi",
+   "z": [
+    1.3,
+    1.5
+   ],
+   "c": [
+    0.55,
+    0.55,
+    0.6,
+    0.52
+   ],
+   "fx": []
+  },
+  {
+   "line": 10,
+   "img": "l01-eyfel",
+   "z": [
+    1.3,
+    1.0
+   ],
+   "c": [
+    0.5,
+    0.45,
+    0.5,
+    0.45
+   ],
+   "fx": [
+    {
+     "type": "dust",
+     "n": 30,
+     "a": 40
+    }
+   ]
+  }
+ ],
+ "sfx": [
+  {
+   "line": 0,
+   "fx": "thump",
+   "g": 0.3
+  },
+  {
+   "line": 3,
+   "fx": "crowd",
+   "g": 0.12,
+   "d": 3
+  },
+  {
+   "line": "insert",
+   "dt": -0.2,
+   "fx": "heartbeat",
+   "g": 0.25
+  },
+  {
+   "line": 6,
+   "fx": "ding",
+   "g": 0.2
+  },
+  {
+   "line": 8,
+   "fx": "whoosh",
+   "g": 0.25
+  },
+  {
+   "line": 10,
+   "fx": "thump",
+   "g": 0.25
+  }
+ ],
+ "music_gaps": [],
+ "title_span": [
+  4.4,
+  6.2
+ ],
+ "texts": {
+  "tr": {
+   "title": [
+    "EYFEL KULESİ SATILIK",
+    "PARİS · 1925"
+   ],
+   "insert": "„Kule hurdaya satılacak.|Kimseye söylemeyin.“",
+   "capmap": {
+    "bin dokuz yüz yirmi beş": "1925"
+   },
+   "cards": [
+    {
+     "line": 2,
+     "type": "tag",
+     "text": "SAHTE DEVLET BELGESİ",
+     "d": 2.4
+    },
+    {
+     "line": 4,
+     "type": "tag",
+     "text": "7.300 TON HURDA",
+     "d": 2.4
+    },
+    {
+     "line": 6,
+     "type": "tag",
+     "text": "RÜŞVET = GÜVEN",
+     "d": 2.4
+    },
+    {
+     "line": 10,
+     "type": "tag",
+     "text": "İKİNCİ SATIŞ DENEMESİ",
+     "d": 2.4
+    }
+   ],
+   "end": [
+    "Ya sen?",
+    [
+     "Sen bu tuzağa",
+     "düşer miydin?"
+    ],
+    "Yorumlara yaz.",
+    "DOSYA KAPANDI",
+    "Sonraki dosya için takip et"
+   ]
+  }
+ }
+}

@@ -1,0 +1,418 @@
+{
+ "insert_after": 8,
+ "amb": "indoor",
+ "amb_gain": 0.1,
+ "lang": "de",
+ "out": {
+  "de": "Der-Nachtigallenboden.mp4"
+ },
+ "shots": [
+  {
+   "line": 0,
+   "img": "n01-korridor",
+   "z": [
+    1.0,
+    1.25
+   ],
+   "c": [
+    0.55,
+    0.55,
+    0.6,
+    0.6
+   ],
+   "fx": [
+    {
+     "type": "punch",
+     "p": 0,
+     "amt": 0.1
+    },
+    {
+     "type": "flicker",
+     "amt": 0.06,
+     "pts": [
+      [
+       0.3,
+       0.56,
+       0.05
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": 0,
+   "img": "n06-vogel",
+   "z": [
+    1.1,
+    1.3
+   ],
+   "c": [
+    0.6,
+    0.7,
+    0.6,
+    0.68
+   ],
+   "fx": [],
+   "f": 0.55
+  },
+  {
+   "line": 1,
+   "img": "n02-burg",
+   "z": [
+    1.0,
+    1.25
+   ],
+   "c": [
+    0.5,
+    0.45,
+    0.5,
+    0.42
+   ],
+   "fx": [
+    {
+     "type": "dust",
+     "n": 30,
+     "a": 40
+    }
+   ]
+  },
+  {
+   "line": 2,
+   "img": "n03-shogun",
+   "z": [
+    1.05,
+    1.3
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.6,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "flicker",
+     "amt": 0.06,
+     "pts": [
+      [
+       0.8,
+       0.6,
+       0.05
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": 2,
+   "img": "n01-korridor",
+   "z": [
+    1.2,
+    1.45
+   ],
+   "c": [
+    0.6,
+    0.62,
+    0.65,
+    0.64
+   ],
+   "fx": [],
+   "f": 0.5,
+   "bob": [
+    10,
+    1.6
+   ]
+  },
+  {
+   "line": 3,
+   "img": "n05-wachen",
+   "z": [
+    1.0,
+    1.25
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.55,
+    0.55
+   ],
+   "fx": [
+    {
+     "type": "flicker",
+     "amt": 0.06,
+     "pts": [
+      [
+       0.22,
+       0.52,
+       0.05
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "img": "n06-vogel",
+   "z": [
+    1.15,
+    1.45
+   ],
+   "c": [
+    0.6,
+    0.66,
+    0.64,
+    0.68
+   ],
+   "fx": [
+    {
+     "type": "glint",
+     "x": 0.62,
+     "y": 0.64,
+     "t": [
+      4,
+      0.6
+     ],
+     "size": 50
+    }
+   ]
+  },
+  {
+   "line": 5,
+   "img": "n04-mechanik",
+   "z": [
+    1.05,
+    1.35
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.45,
+    0.52
+   ],
+   "fx": [
+    {
+     "type": "dust",
+     "n": 30,
+     "a": 40
+    },
+    {
+     "type": "ring",
+     "x": 0.45,
+     "y": 0.5,
+     "t": [
+      5,
+      0.6
+     ],
+     "every": 0.4,
+     "count": 3
+    }
+   ]
+  },
+  {
+   "line": 6,
+   "img": "n01-korridor",
+   "z": [
+    1.1,
+    1.4
+   ],
+   "c": [
+    0.6,
+    0.6,
+    0.62,
+    0.64
+   ],
+   "fx": [],
+   "bob": [
+    10,
+    1.6
+   ]
+  },
+  {
+   "line": 7,
+   "img": "n05-wachen",
+   "z": [
+    1.2,
+    1.5
+   ],
+   "c": [
+    0.5,
+    0.55,
+    0.48,
+    0.52
+   ],
+   "fx": [],
+   "shake": 5
+  },
+  {
+   "line": 8,
+   "img": "n06-vogel",
+   "z": [
+    1.0,
+    1.2
+   ],
+   "c": [
+    0.5,
+    0.5,
+    0.55,
+    0.6
+   ],
+   "fx": []
+  },
+  {
+   "line": "insert",
+   "img": "n06-vogel",
+   "z": [
+    1.3,
+    1.6
+   ],
+   "c": [
+    0.6,
+    0.65,
+    0.62,
+    0.66
+   ],
+   "fx": [
+    {
+     "type": "vignette",
+     "a": 110
+    }
+   ]
+  },
+  {
+   "line": 9,
+   "img": "n04-mechanik",
+   "z": [
+    1.3,
+    1.1
+   ],
+   "c": [
+    0.45,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "fx": [
+    {
+     "type": "dust",
+     "n": 30,
+     "a": 40
+    }
+   ]
+  },
+  {
+   "line": 10,
+   "img": "n02-burg",
+   "z": [
+    1.3,
+    1.0
+   ],
+   "c": [
+    0.5,
+    0.45,
+    0.5,
+    0.45
+   ],
+   "fx": [
+    {
+     "type": "fog",
+     "a": 0.1,
+     "speed": 15
+    }
+   ]
+  }
+ ],
+ "sfx": [
+  {
+   "line": 0,
+   "fx": "thump",
+   "g": 0.3
+  },
+  {
+   "line": 0,
+   "dt": 0.8,
+   "fx": "creak",
+   "g": 0.3
+  },
+  {
+   "line": 3,
+   "fx": "creak",
+   "g": 0.3,
+   "repeat": 2,
+   "every": 0.7
+  },
+  {
+   "line": 4,
+   "fx": "flutter",
+   "g": 0.3
+  },
+  {
+   "line": 6,
+   "fx": "steps",
+   "g": 0.25
+  },
+  {
+   "line": 7,
+   "fx": "whoosh",
+   "g": 0.25
+  },
+  {
+   "line": "insert",
+   "dt": -0.2,
+   "fx": "heartbeat",
+   "g": 0.25
+  }
+ ],
+ "music_gaps": [],
+ "title_span": [
+  4.2,
+  6.0
+ ],
+ "texts": {
+  "de": {
+   "title": [
+    "DER NACHTIGALLENBODEN",
+    "KYOTO · NIJŌ-BURG"
+   ],
+   "insert": "„Uguisubari.|Der Nachtigallenboden.“",
+   "capmap": {
+    "Vierhundert": "400"
+   },
+   "cards": [
+    {
+     "line": 1,
+     "type": "tag",
+     "text": "KYOTO · 1603",
+     "d": 2.4
+    },
+    {
+     "line": 3,
+     "type": "tag",
+     "text": "DER BODEN SINGT",
+     "d": 2.4
+    },
+    {
+     "line": 5,
+     "type": "tag",
+     "text": "EISEN AN NÄGELN",
+     "d": 2.4
+    },
+    {
+     "line": 9,
+     "type": "tag",
+     "text": "FALLE ODER ZUFALL?",
+     "d": 2.4
+    }
+   ],
+   "end": [
+    "Und du?",
+    [
+     "Hättest du dich",
+     "angeschlichen?"
+    ],
+    "Schreib es in die Kommentare.",
+    "AKTE ZU",
+    "Folge für die nächste Akte"
+   ]
+  }
+ }
+}
