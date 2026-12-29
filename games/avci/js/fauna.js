@@ -28,7 +28,7 @@ class Animal {
     this.score = s.horn ? (this.male ? this.grow * 0.45 + this.rack * 0.55 : this.grow * 0.42) : this.grow * (this.male ? 1 : 0.85);
     this.scale = Math.cbrt(this.weight / mix(s.w[0], s.w[1], 0.62));
     this.bold = rnd(); this.seed = rnd(); this.nervy = 0.85 + rnd() * 0.3; this.tint = 0.92 + rnd() * 0.16;
-    const a = rnd() * TAU, r = 3 + rnd() * (4 + herd.n * 1.6); this.ox = Math.cos(a) * r; this.oz = Math.sin(a) * r;
+    const a = rnd() * TAU, r = 3 + rnd() * (4 + herd.n * 1.6); this.ox = Math.cos(a) * r; this.oz = Math.sin(a) * r; this.dry();
     this.x = herd.x + this.ox; this.z = herd.z + this.oz; this.y = F.W.heightAt(this.x, this.z); this.yaw = rnd() * TAU; this.speed = 0;
     this.state = 'graze'; this.t = rnd() * 6; this.aware = 0; this.why = null; this.sense = { eye: 0, ear: 0, nose: 0 }; this.next = rnd() * 0.4; this.tx = this.x; this.tz = this.z;
     this.hurt = 0; this.die = null; this.limp = -1; this.deadT = 0; this.fall = 0; this.roll = rnd() < 0.5 ? 1 : -1; this.bled = 0; this.heat = 0.95; this.body = null; this.seen = 0; this.want = { speed: 0, graze: 0, alert: 0, lie: 0, dead: 0, roll: this.roll, lookYaw: 0, lookPitch: 0, bend: 0, limp: -1, seed: this.seed, foot: [0, 0, 0, 0], hunch: 0 };
@@ -39,6 +39,8 @@ class Animal {
   get length() { return this.F.kit(this.sp.id)?.head?.size[2] * this.scale || this.sp.h; }
 
   say(state, t = 0) { this.state = state; this.t = t; }
+  // its place in the herd stays on dry land
+  dry() { if (this.sp.bird || this.sp.swims) return; const L = this.F.W.land, h = this.herd; for (let k = 0; k < 5 && L.height(h.x + this.ox, h.z + this.oz) < 0.1; k++) { this.ox *= 0.5; this.oz *= 0.5; } }
 
   // the hunter is noticed, or trouble spreads through the herd
   spook(why, x, z, now = false) {
@@ -125,7 +127,7 @@ class Animal {
         if (far > (h.moving ? 5 : 14) || (this.state === 'walk' && far > 2.5)) { this.state = 'walk'; v = far > 60 ? s.vTrot * 0.75 : s.vWalk * (0.85 + this.seed * 0.3); goYaw = Math.atan2(tx - this.x, tz - this.z); }
         else if (h.mode === 'bed' && !h.moving) { this.state = 'bed'; w.lie = 1; w.lookYaw = Math.sin(F.time * 0.21 + this.seed * 9) * 0.7; }
         else {
-          if (this.t <= 0) { const q = Math.random(); this.state = s.hunter ? (q < 0.6 ? 'stand' : 'step') : q < 0.68 ? 'graze' : q < 0.84 ? 'stand' : 'step'; this.t = this.state === 'graze' ? 5 + Math.random() * 11 : 2 + Math.random() * 4; if (this.state === 'step') { this.state = 'graze'; const a = Math.random() * TAU, r = 3 + Math.random() * (4 + h.n * 1.6); this.ox = Math.cos(a) * r; this.oz = Math.sin(a) * r; } }
+          if (this.t <= 0) { const q = Math.random(); this.state = s.hunter ? (q < 0.6 ? 'stand' : 'step') : q < 0.68 ? 'graze' : q < 0.84 ? 'stand' : 'step'; this.t = this.state === 'graze' ? 5 + Math.random() * 11 : 2 + Math.random() * 4; if (this.state === 'step') { this.state = 'graze'; const a = Math.random() * TAU, r = 3 + Math.random() * (4 + h.n * 1.6); this.ox = Math.cos(a) * r; this.oz = Math.sin(a) * r; } this.dry(); }
           if (this.state === 'walk') { this.state = 'graze'; this.t = 4 + Math.random() * 8; }
           if (this.state === 'graze' && !s.hunter) { w.graze = 1; if (Math.sin(F.time * 0.33 + this.seed * 20) > 0.86) v = s.vWalk * 0.32; } else { w.alert = 0.25; w.lookYaw = Math.sin(F.time * 0.37 + this.seed * 11) * 0.8; }
         }
@@ -203,7 +205,10 @@ class Herd {
   update(dt) {
     this.hold = Math.max(0, (this.hold || 0) - dt); if (this.alarm) { this.alarmT += dt; if (this.alarmT > 45) { this.alarm = false; this.fy = undefined; } }
     if (!this.lead?.alive) this.lead = this.all.find((a) => a.alive); if (!this.hold) { const m = this.modeAt(this.F.W.hour); if (m !== this.mode) { this.mode = m; this.go = this.spots[m] || this.spots.feed; } }
-    const dx = this.go.x - this.x, dz = this.go.z - this.z, d = Math.hypot(dx, dz), calm = this.all.every((a) => !a.alive || a.aware < 0.28); this.moving = d > 4 && calm && !this.hold && !this.sp.bird; if (this.moving) { const v = this.sp.vWalk * 0.8 * dt; this.x += (dx / d) * v; this.z += (dz / d) * v; }
+    const dx = this.go.x - this.x, dz = this.go.z - this.z, d = Math.hypot(dx, dz), calm = this.all.every((a) => !a.alive || a.aware < 0.28); this.moving = d > 4 && calm && !this.hold && !this.sp.bird;
+    // a grazing herd stops at the shore, it does not wade across the lake
+    this.shore = (this.shore || 0) - dt; if (this.moving && this.shore <= 0) { this.shore = 1.5; const k = Math.min(d, 9) / d; if (this.F.W.land.height(this.x + dx * k, this.z + dz * k) < -0.2) { this.spots[this.mode] = this.go = { x: this.x, z: this.z }; this.moving = false; } }
+    if (this.moving) { const v = this.sp.vWalk * 0.8 * dt; this.x += (dx / d) * v; this.z += (dz / d) * v; }
     else if (this.sp.bird && d > 4 && calm && !this.alarm) { const v = 0.25 * dt, nx = this.x + (dx / d) * v, nz = this.z + (dz / d) * v; this.x = nx; this.z = nz; }
   }
 }

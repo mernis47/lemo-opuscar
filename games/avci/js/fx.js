@@ -3,22 +3,41 @@ import * as THREE from '../lib/three.module.js';
 import { COMMON, SHADOW } from './glsl.js';
 import { LAYER } from './engine.js';
 
+// marks on the ground: 0 blood, 1 hoof, 2 paw, 3 boot, 4 the furrow a herd leaves in snow, 5 the four feet of a hare
 const DV = /* glsl */ `
-in vec4 iP; in vec4 iN; in vec4 iK; uniform vec2 uO; out vec2 vU; out vec4 vK; out vec3 vP; out vec3 vG;
-void main(){ vec3 n = normalize(iN.xyz), f = normalize(vec3(sin(iN.w), 0.0, cos(iN.w))); f = normalize(f - n * dot(f, n)); vec3 r = cross(n, f); vU = position.xy; vK = iK; vG = n;
-  vec3 p = vec3(iP.x - uO.x, iP.y, iP.z - uO.y) + (r * position.x + f * position.y * iK.w) * iP.w; float d = distance(p, cameraPosition); p += n * (0.012 + d * 0.0009); vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_Position.z -= 0.00004 * gl_Position.w; }`;
+in vec4 iP; in vec4 iN; in vec4 iK; uniform vec2 uO; out vec2 vU; out vec4 vK; out vec3 vP; out vec3 vG; out vec3 vS;
+${COMMON}
+void main(){ if (iP.w <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec3 n = normalize(iN.xyz), f = normalize(vec3(sin(iN.w), 0.0, cos(iN.w))); f = normalize(f - n * dot(f, n)); vec3 r = cross(f, n); vU = position.xy; vK = iK; vG = n;
+  vec3 p = vec3(iP.x - uO.x, iP.y, iP.z - uO.y) + (r * position.x + f * position.y * iK.w) * iP.w; float d = distance(p, uCam); vS = vec3(dot(uSun, r), dot(uSun, f) / iK.w, d);
+  p += n * (0.012 + d * 0.0009); vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_Position.z -= abs(iK.x - 4.0) < 0.5 ? 0.02 : 0.008; }`;
 const DF = /* glsl */ `
-precision highp float; in vec2 vU; in vec4 vK; in vec3 vP; in vec3 vG; out vec4 o;
+precision highp float; in vec2 vU; in vec4 vK; in vec3 vP; in vec3 vG; in vec3 vS; out vec4 o;
 ${COMMON}
 ${SHADOW}
 uniform float uSnowy;
-void main(){ float a = 0.0; vec3 c = vec3(0.0); float rough = 40.0;
-  if (vK.x < 0.5) { float n = texture(uNoise, vU * 0.21 + vK.y * 3.7).g, n2 = texture(uNoise, vU * 0.63 + vK.y).b, r = length(vU); a = smoothstep(0.62, 0.42, r + (n - 0.5) * 0.9) + smoothstep(0.60, 0.68, n2 * (1.25 - r)); a = clamp(a, 0.0, 1.0); c = mix(vec3(0.16, 0.006, 0.004), vec3(0.055, 0.008, 0.005), vK.z); if (uSnowy > 0.5) c = mix(c, vec3(0.45, 0.03, 0.025), 0.6 * (1.0 - a * 0.6)); a *= 0.94; }
-  else if (vK.x < 1.5) { vec2 q = vU * vec2(1.0, 0.92); float g = length(vec2((abs(q.x) - 0.36) / 0.30, (q.y - q.x * q.x * 0.5) / 0.92)); a = smoothstep(1.0, 0.72, g) * (uSnowy > 0.5 ? 0.75 : 0.5); c = uSnowy > 0.5 ? vec3(0.30, 0.36, 0.46) : vec3(0.035, 0.026, 0.018); }
-  else if (vK.x < 2.5) { vec2 q = vU; float pad = smoothstep(0.42, 0.30, length((q - vec2(0.0, -0.30)) * vec2(0.85, 1.15))), toes = 0.0; for (int i = 0; i < 4; i++) { float t = (float(i) - 1.5); vec2 k = vec2(t * 0.36, 0.42 - abs(t) * 0.17); toes = max(toes, smoothstep(0.21, 0.14, length((q - k) * vec2(1.0, 0.8)))); } a = max(pad, toes) * (uSnowy > 0.5 ? 0.75 : 0.5); c = uSnowy > 0.5 ? vec3(0.30, 0.36, 0.46) : vec3(0.035, 0.026, 0.018); }
-  else { a = smoothstep(1.0, 0.70, length(vU * vec2(1.0, 0.98))) * step(-0.12 + 0.05, abs(vU.y + 0.18) - 0.02) * (uSnowy > 0.5 ? 0.8 : 0.0); c = vec3(0.33, 0.39, 0.49); }
-  a *= vK.z < 0.0 ? 0.0 : 1.0; if (a < 0.02) discard; vec3 N = vG; float sh = sunShadow(vP, N), nl = max(dot(N, uSun), 0.0); vec3 col = c * (uSunCol * nl * sh + ambient(N)) / PI; if (vK.x < 0.5) { vec3 h = normalize(normalize(uCam - vP) + uSun); col += uSunCol * sh * pow(max(dot(N, h), 0.0), 60.0) * 0.03 * (1.0 - vK.z); }
-  if (uThermal > 0.5) { o = vec4(thermal(c, vK.x < 0.5 ? 0.35 * (1.0 - vK.z) : 0.0), a); return; } o = vec4(haze(col, vP), a); }`;
+float el(vec2 p, vec2 c, vec2 r, float k){ return smoothstep(1.06, k, length((p - c) / r)); }
+// how deep a print is at p: 0 outside, 1 inside
+float mark(vec2 p){
+  if (vK.x < 1.5) return smoothstep(1.06, 0.72, length(vec2((abs(p.x) - 0.38 + p.y * 0.10) / (0.30 - 0.12 * p.y), p.y / 0.92)));
+  if (vK.x < 2.5) { float m = el(p, vec2(0.0, -0.32), vec2(0.50, 0.38), 0.72); for (int i = 0; i < 4; i++) { float t = float(i) - 1.5; m = max(m, el(p, vec2(t * 0.38, 0.46 - abs(t) * 0.18), vec2(0.17, 0.25), 0.66)); } return m; }
+  if (vK.x < 3.5) return max(el(p, vec2(0.0, 0.32), vec2(0.37, 0.64), 0.86), el(p, vec2(0.0, -0.66), vec2(0.30, 0.30), 0.84)) * (0.85 + 0.15 * sin(p.y * 25.0));
+  if (vK.x < 4.5) { float n = texture(uNoise, vec2(p.x * 0.09 + vK.y * 5.0, p.y * vK.w * 0.06 + vK.y)).g; return smoothstep(1.0, 0.2, abs(p.x) + (n - 0.5) * 0.8); }
+  return max(el(vec2(abs(p.x), p.y), vec2(0.42, 0.48), vec2(0.18, 0.44), 0.75), max(el(p, vec2(0.10, -0.34), vec2(0.14, 0.18), 0.7), el(p, vec2(-0.08, -0.78), vec2(0.14, 0.18), 0.7)));
+}
+void main(){ float a = 0.0, wet = 0.0; vec3 c = vec3(0.0);
+  if (vK.x < 0.5) { // a ragged splash with drops thrown around it
+    float r = length(vU), n = texture(uNoise, vU * 0.45 + vK.y * 3.7).g, n2 = texture(uNoise, vU * 1.3 + vK.y).b, m = smoothstep(0.52, 0.38, r + (n - 0.5) * 0.7 + (n2 - 0.5) * 0.35), halo = smoothstep(0.80, 0.30, r + (n - 0.5) * 0.8);
+    for (int i = 0; i < 7; i++) { float k = float(i) + vK.y * 61.0; vec2 h = fract(sin(vec2(k * 12.9898, k * 78.233)) * 43758.5453); float an = h.x * 6.2832, q = 0.42 + 0.48 * h.y; m = max(m, smoothstep(1.0, 0.6, length(vU - vec2(sin(an), cos(an)) * q) / (0.035 + 0.09 * fract(h.x * 7.3) * (1.25 - q)))); }
+    wet = m; if (uSnowy > 0.5) { c = mix(vec3(0.60, 0.10, 0.10), vec3(0.24, 0.010, 0.012), m); a = max(m * 0.95, halo * 0.42); } else { c = vec3(0.10, 0.005, 0.004); a = m * 0.94; }
+  } else {
+    bool line = abs(vK.x - 4.0) < 0.5; float far = line ? smoothstep(172.0, 110.0, vS.z) : smoothstep(57.0, 36.0, vS.z); if (far <= 0.0) discard;
+    vec2 s = vS.xy / max(length(vS.xy), 1e-3) * (line ? 0.30 : 0.13); float m = mark(vU), e = mark(vU - s) - mark(vU + s); // the wall next to the sun lies in shade, the other one is lit
+    if (uSnowy > 0.5) { float d = m * 0.40 + max(e, 0.0) * 0.55, l = max(-e, 0.0) * 0.45; a = min(d + l, 0.95); c = mix(vec3(0.21, 0.28, 0.41), vec3(0.95, 0.96, 0.98), l / max(d + l, 1e-3)); if (line) a *= 0.60; }
+    else { a = line ? 0.0 : m * 0.45 + max(e, 0.0) * 0.25; c = vec3(0.035, 0.026, 0.018); }
+    a *= far; }
+  if (a < 0.015) discard; vec3 N = vG; float sh = sunShadow(vP, N), nl = max(dot(N, uSun), 0.0); vec3 col = c * (uSunCol * nl * sh + ambient(N)) / PI; if (wet > 0.0) { vec3 h = normalize(normalize(uCam - vP) + uSun); col += uSunCol * sh * pow(max(dot(N, h), 0.0), 60.0) * 0.03 * wet; }
+  if (uThermal > 0.5) { o = vec4(thermal(c, wet * 0.35), a); return; } o = vec4(haze(col, vP), a); }`;
 const PV = /* glsl */ `
 in vec4 iA; in vec4 iB; in vec4 iC; uniform vec2 uO; out vec2 vU; out vec4 vC; out vec3 vP; out float vSeed;
 void main(){ float t = iB.w; vec3 p = vec3(iA.x - uO.x, iA.y, iA.z - uO.y); float s = iA.w; vU = position.xy; vC = iC; vSeed = iB.x; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); p += (r * position.x + u * position.y) * s; vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
@@ -28,17 +47,23 @@ ${COMMON}
 uniform float uFlash;
 void main(){ float r = length(vU); if (r > 1.0) discard; float n = texture(uNoise, vU * 0.17 + vSeed).r; float a = vC.a < 0.0 ? 0.0 : vC.a * smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9); if (vC.r > 1.5) { o = vec4(vC.rgb * a / uExposure, a * 0.4); return; } vec3 col = vC.rgb * (uSunCol * 0.30 + ambient(vec3(0.0, 1.0, 0.0))) / PI; if (uThermal > 0.5) col = vec3(0.12) / uExposure; o = vec4(haze(col, vP), a); }`;
 
+const BLOOD = 260; // places kept for blood, so that a running herd's prints never wipe out a trail
+
 export class Fx {
   constructor(engine, world) {
     this.E = engine; this.W = world; const quad = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
     const mk = (n, names) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(quad, 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const o = {}; for (const k of names) { o[k] = new Float32Array(n * 4); const a = new THREE.InstancedBufferAttribute(o[k], 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.instanceCount = 0; return { g, a: o, n, i: 0 }; };
-    this.uO = { value: new THREE.Vector2() }; this.dec = mk(700, ['iP', 'iN', 'iK']); this.par = mk(260, ['iA', 'iB', 'iC']);
-    const dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: DV, fragmentShader: DF, uniforms: { ...engine.U, uO: this.uO, uSnowy: { value: world.S.snow } }, transparent: true, depthWrite: false }); this.dm = new THREE.Mesh(this.dec.g, dm); this.dm.frustumCulled = false; this.dm.renderOrder = 8; this.dm.layers.set(LAYER.NOMIRROR); engine.scene.add(this.dm);
+    this.uO = { value: new THREE.Vector2() }; this.dec = mk(1000, ['iP', 'iN', 'iK']); this.old = mk(1500, ['iP', 'iN', 'iK']); this.ring = [0, 0]; this.oi = 0; this.par = mk(260, ['iA', 'iB', 'iC']);
+    const dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: DV, fragmentShader: DF, uniforms: { ...engine.U, uO: this.uO, uSnowy: { value: world.S.snow } }, transparent: true, depthWrite: false }); const flat = (g, o) => { const m = new THREE.Mesh(g, dm); m.frustumCulled = false; m.renderOrder = o; m.visible = false; m.layers.set(LAYER.NOMIRROR); engine.scene.add(m); return m; }; this.om = flat(this.old.g, 7); this.dm = flat(this.dec.g, 8);
     const pm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: PV, fragmentShader: PF, uniforms: { ...engine.U, uO: this.uO, uFlash: { value: 0 } }, transparent: true, depthWrite: false }); this.pm = new THREE.Mesh(this.par.g, pm); this.pm.frustumCulled = false; this.pm.renderOrder = 20; this.pm.layers.set(LAYER.NOMIRROR); engine.scene.add(this.pm);
     this.live = []; this.blood = []; this.nrm = new THREE.Vector3(); this.last = [];
   }
-  // kind 0 blood, 1 hoof, 2 paw, 3 boot
-  decal(kind, x, z, size, yaw, keep = 1) { const D = this.dec, i = D.i; D.i = (i + 1) % D.n; D.g.instanceCount = Math.min(D.n, Math.max(D.g.instanceCount, i + 1)); const y = this.W.heightAt(x, z); if (y < 0) return null; this.W.terrain.normalAt(x, z, this.nrm); D.a.iP.set([x, y, z, size], i * 4); D.a.iN.set([this.nrm.x, this.nrm.y, this.nrm.z, yaw], i * 4); D.a.iK.set([kind, Math.random(), 0, kind === 1 ? 1.15 : 1], i * 4); for (const k of ['iP', 'iN', 'iK']) { const a = D.g.attributes[k]; a.addUpdateRange(i * 4, 4); a.needsUpdate = true; } void keep; return i; }
+  put(D, i, kind, x, z, size, yaw, asp, nrm) { const y = this.W.heightAt(x, z); if (y < 0) return false; const n = nrm || this.W.terrain.normalAt(x, z, this.nrm); D.a.iP.set([x, y, z, size], i * 4); D.a.iN.set([n.x, n.y, n.z, yaw], i * 4); D.a.iK.set([kind, Math.random(), 0, asp], i * 4); return true; }
+  decal(kind, x, z, size, yaw) { const D = this.dec, r = kind ? 1 : 0, i = r * BLOOD + this.ring[r]; if (!this.put(D, i, kind, x, z, size, yaw, kind === 1 ? 1.15 : 1)) return; this.ring[r] = (this.ring[r] + 1) % (r ? D.n - BLOOD : BLOOD); D.g.instanceCount = D.n; this.dm.visible = true; for (const k of ['iP', 'iN', 'iK']) { const a = D.g.attributes[k]; a.addUpdateRange(i * 4, 4); a.needsUpdate = true; } }
+  // older tracks, laid down again as the hunter moves (tracks.js)
+  oldStart() { this.oi = 0; }
+  oldPut(kind, x, z, size, yaw, asp, nrm) { if (this.oi < this.old.n && this.put(this.old, this.oi, kind, x, z, size, yaw, asp, nrm)) this.oi++; }
+  oldEnd() { const g = this.old.g, n = this.oi; g.instanceCount = n; this.om.visible = n > 0; if (n) for (const k of ['iP', 'iN', 'iK']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } }
   bleed(x, z, r, a) { this.decal(0, x, z, r, Math.random() * 6.28); const L = this.blood, q = L[L.length - 1]; if (!q || q.id !== a.id || Math.hypot(q.x - x, q.z - z) > 7) { L.push({ x, z, id: a.id, t: this.W.time }); if (L.length > 160) L.shift(); } }
   // particles: p place, v speed, c colour (linear) with alpha, r size [from, to], life
   puff(p, v, c, r, life, o = {}) { if (this.live.length > 240) this.live.shift(); this.live.push({ x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], c, r, life, t: 0, g: o.g ?? 0, drag: o.drag ?? 2, s: Math.random() }); }
@@ -50,7 +75,7 @@ export class Fx {
   update(dt) {
     const o = this.W.origin; this.uO.value.set(o.x, o.z); const P = this.par, L = this.live; let n = 0;
     for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t >= q.life) { L.splice(i, 1); continue; } const k = Math.exp(-q.drag * dt); q.vx *= k; q.vy = q.vy * k - q.g * dt; q.vz *= k; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const f = q.t / q.life, r = q.r[0] + (q.r[1] - q.r[0]) * Math.sqrt(f); P.a.iA.set([q.x, q.y, q.z, r], n * 4); P.a.iB.set([q.s, 0, 0, f], n * 4); P.a.iC.set([q.c[0], q.c[1], q.c[2], q.c[3] * (1 - f) * Math.min(1, q.c[0] > 1.5 ? 9 : f * 9 + 0.2)], n * 4); n++; }
-    P.g.instanceCount = n; if (n) for (const k of ['iA', 'iB', 'iC']) { const a = P.g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.pm.visible = n > 0; this.dm.visible = this.dec.g.instanceCount > 0;
+    P.g.instanceCount = n; if (n) for (const k of ['iA', 'iB', 'iC']) { const a = P.g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.pm.visible = n > 0;
   }
-  dispose() { for (const m of [this.dm, this.pm]) { this.E.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
+  dispose() { for (const m of [this.dm, this.om, this.pm]) { this.E.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
 }

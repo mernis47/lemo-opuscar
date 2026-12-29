@@ -65,8 +65,10 @@ export class App {
     catch (e) { console.error('av açılamadı', e && e.stack || e); this.ui.unload(); this.ui.show('camp'); this.ui.oops(_('Av açılamadı'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam'), () => { if (this.failed) location.reload(); }); }
     this.busy = false;
   }
-  field() { this.ui.unload(); this.ui.unsheet(); this.map.hide(); this.ui.hide(); this.hud.show(true); this.input.on = true; this.input.clear(); this.hunt.active = true; this.state = 'hunt'; this.last = 0; this.slowT = 0; }
-  leave(state) { this.state = state; this.input.on = false; this.input.clear(); if (this.hunt) { this.hunt.active = false; if (this.hunt.pl) this.hunt.pl.holding = false; } this.sound.hush(); }
+  field() { this.ui.unload(); this.ui.unsheet(); this.map.hide(); this.ui.hide(); this.hud.show(true); this.input.on = true; this.input.clear(); this.hunt.active = true; this.state = 'hunt'; this.last = 0; this.slowT = 0; this.awake(true); }
+  // the screen stays lit while the hunter lies in wait
+  async awake(on) { try { if (on) { if (!this.wake || this.wake.released) this.wake = await navigator.wakeLock?.request('screen'); } else { const w = this.wake; this.wake = null; await w?.release(); } } catch { /* the phone may refuse */ } }
+  leave(state) { this.state = state; if (state !== 'load' && state !== 'map') this.awake(false); this.input.on = false; this.input.clear(); if (this.hunt) { this.hunt.active = false; if (this.hunt.pl) this.hunt.pl.holding = false; } this.sound.hush(); }
   pause() { if (this.state !== 'hunt') return; this.leave('pause'); this.ui.pause(); this.save.flush(true); }
   async resume() { if (!this.hunting) return this.go(); if (this.dirtyWorld) { this.save.s.spot[this.hunt.world.S.id] = { x: Math.round(this.hunt.pl.x), z: Math.round(this.hunt.pl.z), yaw: this.hunt.pl.yaw }; this.save.s.last.season = this.hunt.world.S.id; return this.go(); } this.field(); }
   openMap() { if (this.state !== 'hunt') return; this.leave('map'); this.map.show(); }

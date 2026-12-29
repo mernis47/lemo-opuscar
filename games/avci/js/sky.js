@@ -103,7 +103,7 @@ void main(){
       float silver = pow(max(mu, 0.0), 14.0) * 1.7 * exp(-thick * 1.5);
       vec3 amb = mix(uAmbSide, uAmbUp, 0.6) * 0.36;
       vec3 c = uSunCol * (0.115 * lit + 0.13 * silver) + amb * (1.0 - 0.35 * thick * dens);
-      c *= uCloud.w;
+      c *= uCloud.w * (1.0 - (base - 0.5) * 1.1 * smoothstep(0.80, 0.92, uCloud.x)); // a closed sky keeps its lighter and darker parts
       float al = 1.0 - exp(-thick * 2.6);
       T = 1.0 - al * far; cl = c * al * far;
     }
@@ -275,7 +275,7 @@ export class Sky {
       gr[0] * (U.uSunCol.value.x * sunG * 0.55 + u[0] * 0.8), gr[1] * (U.uSunCol.value.y * sunG * 0.55 + u[1] * 0.8), gr[2] * (U.uSunCol.value.z * sunG * 0.55 + u[2] * 0.8)
     );
     const dU = this.domeU;
-    dU.uCloud.value.set(0.30 + w.cover * 0.52, 0.5 + w.thick * 1.6, w.high, w.dim);
+    dU.uCloud.value.set(0.30 + w.cover * 0.52 + Math.max(0, w.cover - 0.84) * 1.7, 0.5 + w.thick * 1.6, w.high, w.dim);
     dU.uMoon.value.copy(this.moonDir); dU.uStars.value = nightA * 0.05 * (1 - over);
     dU.uSunDisk.value = useMoon ? 0 : cloudShade;
     dU.uMoonCol.value.set(0.16, 0.17, 0.19).multiplyScalar(nightA * 1.2 + 0.25);
