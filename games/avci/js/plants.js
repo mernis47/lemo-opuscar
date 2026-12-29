@@ -32,7 +32,7 @@ void main(){
   vP = p + iA.xyz; vN = n; vUv = uv; vI = vec4(aInfo.x, aInfo.z, iB.z, aInfo.w);
   float d = distance(iA.xyz, uCam) * uEff; // closer than it looks when zoomed
   vF = vec2(smoothstep(uFadeR.x, uFadeR.y, d), position.y);
-  gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+  gl_Position = aInfo.x > 0.5 && (aInfo.x - 1.0) * 100.0 * iA.w < iB.w ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vP, 1.0); // iB.w: bare trunk up to here
 }`;
 
 const LEAF = /* glsl */ `
@@ -52,6 +52,8 @@ vec3 leafColor(vec4 t, float tint, float cell){
     c = mix(c, a * l * 1.25, uAutumn * smoothstep(-0.25, 0.25, tint - 0.12));
   }
   if (cell > 4.5 && cell < 5.5) c = t.rgb * vec3(1.05, 0.92, 0.84) + vec3(0.020, 0.016, 0.014); // bare twigs
+  if (cell > 5.5) { float l = dot(t.rgb, vec3(0.30, 0.58, 0.12)), old = max(uAutumn, uSnowT); bool f = cell < 6.5; // ferns are a dull green and rust in autumn, reeds turn to straw
+    if (f) c = mix(vec3(l), c, 0.74) * vec3(0.52, 0.52, 0.42); c = mix(c, l * (f ? vec3(0.86, 0.46, 0.17) : vec3(1.05, 0.84, 0.48)), old * (f ? 0.75 + 0.25 * step(0.35, tint) : 0.65)); }
   return c * (0.80 + 0.42 * fract(tint * 7.31));
 }`;
 
@@ -65,6 +67,7 @@ void main(){
   if (vP.y < uClip) discard;
   if (vF.x > 0.001 && ign(gl_FragCoord.xy) < vF.x) discard;
   vec3 alb; float a = 1.0; vec3 N = normalize(vN); float leaf = step(0.5, vI.x);
+  float nk = 1.0; if (leaf > 0.5) { float nd = distance(vP, uCam); nk = uCov > 0.5 ? smoothstep(0.9, 2.9, nd) : smoothstep(1.5, 2.0, nd); if (nk < 0.12 || (nk < 0.98 && uCov < 0.5 && ign(gl_FragCoord.xy + 31.0) >= nk)) discard; } // branches right in front of the face give way
   if (leaf > 0.5) {
     vec4 t = texture(uLeaf, vUv); float ce = cellOf(vUv);
     if (ce > 4.5 && ce < 5.5) { a = twigA(t.a, vUv); if (uCov < 0.5) a = step(ign(gl_FragCoord.xy + 17.0), a); if (a < 0.10) discard; } // fine twigs cover a part of each pixel
@@ -93,7 +96,7 @@ void main(){
     col += alb * vec3(1.15, 1.2, 0.55) * uSunCol * sh * tr * ao * 0.32 * (1.0 - sn) * clamp(1.0 - wrap * 0.6, 0.0, 1.0) / PI * 1.6;
   }
   if (uThermal > 0.5) { outColor = vec4(thermal(alb * 0.7, 0.0), a); return; }
-  outColor = vec4(haze(col, vP), a);
+  outColor = vec4(haze(col, vP), uCov > 0.5 ? a * nk : a);
 }`;
 
 const SH_FRAG = /* glsl */ `
@@ -339,7 +342,7 @@ export class Plants {
     }
     for (const p of this.sets) for (const s of p) {
       let q = 0; const A = s.A.array, B = s.B.array;
-      s.L.forEach((L, b) => { for (let i = 0; i < L.length; i += 2, q += 4) { const T = L[i], k = L[i + 1]; A[q] = T[k] - o.x; A[q + 1] = T[k + 1]; A[q + 2] = T[k + 2] - o.z; A[q + 3] = T[k + 3]; B[q] = Math.cos(T[k + 4]); B[q + 1] = Math.sin(T[k + 4]); B[q + 2] = T[k + 6]; B[q + 3] = 0; } if (b === 0) s.n0 = q / 4; else if (b === 1) s.n1 = q / 4; });
+      s.L.forEach((L, b) => { for (let i = 0; i < L.length; i += 2, q += 4) { const T = L[i], k = L[i + 1]; A[q] = T[k] - o.x; A[q + 1] = T[k + 1]; A[q + 2] = T[k + 2] - o.z; A[q + 3] = T[k + 3]; B[q] = Math.cos(T[k + 4]); B[q + 1] = Math.sin(T[k + 4]); B[q + 2] = T[k + 6]; B[q + 3] = T[k + 7]; } if (b === 0) s.n0 = q / 4; else if (b === 1) s.n1 = q / 4; });
       s.g.instanceCount = s.n; s.m.visible = s.n > 0; s.s.visible = s.n1 > 0;
       if (s.n) { s.A.clearUpdateRanges(); s.A.addUpdateRange(0, s.n * 4); s.A.needsUpdate = true; s.B.clearUpdateRanges(); s.B.addUpdateRange(0, s.n * 4); s.B.needsUpdate = true; }
     }

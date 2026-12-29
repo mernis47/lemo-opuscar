@@ -10,7 +10,7 @@ const HR = 8000, HM = 1200;
 const LUT_FRAG = /* glsl */ `
 precision highp float;
 in vec2 vUv; out vec4 outColor;
-uniform vec3 uS; uniform float uTurb; uniform float uPower; uniform vec3 uNight;
+uniform vec3 uS; uniform float uTurb; uniform float uPower; uniform vec3 uNight; uniform vec4 uGrey; // light and share of a closed sky
 const float RP = 6360e3; const float RA = 6460e3;
 const vec3 BR = vec3(5.8e-6, 13.5e-6, 33.1e-6); const vec3 BO = vec3(0.65e-6, 1.88e-6, 0.085e-6);
 float hit(vec3 o, vec3 d, float r){ float b = dot(o, d); float c = dot(o, o) - r * r; float h = b * b - c; return h < 0.0 ? -1.0 : -b + sqrt(h); }
@@ -50,7 +50,8 @@ void main(){
     vec3 ms = mix(S, vec3(dot(S, vec3(0.333))), 0.35);
     L += T * (S * (BR * k.x * pR + bM * k.y * pM) + ms * (BR * k.x + bM * k.y) * 0.052);
   }
-  outColor = vec4(L * uPower + uNight * (0.45 + 0.55 * (1.0 - max(y, 0.0))), 1.0);
+  L = L * uPower + uNight * (0.45 + 0.55 * (1.0 - max(y, 0.0)));
+  outColor = vec4(mix(L, uGrey.rgb * (1.06 - 0.22 * max(y, 0.0)), uGrey.a), 1.0);
 }`;
 
 const DOME_VERT = /* glsl */ `
@@ -113,6 +114,7 @@ void main(){
     col += (uSunCol * (0.035 + 0.10 * pow(max(mu, 0.0), 8.0)) + uAmbUp * 0.05) * hc;
   }
   col = col * T + cl + sunc * disk * T * T * 60.0;
+  if (uFog.z > 1e-5) col = mix(skyLut(normalize(vec3(d.x, max(d.y, 0.0) * 0.6 + 0.03, d.z))), col, exp(-min(uFog.z * (16.0 - mistF(abs(uCam.y))) / max(d.y + 0.02, 0.012), 9.0)));
   if (uThermal > 0.5) col = thermal(col * 0.2, 0.0);
   outColor = vec4(col, 1.0);
 }`;
@@ -126,7 +128,7 @@ export class Sky {
     });
     this.lutMat = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: LUT_FRAG, depthTest: false, depthWrite: false,
-      uniforms: { uS: { value: new THREE.Vector3(0, 1, 0) }, uTurb: { value: 2 }, uPower: { value: 20 }, uNight: { value: new THREE.Vector3() } }
+      uniforms: { uS: { value: new THREE.Vector3(0, 1, 0) }, uTurb: { value: 2 }, uPower: { value: 20 }, uNight: { value: new THREE.Vector3() }, uGrey: { value: new THREE.Vector4() } }
     });
     this.fs = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.lutMat);
     this.fs.frustumCulled = false;
@@ -224,7 +226,7 @@ export class Sky {
     this.moonDir.set(Math.sin(maz) * Math.cos(mel), Math.sin(mel), -Math.cos(maz) * Math.cos(mel)).normalize();
     const day = Math.min(1, Math.max(0, (S.y + 0.07) / 0.14));
     this.night = 1 - day;
-    const key = hour.toFixed(2) + '|' + maxEl + '|' + [w.cover, w.thick, w.fog, w.dim].map(v => v.toFixed(2)).join();
+    const key = hour.toFixed(2) + '|' + maxEl + '|' + [w.cover, w.thick, w.fog, w.dim, w.mist * 0.2].map(v => v.toFixed(2)).join();
     if (!force && key === this.lastKey) return;
     this.lastKey = key;
     const U = this.U;
@@ -239,8 +241,6 @@ export class Sky {
     const nightA = 1 - Math.min(1, Math.max(0, (S.y + 0.16) / 0.16));
     const ng = 0.010 * nightA * (0.45 + 0.55 * Math.max(0, this.moonDir.y));
     lu.uNight.value.set(ng * 0.62, ng * 0.85, ng * 1.35);
-    this.r.setRenderTarget(this.rt); this.r.render(this.fsScene, this.fsCam); this.r.setRenderTarget(null);
-
     U.uSun.value.copy(L);
     if (useMoon) {
       const m = 0.055 * Math.max(0, Math.min(1, this.moonDir.y * 4)) * cloudShade;
@@ -269,6 +269,9 @@ export class Sky {
     const A = (v, g, m) => { const l = lum(v); return v.map((q, k) => { const c = q + (l - q) * 0.5; return ((c + (g - c) * over * 0.8) * m * w.dim + nA[k] * 1.15) * PIx; }); };
     const u = A(up, cu, 1), s2 = A(side, cs, 0.72);
     U.uAmbUp.value.fromArray(u); U.uAmbSide.value.fromArray(s2);
+    const cq = Math.min(1, Math.max(0, (w.cover - 0.58) / 0.32)), shut = Math.max(cq * cq * (3 - 2 * cq) * Math.min(1, w.thick), Math.min(0.55, w.mist * 0.11)), gl = lum(s2) * 0.125;
+    lu.uGrey.value.set(gl * (0.97 + 0.03 * nightA), gl, gl * (1.04 + 0.12 * nightA), shut * 0.94);
+    this.r.setRenderTarget(this.rt); this.r.render(this.fsScene, this.fsCam); this.r.setRenderTarget(null);
     const sunG = Math.max(0, L.y);
     const gr = groundCol;
     U.uAmbDown.value.set(

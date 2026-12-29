@@ -11,7 +11,7 @@ uniform vec3 uCam;        // eye, relative to the floating origin
 uniform vec2 uOrg;        // floating origin, wrapped for texture lookups
 uniform sampler2D uSkyLut;
 uniform sampler2D uNoise;
-uniform vec4 uFog;        // haze density, blue share, mist density, mist height
+uniform vec4 uFog;        // haze density, blue share, mist density, height the mist lies at
 uniform float uTime;
 uniform vec4 uWind;       // direction x z, strength, gust phase
 uniform float uClip;      // reflection pass: drop everything under the water
@@ -30,19 +30,18 @@ vec3 ambient(vec3 n){
   vec3 c = mix(uAmbSide, n.y > 0.0 ? uAmbUp : uAmbDown, abs(n.y));
   return c;
 }
-// distance haze plus low mist lying in the valleys
+// distance haze plus a layer of mist: thickest at its own height, thin above, slowly thinner below
+float mistF(float y){ float q = y - uFog.w; return q > 0.0 ? 16.0 * (1.0 - exp(-q / 16.0)) : 45.0 * (exp(q / 45.0) - 1.0); }
 vec3 haze(vec3 col, vec3 p){
   vec3 v = p - uCam;
   float d = length(v);
   vec3 dir = v / max(d, 1e-3);
   vec3 ext = vec3(1.0 - uFog.y * 0.55, 1.0 - uFog.y * 0.25, 1.0) ;
   vec3 T = exp(-d * uFog.x * ext);
-  // mist: density falls with height, integrated along the ray
-  float k = 1.0 / uFog.w;
-  float a = uFog.z * exp(-max(uCam.y, 0.0) * k);
-  float yd = v.y * k;
-  float od = a * d * (abs(yd) > 0.01 ? (1.0 - exp(-yd)) / yd : 1.0);
-  T *= exp(-clamp(od, 0.0, 12.0));
+  if (uFog.z > 1e-5) { // integrated along the ray
+    float y0 = abs(uCam.y), dy = p.y - y0, q0 = y0 - uFog.w;
+    T *= exp(-clamp(uFog.z * d * (abs(dy) > 0.5 ? (mistF(p.y) - mistF(y0)) / dy : exp(q0 > 0.0 ? -q0 / 16.0 : q0 / 45.0)), 0.0, 12.0));
+  }
   vec3 hd = normalize(vec3(dir.x, max(dir.y, 0.0) * 0.6 + 0.03, dir.z));
   vec3 air = skyLut(hd);
   return col * T + air * (1.0 - T);

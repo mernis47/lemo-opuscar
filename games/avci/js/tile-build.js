@@ -55,7 +55,7 @@ export function buildTile(land, x0, z0, size, n) {
   return { verts, tex, min, max };
 }
 
-// Tree and prop positions for a square. Trees: x,y,z,scale,rot,kind,tint,lean  Props: x,y,z,scale,rot,kind,tint,-
+// Tree and prop positions for a square. Trees: x,y,z,scale,rot,kind,tint,bare height  Props: x,y,z,scale,rot,kind,tint,-
 export const TREE = { SPRUCE: 0, PINE: 1, BIRCH: 2, OAK: 3, SPRUCE2: 4, BIRCH2: 5, DEAD: 6, BUSH: 7 };
 export const PROP = { ROCK_A: 0, ROCK_B: 1, ROCK_C: 2, LOG: 3, STUMP: 4, FERN: 5, SHRUB: 6, REED: 7 };
 
@@ -90,7 +90,8 @@ export function buildPlants(land, x0, z0, size, opt) {
       let s = 0.72 + 0.55 * hash2(a, b, seed + 6);
       if (edge) s *= 0.55 + 0.6 * hash2(a, b, seed + 7);
       s *= 1 - 0.45 * sstep(TREE_LINE - 160, TREE_LINE, h);
-      T.push(x, h - 0.12 - sl * 0.25, z, s, r5 * 6.283 * 7 % 6.283, kind, hash2(a, b, seed + 8), 0);
+      const up = kind === TREE.SPRUCE || kind === TREE.SPRUCE2 ? hash2(a, b, seed + 12) : 0, bare = up > 0.18 ? sstep(0.40, 0.68, f) * (2.7 + 2.5 * up) * Math.min(1, s) : 0; // in a thick wood spruces lose their low branches
+      T.push(x, h - 0.12 - sl * 0.25, z, s, r5 * 6.283 * 7 % 6.283, kind, hash2(a, b, seed + 8), bare);
       if (h < min) min = h;
       if (h + 24 > max) max = h + 24;
       continue;

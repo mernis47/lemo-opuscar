@@ -61,18 +61,21 @@ void main(){
   for (int i = 0; i < 6; i++) { if (w[i] > wa) { wb = wa; b = a; wa = w[i]; a = i; } else if (w[i] > wb) { wb = w[i]; b = i; } }
 
   float rep = uRepeat.x;
-  vec2 uvN = W * rep; vec2 uvF = W * rep * 0.137 + n1.rg * 0.05;
+  vec2 uvN = vP.xz * rep + uRepeat.zw, uvW = W * rep; // near: offset worked out exactly outside, so it stays sharp far from the start
   if (a == 4 || (b == 4 && wb > 0.2)) { // steep rock: project sideways so it does not smear
-    vec3 an = abs(N);
-    if (an.x > an.z && an.x > 0.55) { uvN = vec2(W.y, vP.y) * rep; uvF = uvN * 0.137; }
-    else if (an.z > 0.55) { uvN = vec2(W.x, vP.y) * rep; uvF = uvN * 0.137; }
+    vec3 an = abs(N) + (n2.rgb - 0.5) * 0.12; // the side it faces most, so it is stretched least; the seams are ragged
+    if (an.x > an.z && an.x > an.y) { uvN = vec2(vP.z * rep + uRepeat.w, vP.y * rep); uvW = vec2(W.y, vP.y) * rep; }
+    else if (an.z > an.y) { uvN = vec2(vP.x * rep + uRepeat.z, vP.y * rep); uvW = vec2(W.x, vP.y) * rep; }
   }
-  float far = smoothstep(18.0, 110.0, vD);
-  vec3 ca = mix(texture(uAlb, vec3(uvN, float(a))).rgb, texture(uAlb, vec3(uvF, float(a))).rgb, 0.28 + 0.62 * far);
-  vec3 cb = mix(texture(uAlb, vec3(uvN, float(b))).rgb, texture(uAlb, vec3(uvF, float(b))).rgb, 0.28 + 0.62 * far);
+  // the same picture at three sizes, each where it does not show that it repeats
+  vec2 uvF = uvW * 0.1375 + n1.rg * 0.05, uvG = uvW.yx * 0.0225 + n1.br * 0.04, uv1 = vD < 160.0 ? uvN : uvG;
+  float far = smoothstep(18.0, 110.0, vD), m1 = mix(0.72 - 0.62 * far, 0.90, smoothstep(165.0, 560.0, vD)), lb = 5.0 * smoothstep(900.0, 4200.0, vD), fb = 9.0 - 9.0 * smoothstep(10.0, 75.0, vD); // fb: close by the enlarged picture is only a soft blotch, or single leaves would show as big pale smudges
+  vec3 ca = mix(texture(uAlb, vec3(uvF, float(a)), a == 4 ? 0.0 : fb).rgb, texture(uAlb, vec3(uv1, float(a)), lb).rgb, m1);
+  vec3 cb = mix(texture(uAlb, vec3(uvF, float(b)), b == 4 ? 0.0 : fb).rgb, texture(uAlb, vec3(uv1, float(b)), lb).rgb, m1);
   vec3 na = vec3(0.5, 0.5, 0.5), nb = na;
   if (vD < 160.0) { na = texture(uNrm, vec3(uvN, float(a))).rgb; nb = texture(uNrm, vec3(uvN, float(b))).rgb; }
-  else { na = texture(uNrm, vec3(uvF, float(a))).rgb; nb = na; }
+  else { na = texture(uNrm, vec3(vD < 410.0 ? uvF : uvG, float(a)), lb).rgb; nb = na; }
+  float bk = vD < 410.0 ? 1.0 - smoothstep(190.0, 400.0, vD) : smoothstep(420.0, 900.0, vD); na.b = mix(0.5, na.b, bk); nb.b = mix(0.5, nb.b, bk);
   float ha = na.b + wa * 1.4, hb = nb.b + wb * 1.4;
   float k = smoothstep(-0.55, 0.55, ha - hb); if (wb < 0.02) k = 1.0;
   // season tints
@@ -86,7 +89,7 @@ void main(){
   // beyond the drawn blades the ground takes the colour of its grass
   float gcov = uTufts * clamp(1.12 - forest * 1.15, 0.0, 1.0) * (1.0 - soil * 0.85) * (1.0 - rock) * (1.0 - shore) * (1.0 - smoothstep(430.0, 590.0, vP.y));
   float gk = gcov * smoothstep(5.0, 34.0, vD);
-  float tf = texture(uNoise, W * 0.41).g * 0.42 + texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b * 0.34 + n2.r * 0.24;
+  float tf = texture(uNoise, W * 0.41).g * 0.42 + texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b * 0.34 + n2.r * 0.24; tf = mix(tf, 0.5, smoothstep(260.0, 900.0, vD) * 0.75);
   vec3 gav = mix(mix(uBlade0, uBlade1, 0.52), mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), 0.56) * uTintDry, clamp(dry * 0.80 + 0.05, 0.0, 1.0));
   gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b);
   alb = mix(alb, gav, gk * 0.88);
@@ -97,7 +100,8 @@ void main(){
 
   // snow
   float sl = uSnowP.x + (n1.r - 0.5) * 130.0 + (n0.r - 0.5) * 160.0 + slope * 190.0;
-  float snow = smoothstep(-30.0, 40.0, vP.y - sl);
+  // it lies in patches with firm edges: hollows keep it, tufts and stones come out of it first
+  float melt = clamp(0.5 + (n2.g * 0.42 + tf * 0.40 + n1.b * 0.18 - 0.5) * 2.3 + (hgt - 0.5) * 0.35 * (1.0 - far), 0.0, 1.0), sw = 0.05 + 0.16 * smoothstep(60.0, 700.0, vD); float snow = smoothstep(melt - sw, melt + sw, (vP.y - sl) / 90.0 + 0.45);
   snow = max(snow, uSnowP.y * smoothstep(0.0, 0.5, uSnowP.y * 1.45 - slope * 1.9 - (hgt * 0.34 + n2.g * 0.28) * (1.0 - 0.35 * far) - ff * 0.18 + 0.06));
   snow *= smoothstep(0.62, 0.45, slope + jit * 0.2);
   snow *= smoothstep(-0.1, 0.35, vP.y);
@@ -110,7 +114,7 @@ void main(){
   // light
   float wet = max(uSnowP.z * (1.0 - snow), smoothstep(0.75, 0.05, vP.y) * 0.9);
   alb *= 1.0 - 0.45 * wet * (1.0 - snow);
-  float bump = mix(1.0, 0.45, far);
+  float bump = mix(1.0, 0.45, far) * bk;
   vec3 Nn = normalize(N + vec3(nn.x, 0.0, nn.y) * bump * 0.85);
   float ao = mix(0.62 + 0.48 * hgt, 1.0, max(snow * 0.7, far * 0.6)) * (1.0 - 0.26 * smoothstep(0.2, 0.9, forest) * (1.0 - can));
   float nl = max(dot(Nn, uSun), 0.0);

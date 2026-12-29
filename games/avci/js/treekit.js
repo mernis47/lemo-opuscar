@@ -50,7 +50,7 @@ class Build {
         if (nrmC) n.lerp(q.clone().sub(nrmC).normalize(), 0.86);
         n.normalize();
         const u = cx + m + ((flip ? -e : e) * 0.5 + 0.5) * (0.25 - 2 * m), v = cy + m * 2 + (1 - f) * (0.5 - 4 * m);
-        row.push(this.v(q, n, u, v, 1, flex * (0.35 + 0.65 * f), ao, 0));
+        row.push(this.v(q, n, u, v, 1 + Math.max(0, p.y) * 0.01, flex * (0.35 + 0.65 * f), ao, 0)); // also how high on the trunk it grows
       }
       if (prev) for (let e = 0; e < row.length - 1; e++) this.i.push(prev[e], prev[e + 1], row[e + 1], prev[e], row[e + 1], row[e]);
       prev = row;

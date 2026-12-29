@@ -4,6 +4,7 @@ import { COMMON, SHADOW } from './glsl.js';
 import { mulberry, hash2 } from './noise.js';
 import { LAYER } from './engine.js';
 import { noiseAt } from './assets.js';
+import { snowAt } from './snow.js';
 
 const B = 8; // block size in metres
 
@@ -96,6 +97,7 @@ function tuft(n, segs, spread, seed, flower) {
     const an = r() * 6.283, rr = r() * spread, ox = Math.cos(an) * rr, oz = Math.sin(an) * rr, h = 0.34 + r() * 0.2, b0 = a.length / 4, fa = r() * 6;
     for (let q = 1; q <= 4; q++) { a.push(ox, oz, fa, h); c.push(1, 0, 0.2, q); }
     ix.push(b0, b0 + 1, b0 + 3, b0, b0 + 3, b0 + 2);
+    a.push(ox, oz, fa, h * 1.12, ox, oz, fa, h * 1.12, ox, oz, fa, h * 1.12); c.push(0, -1, 0.2, 0, 0, 1, 0.2, 0, 1, 0, 0.2, 0); ix.push(b0 + 4, b0 + 5, b0 + 6); // its stem
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('aB', new THREE.Float32BufferAttribute(a, 4)); g.setAttribute('aC', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(ix);
@@ -145,6 +147,7 @@ export class Grass {
       if (sl > 0.85) continue;
       const u = (a + r1) / n, v = (b2 + r2) / n, fo = (f[0] * (1 - u) + f[1] * u) * (1 - v) + (f[2] * (1 - u) + f[3] * u) * v;
       if (r3 < fo * 1.15 - 0.12) continue;
+      if (!this.white && h > this.S.snowLine - 235 && snowAt(this.S, x, z, h, nx, nz) > 0.35) continue;
       const k = q++ * 4;
       A[k] = x - x0; A[k + 1] = h - 0.02; A[k + 2] = z - z0; A[k + 3] = (0.8 + 0.5 * r4 / this.den) * (1 - fo * 0.35) * Math.min(1, 0.4 + h * 0.5) * (1 - sl * 0.4) * (h > 430 ? Math.max(0, 1 - (h - 430) / 160) : 1);
       C[k] = r3 * 6.283; C[k + 1] = hash2(gx, gz, 53); C[k + 2] = nx; C[k + 3] = nz;

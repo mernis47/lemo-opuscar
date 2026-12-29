@@ -136,7 +136,7 @@ export class Hunt {
   }
   land(b, what, a, hit) {
     const [x, y, z] = b.at, P = this.pl, ear = this.ear; if (what === 'beast') { this.struck(a, hit, b); return; }
-    const surf = what === 'wood' ? 'wood' : what === 'water' ? 'water' : this.world.S.snow || y > this.world.S.snowLine ? 'snow' : 'dirt'; this.fx.impact(x, y, z, surf, this.gun.d > 12 ? 1.8 : 1); this.snd.at(what === 'water' ? 'splash' : 'dirt', x, z, ear, { ref: 26, vol: 0.9 }); this.fauna.crack(x, z, 26); this.missed(b); void P;
+    const surf = what === 'wood' ? 'wood' : what === 'water' ? 'water' : this.world.snowAt(x, z) > 0.5 ? 'snow' : 'dirt'; this.fx.impact(x, y, z, surf, this.gun.d > 12 ? 1.8 : 1); this.snd.at(what === 'water' ? 'splash' : 'dirt', x, z, ear, { ref: 26, vol: 0.9 }); this.fauna.crack(x, z, 26); this.missed(b); void P;
   }
   missed(b) { const n = b.near; if (n && n.m < 3.2 && n.a.alive) { const f = (v) => U.m(dec(Math.abs(v))); this.hud.note(Math.abs(n.dy) >= Math.abs(n.side) ? (n.dy > 0 ? _('Iska: {0} üstünden geçti', f(n.dy)) : _('Iska: {0} altından geçti', f(n.dy))) : n.side > 0 ? _('Iska: {0} sağından geçti', f(n.side)) : _('Iska: {0} solundan geçti', f(n.side))); } }
 
@@ -166,10 +166,10 @@ export class Hunt {
 
   // ------------------------------------------------------------------ every frame
   step(k, wet) { const g = this.ground(wet); this.snd.step(k, g); if (g === 'snow' && !wet) { const P = this.pl, s = (this.ft = -(this.ft || 1)); this.fx.decal(3, P.x + Math.cos(P.yaw) * s * 0.13, P.z - Math.sin(P.yaw) * s * 0.13, 0.15, P.yaw); } }
-  ground(wet) { if (wet) return 'water'; const P = this.pl, L = this.world.land, S = this.world.S, h = P.y; if (S.snow || h > S.snowLine) return 'snow'; const sl = L.slope ? L.slope(P.x, P.z) : 0; if (sl > 0.55 || h > 330) return 'grav'; const f = L.forest(P.x, P.z, h, sl); return f > (S.litter ? 0.14 : 0.32) ? 'leaf' : 'grass'; }
+  ground(wet) { if (wet) return 'water'; const P = this.pl, L = this.world.land, S = this.world.S, h = P.y; if (this.world.snowAt(P.x, P.z) > 0.5) return 'snow'; const sl = L.slope ? L.slope(P.x, P.z) : 0; if (sl > 0.55 || h > 330) return 'grav'; const f = L.forest(P.x, P.z, h, sl); return f > (S.litter ? 0.14 : 0.32) ? 'leaf' : 'grass'; }
   hunter(dt) { const P = this.pl, H = this.H; H.x = P.x; H.y = P.y; H.z = P.z; H.vx = P.vx; H.vz = P.vz; H.speed = P.speed; H.stance = P.stance; H.noise = P.noise; H.camo = P.camo; H.scent = this.scentT > 0 ? 0.33 : 1; H.still = P.still; H.tall = P.eye; H.alive = P.alive && !this.ghost; void dt; return H; }
   envNow() {
-    const W = this.world, w = W.weather, e = this.env, n = w.now, ext = n.haze * 1e-5 + n.mist * 1e-3 * Math.exp(-Math.max(0, this.pl.y) / 16); e.wx = w.wx; e.wz = w.wz; e.wind = w.speed; e.light = 1 - W.night * 0.9; e.haze = 3 / Math.max(ext, 1e-5); e.rain = n.rain; this.gT = (this.gT || 0) - 1; if (this.gT <= 0) { this.gT = 12; this.gr = this.ground(this.pl.y < -0.1); } e.crunch = { snow: 1.2, leaf: W.S.litter ? 1.4 : 1.15, grass: 0.9, grav: 1.25, water: 1.6 }[this.gr]; e.boots = this.pl.boots; return e;
+    const W = this.world, w = W.weather, e = this.env, n = w.now, ext = n.haze * 1e-5 + W.mist; e.wx = w.wx; e.wz = w.wz; e.wind = w.speed; e.light = 1 - W.night * 0.9; e.haze = 3 / Math.max(ext, 1e-5); e.rain = n.rain; this.gT = (this.gT || 0) - 1; if (this.gT <= 0) { this.gT = 12; this.gr = this.ground(this.pl.y < -0.1); } e.crunch = { snow: 1.2, leaf: W.S.litter ? 1.4 : 1.15, grass: 0.9, grav: 1.25, water: 1.6 }[this.gr]; e.boots = this.pl.boots; return e;
   }
   look(dt) { // camera turn: the hunter's own direction, sway and recoil
     const P = this.pl, C = this.E.cam, k = this.glass ? 1 : 0.12, tw = P.tw || (P.tw = [0, 0]); void dt; tw[0] = P.yaw + P.sx * k + P.kick[0]; tw[1] = cl(P.pitch + P.sy * k + P.kick[1], -1.45, 1.45); C.rotation.set(tw[1], tw[0] + Math.PI, 0, 'YXZ'); if (this.cine?.on) C.quaternion.copy(this.cine.q); C.updateMatrixWorld(); const e = C.matrixWorld.elements; this.rt.set(e[0], e[1], e[2]); this.up.set(e[4], e[5], e[6]); this.fw.set(-e[8], -e[9], -e[10]);

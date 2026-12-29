@@ -10,6 +10,7 @@ import { Grass } from './grass.js';
 import { SEASONS } from './seasons.js';
 import { Weather, Fall } from './weather.js';
 import { loadGround, loadTexture, loadArray, readNoise } from './assets.js';
+import { snowAt } from './snow.js';
 
 const GRID = 1024;
 
@@ -56,6 +57,7 @@ export class World {
     E.C.uSat.value = S.sat; E.C.uGrade.value.fromArray(S.grade);
     this.expo = 0; this.shade = this.shadeTo = 0; this.rel = new THREE.Vector3(); this.dir = new THREE.Vector3();
     this.focus = null; // point a scope is looking at
+    this.mist = 0; this.mistBase = 0; this.mistT = 0; this.mistAt = null;
   }
 
   setOrigin(x, z, force) {
@@ -63,7 +65,8 @@ export class World {
     if (!force && ox === this.origin.x && oz === this.origin.z) return false;
     this.origin = { x: ox, z: oz };
     this.terrain.setOrigin(this.origin); this.plants.setOrigin(); this.grass.setOrigin();
-    this.E.U.uOrg.value.set(((ox % 4096) + 4096) % 4096, ((oz % 4096) + 4096) % 4096);
+    const wrap = (v, n) => ((v % n) + n) % n; this.E.U.uOrg.value.set(wrap(ox, 20000), wrap(oz, 20000)); // every pattern on the ground repeats a whole number of times in 20 km
+    const R = this.terrain.TU.uRepeat.value; R.z = wrap(ox * R.x, 1); R.w = wrap(oz * R.x, 1);
     if (this.onOrigin) this.onOrigin(this.origin);
     return true;
   }
@@ -71,6 +74,7 @@ export class World {
   get night() { return this.sky.night; }
   temperature() { const t = this.S.temp, k = Math.max(0, Math.sin(((this.hour - 8) / 24) * Math.PI * 2)); return t[0] + (t[1] - t[0]) * k - this.weather.now.cover * 2; }
   heightAt(x, z) { return this.terrain.heightAt(x, z); }
+  snowAt(x, z) { const S = this.S; if (S.snow) return 1; const h = this.heightAt(x, z); if (h < S.snowLine - 235) return 0; return snowAt(S, x, z, h, (h - this.heightAt(x + 0.6, z)) / 0.6, (h - this.heightAt(x, z + 0.6)) / 0.6); }
 
   // advance clock, weather and light
   tick(dt) {
@@ -79,7 +83,9 @@ export class World {
     const w = this.weather; w.update(dt, this.hour);
     const U = this.E.U, n = w.now;
     U.uTime.value = this.time % 3600; U.uWind.value.set(w.wx, w.wz, Math.min(1.25, w.speed / 8), w.gust);
-    U.uFog.value.set(n.haze * 1e-5, Math.max(0.1, 1 - n.fog), n.mist * 1e-3, 16);
+    const above = (this.eye ? this.eye.y : 0) - this.mistBase; this.mist = n.mist * 1e-3 * Math.exp(above > 0 ? -above / 16 : above / 45); U.uFog.value.set(n.haze * 1e-5, Math.max(0.1, 1 - n.fog), n.mist * 1e-3, this.mistBase);
+    // by moonlight the eye sees little colour
+    const nk = Math.min(1, Math.max(0, (-this.sky.sunDir.y - 0.015) / 0.10)), G = this.E.C.uGrade.value, g = this.S.grade; this.E.C.uSat.value = this.S.sat + (0.40 - this.S.sat) * nk; G.set(g[0] + (0.88 - g[0]) * nk, g[1] + (0.98 - g[1]) * nk, g[2] + (1.13 - g[2]) * nk);
     this.water.WU.uRain.value = n.rain;
     this.sky.domeU.uDrift.value.x += w.wx * w.speed * dt * 0.00006; this.sky.domeU.uDrift.value.y += w.wz * w.speed * dt * 0.00006;
     this.sky.update(this.hour, (this.S.noonEl * Math.PI) / 180, this.S.dayLen, n, this.S.ground);
@@ -92,7 +98,7 @@ export class World {
   update(eye, dt, zoom = 1, budget = 4) {
     if (Math.abs(eye.x - this.origin.x) > GRID * 0.75 || Math.abs(eye.z - this.origin.z) > GRID * 0.75) this.setOrigin(eye.x, eye.z);
     const cam = this.E.cam; cam.position.set(eye.x - this.origin.x, eye.y, eye.z - this.origin.z); cam.updateMatrixWorld();
-    this.eye = eye; this.zoom = zoom;
+    this.eye = eye; this.zoom = zoom; this.settleMist(eye, dt);
     // under the trees the eye opens up a little
     this.shT = (this.shT || 0) - dt; if (this.shT <= 0) { this.shT = 0.6; const h = this.land.height(eye.x, eye.z); let n = 0; this.plants.near(eye.x, eye.z, 13, (T, k, dx, dz) => { if (T[k + 5] !== 7) n += 1 - 0.05 * Math.hypot(dx, dz); }); this.shadeTo = Math.min(1, Math.max(0, this.land.forest(eye.x, eye.z, h, 0.1) * 1.4 - 0.4) * 0.6 + n * 0.10) * (this.S.snow ? 0.35 : 1) * (1 - this.night); }
     this.shade += (this.shadeTo - this.shade) * Math.min(1, dt * 1.2);
@@ -101,6 +107,13 @@ export class World {
     this.rocks.update(eye, cam, zoom);
     this.grass.update(eye, cam, zoom, budget + 1);
     this.fall.update(dt, this.weather, this.S.id === 'autumn', zoom);
+  }
+
+  // mist lies as high as the lower ground around the hunter; from a hill one looks down on it
+  settleMist(eye, dt) {
+    this.mistT -= dt; const M = this.mistAt, jump = !M || Math.hypot(M.x - eye.x, M.z - eye.z) > 260;
+    if (this.mistT <= 0 || jump) { this.mistT = 1.5; const h = []; for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 40 + i * 22; h.push(Math.max(0, this.land.height(eye.x + Math.sin(a) * r, eye.z + Math.cos(a) * r))); } h.sort((p, q) => p - q); let s = 0; for (let i = 0; i < 7; i++) s += h[i] / 7; this.mistGoal = s; this.mistAt = { x: eye.x, z: eye.z }; if (jump) this.mistBase = s; }
+    this.mistBase += (this.mistGoal - this.mistBase) * Math.min(1, dt * 0.25);
   }
 
   render(opts = {}) {

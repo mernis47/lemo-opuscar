@@ -11,6 +11,7 @@ import { Bird, BirdKit } from './bird.js';
 
 const CELL = 512, REACH = 3; // cells around the hunter that are alive
 const RARE = { tavsan: 1.2, sulun: 0.8, ordek: 0.9, kaz: 0.6, tilki: 0.75, cakal: 0.5, karaca: 1.3, kurt: 0.42, keci: 1.5, alageyik: 0.9, domuz: 1.0, ren: 1.0, geyik: 1.0, ayi: 0.36, misk: 0.6, sigin: 0.55, bizon: 0.36 };
+const WADE = [10, 24, 45, 78, 120], WADE_K = [1.2, 1.0, 0.8, 0.45, 0.25]; // how far ahead a fleeing animal looks for water, and how much it minds it
 const TAU = Math.PI * 2, cl = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, t) => a + (b - a) * t;
 const turn = (a, b, m) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + cl(d, -m, m); };
 const diff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -54,13 +55,13 @@ class Animal {
     this.state = 'flee'; this.t = 0; this.fleeLeft = mix(s.flee[0], s.flee[1], Math.random()); this.pickWay();
     if (!h.alarm) { h.alarm = true; h.alarmT = 0; for (const o of h.all) if (o !== this && o.alive && Math.hypot(o.x - this.x, o.z - this.z) < 140) o.spook(o.why || 'herd', h.px, h.pz); if (this.F.on.flee) this.F.on.flee(h, this); }
   }
-  // best way out: away from the danger, into cover, not into water or up a wall; the herd keeps together
+  // best way out: away from the danger, into cover, not up a wall; along the shore, into the lake only when cornered; the herd keeps together
   pickWay() {
     const F = this.F, L = F.W.land, h = this.herd, ax = this.x - h.px, az = this.z - h.pz, away = Math.atan2(ax, az); let best = -1e9, by = away;
-    for (let k = -4; k <= 4; k++) {
-      const y = away + k * 0.33 + (this.seed - 0.5) * 0.1, dx = Math.sin(y), dz = Math.cos(y); let c = Math.cos(k * 0.33) * 1.6;
+    for (let k = -6; k <= 6; k++) {
+      const y = away + k * 0.33 + (this.seed - 0.5) * 0.1, dx = Math.sin(y), dz = Math.cos(y); let c = Math.cos(k * 0.33) * 1.6 - (k > 4 || k < -4 ? 0.8 : 0);
       const h0 = this.y, x1 = this.x + dx * 45, z1 = this.z + dz * 45, h1 = L.height(x1, z1), h2 = L.height(this.x + dx * 120, this.z + dz * 120), sl = Math.abs(h1 - h0) / 45;
-      if (h1 < 0.2) c -= this.sp.swims ? 0.2 : 1.4; if (sl > 0.75) c -= (sl - 0.75) * (this.sp.id === 'keci' ? 0.5 : 4); c += L.forest(this.x + dx * 120, this.z + dz * 120, h2, 0.2) * 0.8; if (this.sp.id === 'keci') c += (h2 - h0) * 0.01;
+      if (this.sp.swims) { if (h1 < 0.2) c -= 0.2; } else for (let i = 0; i < 5; i++) { const q = WADE[i], g = i === 2 ? h1 : i === 4 ? h2 : L.height(this.x + dx * q, this.z + dz * q); if (g < 0.1) c -= WADE_K[i] * (g < -0.8 ? 1 : 0.6); } if (sl > 0.75) c -= (sl - 0.75) * (this.sp.id === 'keci' ? 0.5 : 4); c += L.forest(this.x + dx * 120, this.z + dz * 120, h2, 0.2) * 0.8; if (this.sp.id === 'keci') c += (h2 - h0) * 0.01;
       if (h.fy !== undefined) c += Math.cos(diff(h.fy, y)) * 0.9; if (c > best) { best = c; by = y; }
     }
     this.fleeYaw = by; if (h.fy === undefined || this === h.lead) h.fy = by;
@@ -137,7 +138,7 @@ class Animal {
         this.t += 0; const hurtSlow = this.die !== null ? cl(0.45 + this.die * 0.05, 0.45, 1) : 1, lim = this.limp >= 0 ? 0.55 : 1;
         this.fleeLeft -= this.speed * dt; this.way = (this.way || 0) - dt; if (this.way <= 0) { this.way = 1.1 + this.seed * 0.5; if (this !== h.lead && h.lead?.alive && h.lead.state === 'flee' && Math.hypot(h.lead.x - this.x, h.lead.z - this.z) < 90) { h.fy = h.lead.fleeYaw; } this.pickWay(); }
         const tired = this.fleeLeft < 0; v = tired ? s.vTrot * 0.9 : s.vRun * (0.80 + this.seed * 0.16) * hurtSlow * lim; goYaw = this.fleeYaw; rate = 2.6;
-        if (this.fleeLeft < -35 && (this.die === null || this.die > 25)) { // far enough: stop and look back
+        if (this.fleeLeft < -35 && this.y > -0.1 && (this.die === null || this.die > 25)) { // far enough and on land: stop and look back
           this.state = 'rest'; this.t = 5 + Math.random() * 8; h.alarm = false; h.fy = undefined; this.aware = 0.7; this.calm = 0; }
         break;
       }
@@ -201,7 +202,7 @@ class Herd {
     this.lead = this.all[0];
   }
   modeAt(h) { const a = this.sp.active; if (a === 'dusk') return (h > 4.5 && h < 9.5) || (h > 16 && h < 21.5) ? 'feed' : h > 11.5 && h < 13 ? 'drink' : 'bed'; if (a === 'night') return h < 6.5 || h > 18.5 ? 'feed' : h > 17 ? 'drink' : 'bed'; return h > 6 && h < 11.5 ? 'feed' : h > 15 && h < 20 ? 'feed' : h >= 13.5 && h <= 15 ? 'drink' : h >= 11.5 && h < 13.5 ? 'rest' : 'bed'; }
-  settle(x, z) { this.x = x; this.z = z; this.spots = this.F.spots(this.sp, x, z, this.rnd); this.mode = 'feed'; this.go = this.spots.feed; this.hold = 40; }
+  settle(x, z) { const L = this.F.W.land; if (!this.sp.swims) for (let r = 0; r < 160 && L.height(x, z) < 0.6; r += 12) for (let k = 0; k < 8; k++) { const a = k * 0.785 + r, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (L.height(X, Z) >= 0.6) { x = X; z = Z; break; } } this.x = x; this.z = z; this.spots = this.F.spots(this.sp, x, z, this.rnd); this.mode = 'feed'; this.go = this.spots.feed; this.hold = 40; }
   update(dt) {
     this.hold = Math.max(0, (this.hold || 0) - dt); if (this.alarm) { this.alarmT += dt; if (this.alarmT > 45) { this.alarm = false; this.fy = undefined; } }
     if (!this.lead?.alive) this.lead = this.all.find((a) => a.alive); if (!this.hold) { const m = this.modeAt(this.F.W.hour); if (m !== this.mode) { this.mode = m; this.go = this.spots[m] || this.spots.feed; } }

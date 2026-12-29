@@ -7,12 +7,12 @@ import { LAYER } from './engine.js';
 export const WEATHER = {
   acik:    { name: 'Açık', cover: 0.10, thick: 0.6, high: 0.45, fog: 0.04, dim: 1.0, haze: 5, mist: 0, wind: 2.2, rain: 0, snow: 0 },
   parcali: { name: 'Parçalı bulutlu', cover: 0.38, thick: 0.8, high: 0.5, fog: 0.08, dim: 1.0, haze: 7, mist: 0, wind: 3.6, rain: 0, snow: 0 },
-  kapali:  { name: 'Kapalı', cover: 0.80, thick: 0.95, high: 0.3, fog: 0.25, dim: 0.95, haze: 14, mist: 0.2, wind: 4.4, rain: 0, snow: 0 },
-  sis:     { name: 'Sisli', cover: 0.55, thick: 0.7, high: 0.3, fog: 0.55, dim: 0.98, haze: 45, mist: 5.5, wind: 0.8, rain: 0, snow: 0 },
-  yagmur:  { name: 'Yağmurlu', cover: 0.92, thick: 1.0, high: 0.2, fog: 0.4, dim: 0.8, haze: 42, mist: 0.8, wind: 5.5, rain: 0.75, snow: 0 },
-  kar:     { name: 'Kar yağışlı', cover: 0.93, thick: 0.95, high: 0.2, fog: 0.4, dim: 0.95, haze: 65, mist: 0.6, wind: 3.4, rain: 0, snow: 0.8 },
-  tipi:    { name: 'Tipi', cover: 0.96, thick: 1.0, high: 0.1, fog: 0.6, dim: 0.85, haze: 170, mist: 1.0, wind: 9.5, rain: 0, snow: 1.0 },
-  firtina: { name: 'Fırtına', cover: 0.97, thick: 1.0, high: 0.1, fog: 0.45, dim: 0.62, haze: 60, mist: 0.6, wind: 9.0, rain: 1.0, snow: 0 }
+  kapali:  { name: 'Kapalı', cover: 0.80, thick: 0.95, high: 0.3, fog: 0.25, dim: 0.95, haze: 14, mist: 0.1, wind: 4.4, rain: 0, snow: 0 },
+  sis:     { name: 'Sisli', cover: 0.55, thick: 0.7, high: 0.3, fog: 0.55, dim: 0.98, haze: 45, mist: 4.6, wind: 0.8, rain: 0, snow: 0 },
+  yagmur:  { name: 'Yağmurlu', cover: 0.92, thick: 1.0, high: 0.2, fog: 0.4, dim: 0.8, haze: 42, mist: 0.5, wind: 5.5, rain: 0.75, snow: 0 },
+  kar:     { name: 'Kar yağışlı', cover: 0.93, thick: 0.95, high: 0.2, fog: 0.4, dim: 0.95, haze: 65, mist: 0.2, wind: 3.4, rain: 0, snow: 0.8 },
+  tipi:    { name: 'Tipi', cover: 0.96, thick: 1.0, high: 0.1, fog: 0.6, dim: 0.85, haze: 170, mist: 0.3, wind: 9.5, rain: 0, snow: 1.0 },
+  firtina: { name: 'Fırtına', cover: 0.97, thick: 1.0, high: 0.1, fog: 0.45, dim: 0.62, haze: 60, mist: 0.5, wind: 9.0, rain: 1.0, snow: 0 }
 };
 const ODDS = {
   spring: { acik: 4, parcali: 4, kapali: 1.6, sis: 1.3, yagmur: 1.6, firtina: 0.3 },
