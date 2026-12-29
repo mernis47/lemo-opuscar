@@ -1,0 +1,158 @@
+// Draws animals: skinned body with fur, antlers, wounds; two levels of detail.
+import * as THREE from '../lib/three.module.js';
+import { COMMON, SHADOW } from './glsl.js';
+import { LAYER } from './engine.js';
+import { Rig, BONES } from './rig.js';
+import { buffer, loadTexture } from './assets.js';
+
+const SKIN = /* glsl */ `
+in vec4 aB; in vec4 aW; uniform vec4 uB[${BONES * 3}];
+void skin(inout vec3 p, inout vec3 n){
+  ivec4 b = ivec4(aB + 0.5) * 3; vec4 w = aW / 255.0;
+  vec4 r0 = uB[b.x] * w.x + uB[b.y] * w.y + uB[b.z] * w.z + uB[b.w] * w.w;
+  vec4 r1 = uB[b.x + 1] * w.x + uB[b.y + 1] * w.y + uB[b.z + 1] * w.z + uB[b.w + 1] * w.w;
+  vec4 r2 = uB[b.x + 2] * w.x + uB[b.y + 2] * w.y + uB[b.z + 2] * w.z + uB[b.w + 2] * w.w;
+  p = vec3(dot(r0, vec4(p, 1.0)), dot(r1, vec4(p, 1.0)), dot(r2, vec4(p, 1.0)));
+  n = normalize(vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n)));
+}`;
+const VERT = /* glsl */ `
+in vec4 aN; in vec4 aC;
+${SKIN}
+uniform float uQ; uniform float uFur; uniform float uShells; uniform vec4 uUv; uniform vec3 uWindB;
+out vec3 vP; out vec3 vN; out vec3 vR; out vec3 vRn; out vec4 vC; out vec2 vT; out float vL;
+void main(){
+  vec3 p = position * uQ, n = aN.xyz / 127.0; vR = p; vRn = n; vC = aC / 255.0; vT = vec2(p.z * uUv.x + uUv.y, p.y * uUv.z + uUv.w);
+  skin(p, n);
+  vec4 w = modelMatrix * vec4(p, 1.0); vec3 wn = normalize(mat3(modelMatrix) * n);
+  float t = uShells > 0.5 ? (float(gl_InstanceID)) / uShells : 0.0; vL = t;
+  float len = uFur * vC.a * 2.1;
+  w.xyz += wn * len * t + (uWindB - vec3(0.0, 0.55, 0.0)) * len * t * t * 0.55;
+  vP = w.xyz; vN = wn; gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const FRAG = /* glsl */ `
+precision highp float;
+in vec3 vP; in vec3 vN; in vec3 vR; in vec3 vRn; in vec4 vC; in vec2 vT; in float vL; out vec4 outColor;
+${COMMON}
+${SHADOW}
+uniform sampler2D uTex; uniform vec4 uCoat; uniform vec4 uTone; uniform vec4 uW0; uniform vec4 uW1; uniform vec4 uW2; uniform float uShells; uniform float uHeat; uniform float uGrain; uniform float uWetB; uniform vec4 uSnowB;
+float blood(vec4 w, vec3 r, float nz){
+  if (w.w <= 0.0) return 0.0; vec3 d = r - w.xyz; float a = smoothstep(w.w, w.w * 0.25, length(d) + (nz - 0.5) * w.w * 0.9);
+  float run = smoothstep(w.w * 0.55, 0.0, abs(d.z + (nz - 0.5) * w.w * 0.5)) * step(d.y, 0.0) * smoothstep(-w.w * 5.0, -w.w, d.y) * step(0.0, d.x * w.x + 0.02);
+  return clamp(a + run * 0.85, 0.0, 1.0);
+}
+void main(){
+  if (vP.y < uClip) discard;
+  vec3 N = normalize(vN), rn = normalize(vRn);
+  vec3 tex = texture(uTex, vT).rgb; vec3 vc = vC.rgb * vC.rgb;
+  float side = smoothstep(0.22, 0.62, abs(rn.x)); vec3 alb = mix(vc, tex, side);
+  // strands of fur: a fine pattern that follows the body
+  vec2 g = abs(rn.x) > 0.5 ? vR.zy : (abs(rn.y) > 0.6 ? vR.zx : vR.xy);
+  vec2 gs = g * uGrain; float n1 = texture(uNoise, gs * vec2(0.55, 1.0)).g, n2 = texture(uNoise, gs * vec2(1.3, 2.1) + 0.37).b;
+  float strand = n1 * 0.6 + n2 * 0.4;
+  if (uShells > 0.5 && vL > 0.0) { float keep = smoothstep(vL * 0.62 + 0.20, vL * 0.62 + 0.34, strand); if (keep < 0.5) discard; }
+  alb *= mix(1.0, (0.70 + 0.62 * strand), 0.75);
+  alb *= mix(0.62, 1.12, uShells > 0.5 ? vL * 0.75 + 0.35 : 0.72);
+  // season and individual
+  float lum = dot(alb, vec3(0.3, 0.59, 0.11)); alb = mix(alb, uCoat.rgb * (lum * 1.6 + 0.12), uCoat.a); alb = mix(vec3(lum), alb, uTone.w) * uTone.rgb;
+  float b = max(blood(uW0, vR, n1), max(blood(uW1, vR, n1), blood(uW2, vR, n1)));
+  alb = mix(alb, vec3(0.16, 0.006, 0.004), b * 0.93);
+  alb *= 1.0 - 0.38 * uWetB;
+  float sn = uSnowB.x * smoothstep(0.55, 0.95, N.y + n1 * 0.3 - 0.1); alb = mix(alb, vec3(0.8, 0.84, 0.9), sn);
+  vec3 v = normalize(uCam - vP), h = normalize(v + uSun);
+  float nl = dot(N, uSun), sh = sunShadow(vP, N);
+  float wrap = clamp((nl + 0.22) / 1.22, 0.0, 1.0);
+  float ao = 0.62 + 0.38 * smoothstep(-0.9, 0.35, N.y);
+  vec3 col = alb * (uSunCol * wrap * mix(sh, 1.0, 0.0) + ambient(N) * ao) / PI;
+  float rim = pow(1.0 - max(dot(N, v), 0.0), 3.0);
+  col += (uSunCol * sh * max(0.0, dot(-v, uSun) * 0.5 + 0.35) * 0.055 + uAmbUp * 0.05) * rim * mix(vec3(1.0), alb * 6.0, 0.6); // light caught in the hair
+  col += uSunCol * sh * pow(max(dot(N, h), 0.0), mix(14.0, 60.0, max(b, uWetB))) * mix(0.010, 0.05, max(b, uWetB)) * step(0.0, nl);
+  if (uThermal > 0.5) { outColor = vec4(thermal(alb, uHeat * (0.72 + 0.28 * max(dot(N, v), 0.0))), 1.0); return; }
+  outColor = vec4(haze(col, vP), 1.0);
+}`;
+const SHV = /* glsl */ `${SKIN}
+uniform float uQ; void main(){ vec3 p = position * uQ, n = vec3(0.0, 1.0, 0.0); skin(p, n); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`;
+const HORN_V = /* glsl */ `
+in float aG; uniform vec4 uB[${BONES * 3}]; uniform vec4 uHorn; uniform float uHq; out vec3 vP; out vec3 vN; out vec3 vR; out float vG;
+void main(){ vec3 q = position * uHorn.x; vR = position; vec3 p = q + uHorn.yzw; int b = 15; vec4 r0 = uB[b], r1 = uB[b + 1], r2 = uB[b + 2];
+  p = vec3(dot(r0, vec4(p, 1.0)), dot(r1, vec4(p, 1.0)), dot(r2, vec4(p, 1.0))); vec3 n = vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal));
+  vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * n); vG = aG; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const HORN_F = /* glsl */ `
+precision highp float; in vec3 vP; in vec3 vN; in vec3 vR; in float vG; out vec4 outColor;
+${COMMON}
+${SHADOW}
+uniform vec3 uHornA; uniform vec3 uHornB;
+void main(){ if (vP.y < uClip) discard; vec3 N = normalize(vN); float n = texture(uNoise, vec2(vR.x + vR.z, vR.y) * 3.1).g, n2 = texture(uNoise, vR.zy * 9.0).b;
+  vec3 alb = mix(uHornA, uHornB, smoothstep(0.55, 1.0, vG)) * (0.62 + 0.75 * n * n2 * 1.8);
+  vec3 v = normalize(uCam - vP), h = normalize(v + uSun); float sh = sunShadow(vP, N), nl = max(dot(N, uSun), 0.0);
+  vec3 col = alb * (uSunCol * nl * sh + ambient(N) * 0.85) / PI + uSunCol * sh * nl * pow(max(dot(N, h), 0.0), 40.0) * 0.05;
+  if (uThermal > 0.5) { outColor = vec4(thermal(alb, 0.32), 1.0); return; }
+  outColor = vec4(haze(col, vP), 1.0); }`;
+const HSV = /* glsl */ `uniform vec4 uB[${BONES * 3}]; uniform vec4 uHorn; void main(){ vec3 p = position * uHorn.x + uHorn.yzw; p = vec3(dot(uB[15], vec4(p, 1.0)), dot(uB[16], vec4(p, 1.0)), dot(uB[17], vec4(p, 1.0))); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`;
+const SHF = 'precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }';
+
+// One species' shape, shared by all its animals
+export class Hide {
+  static async load(id, base = '') {
+    const [b, tex] = await Promise.all([buffer(base + `assets/animals/${id}.bin`), loadTexture(base + `assets/animals/${id}.webp`, { srgb: true, aniso: 4 })]);
+    const n = new DataView(b).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), off = 8 + n;
+    return new Hide(id, head, b, off, tex);
+  }
+  constructor(id, head, b, off, tex) {
+    this.id = id; this.head = head; this.tex = tex; this.j = head.j;
+    this.lod = ['lod0', 'lod1'].map((k) => {
+      const h = head[k], buf = new THREE.InterleavedBuffer(new Uint8Array(b, off + h.vo, h.v * 24), 24);
+      const i16 = new THREE.InterleavedBuffer(new Int16Array(b.slice(off + h.vo, off + h.vo + h.v * 24)), 12), i8 = new THREE.InterleavedBuffer(new Int8Array(i16.array.buffer), 24), u8 = new THREE.InterleavedBuffer(new Uint8Array(i16.array.buffer), 24);
+      void buf;
+      const mk = (inst) => {
+        const g = inst ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.InterleavedBufferAttribute(i16, 3, 0)); g.setAttribute('aN', new THREE.InterleavedBufferAttribute(i8, 4, 8));
+        g.setAttribute('aC', new THREE.InterleavedBufferAttribute(u8, 4, 12)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(u8, 4, 16)); g.setAttribute('aW', new THREE.InterleavedBufferAttribute(u8, 4, 20));
+        g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(off + h.io, off + h.io + h.i * 2)), 1));
+        return g;
+      };
+      return { g: mk(false), q: h.q, shell: null, mk };
+    });
+    const s = this.lod[0].mk(true); s.instanceCount = 7; this.shell = s;
+  }
+}
+
+export class Beast {
+  // look: { coat:[r,g,b,a], tone:[r,g,b,sat], scale, horn:{geo, size, at, a, b}, fur, grain }
+  constructor(engine, hide, def, look) {
+    this.E = engine; this.hide = hide; this.def = def; this.rig = new Rig(def);
+    this.node = new THREE.Group(); this.node.matrixAutoUpdate = true;
+    const v4 = () => new THREE.Vector4(0, 0, 0, 0);
+    this.bones = []; for (let i = 0; i < BONES * 3; i++) this.bones.push(v4());
+    this.u = {
+      uB: { value: this.bones }, uQ: { value: 1 }, uFur: { value: look.fur || 0.012 }, uShells: { value: 0 }, uUv: { value: v4().fromArray(hide.head.uv) }, uTex: { value: hide.tex },
+      uCoat: { value: v4().fromArray(look.coat || [1, 1, 1, 0]) }, uTone: { value: v4().fromArray(look.tone || [1, 1, 1, 1]) }, uW0: { value: v4() }, uW1: { value: v4() }, uW2: { value: v4() }, uHeat: { value: 0.95 }, uGrain: { value: look.grain || 7 }, uWetB: { value: 0 }, uSnowB: { value: v4() }, uWindB: { value: new THREE.Vector3() }
+    };
+    const mat = (o) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...engine.U, ...this.u, ...o } });
+    this.m = hide.lod.map((l, i) => { const m = new THREE.Mesh(l.g, mat({ uQ: { value: l.q } })); m.frustumCulled = false; m.visible = !i; m.renderOrder = 4; this.node.add(m); return m; });
+    this.shell = new THREE.Mesh(hide.shell, mat({ uQ: { value: hide.lod[0].q }, uShells: { value: 7 } })); this.shell.frustumCulled = false; this.shell.visible = false; this.shell.renderOrder = 4; this.shell.layers.set(LAYER.NOMIRROR); this.node.add(this.shell);
+    const sm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SHV, fragmentShader: SHF, uniforms: { uB: this.u.uB, uQ: { value: hide.lod[1].q } } }); sm.colorWrite = false; sm.side = THREE.DoubleSide;
+    this.sh = new THREE.Mesh(hide.lod[1].g, sm); this.sh.frustumCulled = false; this.sh.layers.set(LAYER.SHADOW); this.node.add(this.sh);
+    this.horn = null;
+    if (look.horn) {
+      const h = look.horn, hu = { uB: this.u.uB, uHorn: { value: v4().set(h.size, h.at[0], h.at[1], h.at[2]) }, uHornA: { value: new THREE.Vector3().fromArray(h.a || [0.16, 0.10, 0.055]) }, uHornB: { value: new THREE.Vector3().fromArray(h.b || [0.52, 0.45, 0.34]) } };
+      this.horn = new THREE.Mesh(h.geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HORN_V, fragmentShader: HORN_F, uniforms: { ...engine.U, ...hu } })); this.horn.frustumCulled = false; this.horn.renderOrder = 4; this.node.add(this.horn);
+      const hm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HSV, fragmentShader: SHF, uniforms: hu }); hm.colorWrite = false;
+      this.hs = new THREE.Mesh(h.geo, hm); this.hs.frustumCulled = false; this.hs.layers.set(LAYER.SHADOW); this.node.add(this.hs);
+    }
+    this.scale = look.scale || 1; this.node.scale.setScalar(this.scale);
+    engine.scene.add(this.node);
+  }
+
+  pose(dt, want) {
+    const o = this.rig.update(dt, want), b = this.bones;
+    for (let i = 0; i < b.length; i++) { const k = i * 4; b[i].set(o[k], o[k + 1], o[k + 2], o[k + 3]); }
+  }
+  wound(i, x, y, z, r) { this.u['uW' + (i % 3)].value.set(x, y, z, r); }
+  // eff: distance divided by zoom, how big the animal looks
+  detail(eff, fur) {
+    const near = eff < 42; this.m[0].visible = near; this.m[1].visible = !near;
+    const f = fur && eff < 16 * Math.sqrt(this.def.h); this.shell.visible = f; if (this.horn) this.hs.visible = this.horn.visible = eff < 160;
+  }
+  show(v) { this.node.visible = v; }
+  dispose() { this.E.scene.remove(this.node); for (const m of [...this.m, this.shell, this.sh]) m.material.dispose(); if (this.horn) { this.horn.material.dispose(); this.hs.material.dispose(); } }
+}
