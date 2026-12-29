@@ -202,7 +202,7 @@ export class Engine {
   render(opts) {
     const r = this.r; this.frame++;
     r.info.reset();
-    this.U.uCam.value.copy(this.cam.position);
+    this.U.uCam.value.copy(opts.lod || this.cam.position);
     this.U.uExposure.value = this.C.uExp.value;
     if (opts.shadow) this.shadows(opts.shadow.center, opts.shadow.near, opts.shadow.far, opts.shadow.updateFar);
     if (opts.water) this.mirror(0);

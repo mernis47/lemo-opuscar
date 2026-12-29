@@ -1,0 +1,16 @@
+# Dört Mevsim Avcı: kaynaklar
+
+Oyunun kodu, arazisi, ağaçları, çimeni, suyu, gökyüzü, tüfek modelleri ve arayüzü bu klasörde sıfırdan yazıldı. Dışarıdan alınanlar:
+
+| Ne | Kaynak | Lisans |
+|---|---|---|
+| 3B motor (`lib/three.*.js`) | three.js 0.186.1, https://threejs.org | MIT |
+| Hayvan ve yaprak görselleri, mevsim resimleri | Bu oyun için FLUX.2 [klein] 4B ile üretildi (Black Forest Labs) | Model: Apache 2.0 |
+| Hayvanların 3B biçimleri (`assets/animals/*.bin`) | Aynı görsellerden TripoSG ile çıkarıldı (VAST-AI-Research), iskelet ve dokuları burada yapıldı | Model: MIT |
+| Zemin dokuları, kaya, kütük, ağaç kabuğu, ceviz ağacı | Poly Haven, https://polyhaven.com | CC0 |
+| Hayvan ve doğa sesleri | National Park Service (Yellowstone ses arşivi) | Kamu malı |
+| Silah, adım, rüzgâr ve diğer sesler | Freesound / FSD50K içindeki CC0 kayıtlar | CC0 |
+| Yazı tipi (`assets/fonts`) | Barlow, Jeremy Tribby | SIL OFL 1.1 (`assets/fonts/OFL.txt`) |
+| Ülke bayrakları (`js/flags.js`) | country-flag-icons | MIT |
+
+Tüfeklerin adları ve teknik değerleri (kalibre, namlu çıkış hızı, ağırlık, şarjör, isabet) herkese açık üretici ve ansiklopedi bilgilerinden derlendi; markalar sahiplerine aittir ve oyunla bir bağları yoktur. Fiyatlar oyuna özgüdür.

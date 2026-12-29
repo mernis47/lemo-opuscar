@@ -12,7 +12,7 @@ export class Input {
   get size() { return this.rot ? [innerHeight, innerWidth] : [innerWidth, innerHeight]; }
   addLook(dx, dy) { if (this.rot && this.drag) { const q = dx; dx = dy; dy = -q; } this.look[0] += dx; this.look[1] += dy; }
   start(e) {
-    if (!this.on) return; e.preventDefault(); const [w, h] = this.size;
+    if (!this.on) return; e.preventDefault(); this.hit = 1; const [w, h] = this.size;
     for (const t of e.changedTouches) {
       const p = this.pt(t), side = this.left ? p[0] > w * 0.55 : p[0] < w * 0.45;
       if (side && ![...this.touch.values()].some((q) => q.kind === 'move')) { this.touch.set(t.identifier, { kind: 'move', o: p, p }); this.home(p); this.stick.hidden = false; void h; }
