@@ -1,4 +1,6 @@
 // Sound: every recording sits in one file; voices are placed left/right and dulled with distance.
+import { bytes } from './assets.js';
+
 const cl = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 export class Sound {
@@ -11,10 +13,10 @@ export class Sound {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ }
     const c = this.ctx = new C({ latencyHint: 'interactive' }); this.master = c.createGain(); this.master.gain.value = this.vol; const k = c.createDynamicsCompressor(); k.threshold.value = -10; k.ratio.value = 6; k.attack.value = 0.002; k.release.value = 0.22; this.master.connect(k); k.connect(c.destination); this.bus = c.createGain(); this.bus.connect(this.master); c.resume().catch(() => {});
     try {
-      const r = await fetch(this.base + 'assets/audio/sfx.bin'); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), idx = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n; this.idx = idx;
+      const r = await fetch(this.base + 'assets/audio/sfx.json'); if (!r.ok) throw new Error(r.status); const idx = await r.json(); this.len = {}; // name: [recording, length in seconds]
       // the shots and the action first: they are needed at once
       const keys = Object.keys(idx).sort((p, q) => (/^(shot|bolt|mag|hit|dirt|dry)/.test(q) ? 1 : 0) - (/^(shot|bolt|mag|hit|dirt|dry)/.test(p) ? 1 : 0));
-      for (const id of keys) { const [at, len] = idx[id]; try { this.buf[id] = await new Promise((ok, no) => { const p = c.decodeAudioData(b.slice(o + at, o + at + len), ok, no); if (p && p.catch) p.catch(no); }); } catch (e) { console.warn('ses açılamadı', id, e); } }
+      for (const id of keys) { const [b, sec] = idx[id]; idx[id] = null; this.len[id] = sec; try { this.buf[id] = await new Promise((ok, no) => { const p = c.decodeAudioData(bytes(b), ok, no); if (p && p.catch) p.catch(no); }); } catch (e) { console.warn('ses açılamadı', id, e); } }
       this.ready = true;
     } catch (e) { console.warn('sesler yüklenemedi', e); }
   }
@@ -34,7 +36,7 @@ export class Sound {
   }
   // steady sounds: volume follows the land and the weather
   loop(id, v, rate = 1) {
-    const c = this.ctx; if (!c || !this.buf[id]) return; let l = this.loops[id]; if (!l) { if (v < 0.01) return; const s = c.createBufferSource(), b = this.buf[id]; s.buffer = b; s.loop = true; s.loopStart = 0.125; s.loopEnd = Math.min(b.duration - 0.05, 0.125 + this.idx[id][2] - 0.5); const g = c.createGain(); g.gain.value = 0; s.connect(g); g.connect(this.bus); s.start(0, 0.125 + Math.random() * 3); l = this.loops[id] = { s, g, v: 0 }; }
+    const c = this.ctx; if (!c || !this.buf[id]) return; let l = this.loops[id]; if (!l) { if (v < 0.01) return; const s = c.createBufferSource(), b = this.buf[id]; s.buffer = b; s.loop = true; s.loopStart = 0.125; s.loopEnd = Math.min(b.duration - 0.05, 0.125 + this.len[id] - 0.5); const g = c.createGain(); g.gain.value = 0; s.connect(g); g.connect(this.bus); s.start(0, 0.125 + Math.random() * 3); l = this.loops[id] = { s, g, v: 0 }; }
     if (Math.abs(l.v - v) > 0.004) { l.v = v; l.g.gain.setTargetAtTime(v, c.currentTime, 0.6); } if (Math.abs(l.s.playbackRate.value - rate) > 0.02) l.s.playbackRate.value = rate;
     if (v < 0.005 && l.v < 0.005) { l.idle = (l.idle || 0) + 1; if (l.idle > 400) { try { l.s.stop(); } catch { /* already over */ } delete this.loops[id]; } } else l.idle = 0;
   }

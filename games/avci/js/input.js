@@ -2,20 +2,23 @@
 // Also mouse and keyboard, for testing on a computer.
 export class Input {
   constructor(layer, stick) {
-    this.el = layer; this.stick = stick; this.knob = stick.firstElementChild; this.move = { x: 0, y: 0, run: false }; this.look = [0, 0]; this.on = false; this.rot = false; this.left = false; this.touch = new Map(); this.keys = {}; this.pinch = 0; this.R = 56; this.lastTap = 0; this.lock = false; this.onTap = null;
+    this.el = layer; this.stick = stick; this.knob = stick.firstElementChild; this.move = { x: 0, y: 0, run: false }; this.look = [0, 0]; this.on = false; this.rot = false; this.k = 1; this.W = innerWidth; this.vw = innerWidth; this.vh = innerHeight; this.safe = { t: 0, r: 0, b: 0, l: 0 }; this.left = false; this.touch = new Map(); this.keys = {}; this.pinch = 0; this.R = 56; this.lastTap = 0; this.lock = false; this.onTap = null;
     const o = { passive: false }; layer.addEventListener('touchstart', (e) => this.start(e), o); layer.addEventListener('touchmove', (e) => this.mv(e), o); layer.addEventListener('touchend', (e) => this.end(e), o); layer.addEventListener('touchcancel', (e) => this.end(e), o);
-    layer.addEventListener('mousedown', (e) => { if (this.on) { this.drag = [e.clientX, e.clientY]; } }); addEventListener('mousemove', (e) => { if (this.drag) { this.addLook(e.clientX - this.drag[0], e.clientY - this.drag[1]); this.drag = [e.clientX, e.clientY]; } }); addEventListener('mouseup', () => { this.drag = null; });
+    layer.addEventListener('mousedown', (e) => { if (this.on) { this.drag = this.pt(e); } }); addEventListener('mousemove', (e) => { if (this.drag) { const p = this.pt(e); this.addLook(p[0] - this.drag[0], p[1] - this.drag[1]); this.drag = p; } }); addEventListener('mouseup', () => { this.drag = null; });
     addEventListener('keydown', (e) => { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (!e.repeat) { this.keys[e.code] = 1; if (this.on && this.onKey) this.onKey(e.code, true); } }); addEventListener('keyup', (e) => { this.keys[e.code] = 0; if (this.on && this.onKey) this.onKey(e.code, false); }); addEventListener('blur', () => { this.keys = {}; });
   }
-  // the page may be turned by 90 degrees: turn the finger's place with it
-  pt(t) { return this.rot ? [t.clientY, innerWidth - t.clientX] : [t.clientX, t.clientY]; }
-  get size() { return this.rot ? [innerHeight, innerWidth] : [innerWidth, innerHeight]; }
-  addLook(dx, dy) { if (this.rot && this.drag) { const q = dx; dx = dy; dy = -q; } this.look[0] += dx; this.look[1] += dy; }
+  // the game's own screen (vw x vh) may be turned by 90 degrees and drawn larger or smaller (k) on the page (W wide)
+  frame(o) { Object.assign(this, o); this.place(); }
+  pt(t) { const k = this.k; return this.rot ? [t.clientY / k, (this.W - t.clientX) / k] : [t.clientX / k, t.clientY / k]; }
+  get size() { return [this.vw, this.vh]; }
+  // where an element stands on the game's screen: [left, top, right, bottom]
+  rect(el) { const r = el.getBoundingClientRect(), a = this.pt({ clientX: r.left, clientY: r.top }), b = this.pt({ clientX: r.right, clientY: r.bottom }); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
+  addLook(dx, dy) { this.look[0] += dx; this.look[1] += dy; }
   start(e) {
-    if (!this.on) return; e.preventDefault(); this.hit = 1; const [w, h] = this.size;
+    if (!this.on) return; e.preventDefault(); this.hit = 1; const w = this.vw;
     for (const t of e.changedTouches) {
       const p = this.pt(t), side = this.left ? p[0] > w * 0.55 : p[0] < w * 0.45;
-      if (side && ![...this.touch.values()].some((q) => q.kind === 'move')) { this.touch.set(t.identifier, { kind: 'move', o: p, p }); this.home(p); this.stick.hidden = false; void h; }
+      if (side && ![...this.touch.values()].some((q) => q.kind === 'move')) { this.touch.set(t.identifier, { kind: 'move', o: p, p }); this.home(p); this.stick.hidden = false; }
       else this.touch.set(t.identifier, { kind: 'look', o: p, p, t: performance.now(), far: 0 });
     }
   }
@@ -29,8 +32,26 @@ export class Input {
   end(e) { if (e.cancelable) e.preventDefault(); for (const t of e.changedTouches) { const q = this.touch.get(t.identifier); if (!q) continue; this.touch.delete(t.identifier); if (q.kind === 'move') this.rest(); else if (this.on && q.far < 10 && performance.now() - q.t < 260 && this.onTap) this.onTap(q.p); } }
   home(p) { this.stick.style.left = p[0] + 'px'; this.stick.style.top = p[1] + 'px'; }
   rest() { this.move.x = this.move.y = 0; this.move.run = false; this.knob.style.transform = ''; this.stick.classList.remove('run'); this.place(); }
-  place() { const [w, h] = this.size, x = this.w ? this.w : 96; this.home([this.left ? w - x : x, h - 118]); }
+  place() { const s = this.safe; this.home([this.left ? this.vw - s.r - 92 : s.l + 92, this.vh - s.b - 112]); }
   clear() { this.touch.clear(); this.look[0] = this.look[1] = 0; this.pinch = 0; this.drag = null; this.keys = {}; this.rest(); }
   // walking from the thumb or the keys
   get walk() { const k = this.keys, x = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), y = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0); if (x || y) return { x, y, run: !!k.ShiftLeft }; return this.move; }
+}
+
+// Lists and sliders while the page is turned by 90 degrees: they follow the finger here,
+// because a phone's own scrolling may take the wrong direction there.
+export function turnedLists(root, inp) {
+  let s = null, run = 0; const o = { passive: false };
+  const slide = (el, p) => { const [a, , b] = inp.rect(el), min = +el.min, max = +el.max, st = +el.step || 1, half = 13; let f = Math.max(0, Math.min(1, (p[0] - a - half) / Math.max(1, b - a - half * 2))); if (getComputedStyle(el).direction === 'rtl') f = 1 - f; const v = Math.round((min + (max - min) * f - min) / st) * st + min; if (+el.value !== v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+  const glide = (el, v) => { let t = performance.now(); const go = (n) => { const dt = Math.min(40, n - t), y = el.scrollTop; t = n; el.scrollTop = y - v * dt; v *= Math.exp(-dt * 0.0021); run = Math.abs(v) > 0.02 && el.scrollTop !== y && el.isConnected ? requestAnimationFrame(go) : 0; }; run = requestAnimationFrame(go); };
+  root.addEventListener('touchstart', (e) => {
+    const was = run; cancelAnimationFrame(run); run = 0; s = null; if (!inp.rot || e.touches.length > 1) return; const r = e.target.closest('input[type=range]'), l = e.target.closest('.scroll'); if (!r && !l) return; const p = inp.pt(e.touches[0]);
+    s = { r, l, p, y0: p[1], v: 0, t: e.timeStamp, go: false, was }; if (r) { e.preventDefault(); slide(r, p); }
+  }, o);
+  root.addEventListener('touchmove', (e) => {
+    if (!s) return; e.preventDefault(); const p = inp.pt(e.touches[0]); if (s.r) { slide(s.r, p); return; }
+    if (!s.go && Math.abs(p[1] - s.y0) > 7) { s.go = true; s.p = p; } if (!s.go) return; const d = p[1] - s.p[1], dt = Math.max(1, e.timeStamp - s.t); s.l.scrollTop -= d; s.v += (d / dt - s.v) * Math.min(1, dt / 45); s.t = e.timeStamp; s.p = p;
+  }, o);
+  const end = (e) => { if (!s) return; const q = s; s = null; if (q.r) return; if (q.go) { if (e.cancelable) e.preventDefault(); if (e.timeStamp - q.t < 70 && Math.abs(q.v) > 0.08) glide(q.l, q.v); } else if (q.was && e.cancelable) e.preventDefault(); };
+  root.addEventListener('touchend', end, o); root.addEventListener('touchcancel', end, o);
 }

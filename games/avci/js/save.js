@@ -5,18 +5,20 @@ export const FRESH = () => ({
   guns: ['mosin'], gun: 'mosin', scopes: ['pu'], scope: { mosin: 'pu' }, gear: { med: 1, scent: 1 }, use: { supp: true, bipod: true },
   day: 1, dead: {}, kills: {}, best: {}, trophies: [], jobs: [], jobN: 0, stats: { shots: 0, hits: 0, kills: 0, earned: 0, far: 0, played: 0, spooked: 0 },
   last: { season: 'autumn', time: 'dawn' }, spot: {}, seed: 7, tips: {},
-  set: { quality: 'auto', look: 1, scope: 1, sound: 0.9, cam: false, left: false, invert: false, level: 'hard', wide: false }
+  set: { quality: 'auto', look: 1, scope: 1, sound: 0.9, cam: false, left: false, invert: false, level: 'hard', wide: true, turned: 1 }
 });
 
+// saves from before the game lay on its side: turn them once
+const load = (o) => { const s = merge(FRESH(), o); if (!o.set?.turned) { s.set.wide = true; s.set.turned = 1; } return s; };
 const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; } return a; };
 
 export class Save {
-  constructor() { this.s = FRESH(); this.ref = null; this.dirty = false; this.busy = false; this.on = null; try { const t = localStorage.getItem(KEY); if (t) merge(this.s, JSON.parse(t)); } catch { this.noLocal = true; } }
+  constructor() { this.s = FRESH(); this.ref = null; this.dirty = false; this.busy = false; this.on = null; try { const t = localStorage.getItem(KEY); if (t) this.s = load(JSON.parse(t)); } catch { this.noLocal = true; } }
   // the account copy wins only when it is further on than the one on this phone
   async link() {
     try {
       const c = globalThis.claude; if (!c?.use) return false; const [db, user] = await Promise.all([c.use('db'), c.use('user')]); if (!db || !user) return false; const id = await user.id(); if (!id) return false;
-      const ref = db.doc ? db.doc(`data/users/${id}/save`) : null; if (!ref) return false; const snap = await ref.get(); if (snap.exists) { const d = snap.data(); if (d?.json) { const o = JSON.parse(d.json); if ((o.stats?.earned || 0) + (o.stats?.shots || 0) > (this.s.stats.earned || 0) + (this.s.stats.shots || 0)) { this.s = merge(FRESH(), o); this.on && this.on(); } } }
+      const ref = db.doc ? db.doc(`data/users/${id}/save`) : null; if (!ref) return false; const snap = await ref.get(); if (snap.exists) { const d = snap.data(); if (d?.json) { const o = JSON.parse(d.json); if ((o.stats?.earned || 0) + (o.stats?.shots || 0) > (this.s.stats.earned || 0) + (this.s.stats.shots || 0)) { this.s = load(o); this.on && this.on(); } } }
       this.ref = ref; return true;
     } catch (e) { console.warn('kayıt bağlantısı yok', e); return false; }
   }

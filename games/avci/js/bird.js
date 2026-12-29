@@ -40,7 +40,7 @@ const FS = 'precision mediump float; in vec2 vT; in float vS; uniform sampler2D 
 
 export class BirdKit {
   static async load(id, base = '') {
-    const [b, tex, fly] = await Promise.all([buffer(base + `assets/animals/${id}.bin`), loadTexture(base + `assets/animals/${id}.webp`, { srgb: true, aniso: 2 }), loadTexture(base + `assets/animals/${id}_f.webp`, { srgb: true, aniso: 2 })]);
+    const [b, tex, fly] = await Promise.all([buffer(base + `assets/animals/${id}.json`), loadTexture(base + `assets/animals/${id}.webp`, { srgb: true, aniso: 2 }), loadTexture(base + `assets/animals/${id}_f.webp`, { srgb: true, aniso: 2 })]);
     const n = new DataView(b).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); return new BirdKit(id, head, b, 8 + n, tex, fly);
   }
   constructor(id, head, b, off, tex, fly) {

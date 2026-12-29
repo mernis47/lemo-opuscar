@@ -93,7 +93,7 @@ const SHF = 'precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }'
 // One species' shape, shared by all its animals
 export class Hide {
   static async load(id, base = '') {
-    const [b, tex] = await Promise.all([buffer(base + `assets/animals/${id}.bin`), loadTexture(base + `assets/animals/${id}.webp`, { srgb: true, aniso: 4 })]);
+    const [b, tex] = await Promise.all([buffer(base + `assets/animals/${id}.json`), loadTexture(base + `assets/animals/${id}.webp`, { srgb: true, aniso: 4 })]);
     const n = new DataView(b).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), off = 8 + n;
     return new Hide(id, head, b, off, tex);
   }

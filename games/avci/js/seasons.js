@@ -25,7 +25,7 @@ export const SEASONS = {
     id: 'winter', name: 'Kış', noonEl: 24, dayLen: 9.2, startHour: 8.4, turb: 0.9,
     snowLine: -900, snow: 1, wet: 0, litter: 0,
     grass: [1.0, 0.95, 0.72], dry: [1.05, 0.96, 0.75], forest: [0.92, 0.88, 0.80], canopy: [0.10, 0.115, 0.12],
-    ground: [0.55, 0.58, 0.62], leaf: [0.7, 0.62, 0.5], blade: [0.15, 0.125, 0.075], bladeTip: [0.30, 0.255, 0.16], bladeH: 0.62, flowers: 0,
+    ground: [0.55, 0.58, 0.62], leaf: [0.7, 0.62, 0.5], blade: [0.26, 0.225, 0.15], bladeTip: [0.44, 0.39, 0.28], bladeH: 0.62, flowers: 0,
     temp: [-14, -2], sat: 1.06, grade: [0.985, 1.0, 1.025]
   }
 };

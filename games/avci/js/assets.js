@@ -28,11 +28,14 @@ export function noiseAt(u, v, ch) {
   return ((q(i, j) * (1 - fx) + q(i + 1, j) * fx) * (1 - fy) + (q(i, j + 1) * (1 - fx) + q(i + 1, j + 1) * fx) * fy) / 255;
 }
 
+// shapes and sounds travel as base64 text inside JSON, which every host serves
+export const bytes = (s) => { const t = atob(s), n = t.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = t.charCodeAt(i); return u.buffer; };
+
 export async function buffer(url) {
   progress.total++;
   const r = await fetch(url);
   if (!r.ok) throw new Error('Yüklenemedi: ' + url);
-  const b = await r.arrayBuffer();
+  const b = bytes(await r.json());
   tick();
   return b;
 }

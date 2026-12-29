@@ -288,7 +288,7 @@ export class Fauna {
       else { a.pitch *= 0.9; a.rollG *= 0.9; }
       n.rotation.set(-a.pitch, a.yaw, a.rollG, 'YXZ');
       const every = a.eff < 60 || !a.alive ? 1 : a.eff < 160 ? 2 : 3; a.acc = (a.acc || 0) + dt; if ((this.tick + a.id) % every === 0 && !(a.state === 'dead' && a.deadT > 1.5 && b.done)) { b.pose(Math.min(0.12, a.acc), a.want); a.acc = 0; if (a.state === 'dead' && a.deadT > 1) b.done = true; }
-      b.detail(a.eff, this.E.qName !== 'low'); b.u.uHeat.value = a.heat; b.u.uWetB.value = Math.min(1, wet * 0.8 + (a.swim ? 0.8 : 0)); b.u.uSnowB.value.x = this.season === 'winter' ? Math.min(0.6, 0.12 + snowy * 0.4 + (a.state === 'bed' ? 0.2 : 0)) : 0;
+      b.detail(a.eff, this.E.qName !== 'low'); b.u.uHeat.value = a.heat; b.u.uWetB.value = Math.min(1, wet * 0.8 + (a.swim ? 0.8 : 0)); b.u.uSnowB.value.x = this.season === 'winter' ? Math.min(0.4, 0.03 + snowy * 0.2 + (a.state === 'bed' ? 0.12 : 0)) : 0;
     });
   }
   // the first animal on the bullet's step (scene coordinates given as world x,y,z)

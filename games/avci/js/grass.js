@@ -17,7 +17,7 @@ ${COMMON}
 ${SHADOW}
 uniform vec4 uGr;       // fade start, fade end, height, amount of flowers
 uniform float uEff; uniform float uNearCut; uniform vec4 uBlk; uniform float uLitter; uniform float uSnowG;
-out vec3 vP; out vec4 vC; out vec4 vL; out vec2 vF;
+centroid out vec3 vP; centroid out vec4 vC; centroid out vec4 vL; centroid out vec2 vF;
 void main(){
   vec3 b = iA.xyz + vec3(uBlk.x, 0.0, uBlk.y);
   float c = cos(iB.x), s = sin(iB.x);
@@ -50,16 +50,16 @@ void main(){
   vC = vec4(t, dry, iB.y, fl);
   float sh = sunShadow(b + vec3(o.x, h * t + 0.05, o.y), vec3(0.0, 1.0, 0.0));
   vL = vec4(N, sh);
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  gl_Position = h < 0.012 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const FRAG = /* glsl */ `
 precision highp float;
-in vec3 vP; in vec4 vC; in vec4 vL; in vec2 vF; out vec4 outColor;
+centroid in vec3 vP; centroid in vec4 vC; centroid in vec4 vL; centroid in vec2 vF; out vec4 outColor;
 ${COMMON}
 uniform vec3 uBase; uniform vec3 uTip; uniform vec3 uTintDry; uniform float uSnowG;
 void main(){
   if (vP.y < uClip) discard;
-  float t = vC.x; vec3 alb;
+  float t = clamp(vC.x, 0.0, 1.0); vec3 alb; // blades thinner than a pixel can carry values from outside their ends
   if (vC.w > 0.5 && dot(vF, vF) > 0.0001) {
     float r = length(vF), a = atan(vF.y, vF.x); if (r > 0.62 + 0.34 * cos(a * 5.0 + vC.z * 6.0)) discard;
     float k = fract(vC.z * 41.0); vec3 pc = k < 0.35 ? vec3(0.75, 0.76, 0.72) : k < 0.62 ? vec3(0.80, 0.55, 0.04) : k < 0.82 ? vec3(0.30, 0.16, 0.55) : vec3(0.62, 0.08, 0.07);
@@ -108,14 +108,14 @@ export class Grass {
     this.E = engine; this.T = terrain; this.land = land; this.S = season;
     this.group = new THREE.Group(); engine.scene.add(this.group);
     const q = engine.q.grass, w = season.snow > 0;
-    this.den = w ? 0.42 : 1;
+    this.den = w ? 0.28 : 1; this.white = w; // in snow only a few stalks stand out, in patches and close by, so that nothing hides on the white land
     this.gu = {
-      uGr: { value: new THREE.Vector4(q > 0.6 ? 58 : 30, q > 0.6 ? 86 : 46, season.bladeH, season.flowers) }, uEff: { value: 1 }, uNearCut: { value: 0.9 }, uLitter: { value: season.litter }, uSnowG: { value: w ? 1 : 0 },
+      uGr: { value: new THREE.Vector4(w ? 14 : q > 0.6 ? 58 : 30, w ? 31 : q > 0.6 ? 86 : 46, season.bladeH, season.flowers) }, uEff: { value: 1 }, uNearCut: { value: 0.9 }, uLitter: { value: season.litter }, uSnowG: { value: w ? 1 : 0 },
       uBase: { value: new THREE.Vector3().fromArray(season.blade) }, uTip: { value: new THREE.Vector3().fromArray(season.bladeTip) }, uTintDry: { value: new THREE.Vector3().fromArray(season.dry) }
     };
     this.geo = [tuft(Math.round(26 + 30 * q), 2, 0.36, 3, season.flowers > 0 ? 3 : 0), tuft(Math.round(22 + 22 * q), 1, 0.66, 9, season.flowers > 0 ? 1 : 0), tuft(Math.round(15 + 7 * q), 1, 1.05, 21, 0)];
     this.n = [Math.round(8 / 0.42), Math.round(8 / 0.76), Math.round(8 / 1.12)];
-    this.far = q > 0.6 ? 86 : 46; this.mid = 44; this.near = 15;
+    this.far = w ? 31 : q > 0.6 ? 86 : 46; this.mid = 44; this.near = 15;
     this.pool = [[], [], []]; this.live = new Map();
   }
 
@@ -139,7 +139,7 @@ export class Grass {
     for (let b2 = 0; b2 < n; b2++) for (let a = 0; a < n; a++) {
       const gx = i * n + a, gz = j * n + b2, r1 = hash2(gx, gz, 11 + b.l), r2 = hash2(gx, gz, 23), r3 = hash2(gx, gz, 37), r4 = hash2(gx, gz, 41);
       if (r4 > this.den) continue;
-      const x = x0 + (a + r1) * st, z = z0 + (b2 + r2) * st, h = H(x, z);
+      const x = x0 + (a + r1) * st, z = z0 + (b2 + r2) * st; if (this.white && r4 > this.den * (0.05 + 0.95 * Math.min(1, Math.max(0, (noiseAt(x * 0.031 + 0.2, z * 0.031 + 0.6, 1) - 0.585) * 7)))) continue; const h = H(x, z);
       if (h < 0.35) continue;
       const sx = H(x + 0.6, z) - h, sz = H(x, z + 0.6) - h, nx = -sx / 0.6, nz = -sz / 0.6, sl = Math.hypot(nx, nz);
       if (sl > 0.85) continue;
