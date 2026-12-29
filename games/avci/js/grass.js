@@ -35,7 +35,7 @@ void main(){
   float w = uWind.z * (0.18 + 1.15 * gust * gust) + 0.035 * sin(uTime * 2.6 + ph * 3.0 + aB.x * 9.0) * (0.3 + uWind.z);
   vec2 lean = fd * aC.z + uWind.xy * w * 0.95; float ll = min(length(lean), 1.05); lean = lean / max(length(lean), 1e-3) * ll;
   vec3 p = b + vec3(o.x, -(iB.z * o.x + iB.w * o.y), o.y);
-  float wd = (0.0050 + 0.00042 * min(d, 60.0)) * iA.w * (0.75 + 0.5 * fract(aB.z * 3.7));
+  float wd = (0.0050 + 0.00042 * min(d, 90.0)) * iA.w * (0.75 + 0.5 * fract(aB.z * 3.7));
   float fl = 0.0;
   if (aC.w > 0.5) { // a flower head on a stem, only in some tufts
     fl = step(1.0 - uGr.w * 0.42, fract(iB.y * 17.3)) * (1.0 - soil) * step(0.02, fade);
@@ -110,13 +110,13 @@ export class Grass {
     const q = engine.q.grass, w = season.snow > 0;
     this.den = w ? 0.42 : 1;
     this.gu = {
-      uGr: { value: new THREE.Vector4(30, 46, season.bladeH, season.flowers) }, uEff: { value: 1 }, uNearCut: { value: 0.9 }, uLitter: { value: season.litter }, uSnowG: { value: w ? 1 : 0 },
+      uGr: { value: new THREE.Vector4(q > 0.6 ? 58 : 30, q > 0.6 ? 86 : 46, season.bladeH, season.flowers) }, uEff: { value: 1 }, uNearCut: { value: 0.9 }, uLitter: { value: season.litter }, uSnowG: { value: w ? 1 : 0 },
       uBase: { value: new THREE.Vector3().fromArray(season.blade) }, uTip: { value: new THREE.Vector3().fromArray(season.bladeTip) }, uTintDry: { value: new THREE.Vector3().fromArray(season.dry) }
     };
-    this.geo = [tuft(Math.round(26 + 30 * q), 2, 0.36, 3, season.flowers > 0 ? 3 : 0), tuft(Math.round(22 + 22 * q), 1, 0.66, 9, season.flowers > 0 ? 1 : 0)];
-    this.n = [Math.round(8 / 0.42), Math.round(8 / 0.76)];
-    this.far = 46; this.near = 15;
-    this.pool = [[], []]; this.live = new Map();
+    this.geo = [tuft(Math.round(26 + 30 * q), 2, 0.36, 3, season.flowers > 0 ? 3 : 0), tuft(Math.round(22 + 22 * q), 1, 0.66, 9, season.flowers > 0 ? 1 : 0), tuft(Math.round(15 + 7 * q), 1, 1.05, 21, 0)];
+    this.n = [Math.round(8 / 0.42), Math.round(8 / 0.76), Math.round(8 / 1.12)];
+    this.far = q > 0.6 ? 86 : 46; this.mid = 44; this.near = 15;
+    this.pool = [[], [], []]; this.live = new Map();
   }
 
   make(l) {
@@ -171,13 +171,13 @@ export class Grass {
     if (zoom < 1.3) {
       const c = Math.ceil(this.far / B), ci = Math.floor(eye.x / B), cj = Math.floor(eye.z / B);
       for (let j = cj - c; j <= cj + c; j++) for (let i = ci - c; i <= ci + c; i++) {
-        const d = Math.hypot((i + 0.5) * B - eye.x, (j + 0.5) * B - eye.z); if (d < this.far + 3) add(i, j, d, d < this.near ? 0 : 1);
+        const d = Math.hypot((i + 0.5) * B - eye.x, (j + 0.5) * B - eye.z); if (d < this.far + 3) add(i, j, d, d < this.near ? 0 : d < this.mid ? 1 : 2);
       }
     } else { // the strip of ground inside the scope
       const l = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / l, dz = dir.z / l, tan = Math.tan(half) * 1.15, seen = new Set();
       for (let t = 6; t < R; t += B * 0.8) for (let s = -tan * t - B; s <= tan * t + B; s += B * 0.8) {
         const x = eye.x + dx * t - dz * s, z = eye.z + dz * t + dx * s, i = Math.floor(x / B), j = Math.floor(z / B), k = i + ':' + j; if (seen.has(k)) continue; seen.add(k);
-        add(i, j, Math.hypot((i + 0.5) * B - eye.x, (j + 0.5) * B - eye.z) / zoom, 1);
+        { const e = Math.hypot((i + 0.5) * B - eye.x, (j + 0.5) * B - eye.z) / zoom; add(i, j, e, e < 34 ? 1 : 2); }
       }
       want.sort((a, b) => a[2] - b[2]); if (want.length > 150) want.length = 150;
     }
@@ -195,5 +195,5 @@ export class Grass {
     this.left = left;
   }
 
-  dispose() { this.E.scene.remove(this.group); for (const b of [...this.live.values(), ...this.pool[0], ...this.pool[1]]) { b.g.dispose(); b.m.material.dispose(); } }
+  dispose() { this.E.scene.remove(this.group); for (const b of [...this.live.values(), ...this.pool[0], ...this.pool[1], ...this.pool[2]]) { b.g.dispose(); b.m.material.dispose(); } }
 }

@@ -43,7 +43,7 @@ export class World {
     this.terrain = new Terrain(E.scene, E.U, seed, ground, this.land);
     this.terrain.viewDist = E.q.view;
     const T = this.terrain.TU;
-    T.uTintGrass.value.fromArray(S.grass); T.uTintDry.value.fromArray(S.dry); T.uTintForest.value.fromArray(S.forest); T.uCanopy.value.fromArray(S.canopy);
+    T.uTintGrass.value.fromArray(S.grass); T.uTintDry.value.fromArray(S.dry); T.uTintForest.value.fromArray(S.forest); T.uCanopy.value.fromArray(S.canopy); T.uBlade0.value.fromArray(S.blade); T.uBlade1.value.fromArray(S.bladeTip); T.uTufts.value = S.snow ? 0 : 1;
     T.uSnowP.value.set(S.snowLine, S.snow, S.wet, S.litter);
     this.water = new Water(E.scene, E.U, this.terrain, S.snow > 0);
     this.plants = new Plants(E, this.terrain, S, sh);
@@ -54,7 +54,7 @@ export class World {
     this.origin = { x: 0, z: 0 }; this.hour = S.startHour; this.day = 1; this.speed = 30; // game seconds per second
     this.time = 0; this.farShadow = 0; this.shC = new THREE.Vector3(1e9, 0, 0);
     E.C.uSat.value = S.sat; E.C.uGrade.value.fromArray(S.grade);
-    this.expo = 0; this.rel = new THREE.Vector3(); this.dir = new THREE.Vector3();
+    this.expo = 0; this.shade = this.shadeTo = 0; this.rel = new THREE.Vector3(); this.dir = new THREE.Vector3();
     this.focus = null; // point a scope is looking at
   }
 
@@ -83,7 +83,7 @@ export class World {
     this.water.WU.uRain.value = n.rain;
     this.sky.domeU.uDrift.value.x += w.wx * w.speed * dt * 0.00006; this.sky.domeU.uDrift.value.y += w.wz * w.speed * dt * 0.00006;
     this.sky.update(this.hour, (this.S.noonEl * Math.PI) / 180, this.S.dayLen, n, this.S.ground);
-    const goal = this.sky.targetExposure; this.expo = this.expo ? this.expo + (goal - this.expo) * Math.min(1, dt * 1.4) : goal;
+    const goal = this.sky.targetExposure * (1 + 0.55 * this.shade); this.expo = this.expo ? this.expo + (goal - this.expo) * Math.min(1, dt * 1.4) : goal;
     this.E.C.uExp.value = this.expo; this.E.C.uTime.value = this.time % 97;
     const wet = this.S.wet + n.rain * 0.7; this.terrain.TU.uSnowP.value.z += (wet - this.terrain.TU.uSnowP.value.z) * Math.min(1, dt * 0.05);
   }
@@ -93,6 +93,9 @@ export class World {
     if (Math.abs(eye.x - this.origin.x) > GRID * 0.75 || Math.abs(eye.z - this.origin.z) > GRID * 0.75) this.setOrigin(eye.x, eye.z);
     const cam = this.E.cam; cam.position.set(eye.x - this.origin.x, eye.y, eye.z - this.origin.z); cam.updateMatrixWorld();
     this.eye = eye; this.zoom = zoom;
+    // under the trees the eye opens up a little
+    this.shT = (this.shT || 0) - dt; if (this.shT <= 0) { this.shT = 0.6; const h = this.land.height(eye.x, eye.z); let n = 0; this.plants.near(eye.x, eye.z, 13, (T, k, dx, dz) => { if (T[k + 5] !== 7) n += 1 - 0.05 * Math.hypot(dx, dz); }); this.shadeTo = Math.min(1, Math.max(0, this.land.forest(eye.x, eye.z, h, 0.1) * 1.4 - 0.4) * 0.6 + n * 0.10) * (this.S.snow ? 0.35 : 1) * (1 - this.night); }
+    this.shade += (this.shadeTo - this.shade) * Math.min(1, dt * 1.2);
     this.terrain.update(eye, cam, zoom, budget);
     this.plants.update(eye, cam, zoom);
     this.rocks.update(eye, cam, zoom);

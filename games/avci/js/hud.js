@@ -45,7 +45,7 @@ export class Hud {
     this.set('fire', B.fire, 'hidden', !!s.bino); this.set('rel', B.reload, 'hidden', !!s.bino || s.mag >= s.magMax); this.set('aimh', B.aim, 'hidden', !!s.bino); B.aim.classList.toggle('on', !!s.aim); B.bino.classList.toggle('on', !!s.bino); this.set('st', B.stance, 'html', icon(['stand', 'crouch', 'prone'][s.stance]));
     this.set('callh', B.call, 'hidden', !s.call || s.glass); this.set('medh', B.med, 'hidden', !(s.med > 0 && s.hp < 75) || s.glass); this.set('medn', B.med.lastElementChild, 'text', String(s.med)); this.set('binoh', B.bino, 'hidden', !s.hasBino || (s.aim && !s.bino)); this.set('hurtv', q.hurt, 'opacity', cl(s.pain, 0, 1).toFixed(2));
     this.set('stk', q.stick, 'hidden', !!s.bino && !s.moving); this.set('zoomh', q.zoom, 'hidden', !(s.glass && s.zoomMax > s.zoomMin)); if (s.glass && s.zoomMax > s.zoomMin) { const k = Math.log(s.zoom / s.zoomMin) / Math.log(s.zoomMax / s.zoomMin), y = (4.5 + (1 - k) * 91).toFixed(1) + '%'; this.set('zy', q.zoom.children[1], 'top', y); this.set('zb', q.zoom.children[0], 'top', y); this.set('zt', q.zoom.children[0], 'text', s.zoom.toFixed(s.zoom < 10 ? 1 : 0).replace('.', ',') + '×'); }
-    this.set('rng', q.rng, 'text', s.range || ''); if (s.glass && s.circle) { this.set('rngy', q.rng, 'top', Math.round(s.circle.y + s.circle.r * 0.62) + 'px'); }
+    this.set('rng', q.rng, 'text', s.range || ''); if (s.glass && s.circle) { this.set('rngy', q.rng, 'top', Math.round(s.circle.y + s.circle.r * 0.52) + 'px'); this.set('rngx', q.rng, 'left', Math.round(s.circle.x + s.circle.r * 0.44) + 'px'); }
   }
 
   compass(s) {

@@ -162,3 +162,8 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .ammo b, .ammo span { display: block; white-space: nowrap; } .ammo { line-height: 1; } .ammo b { margin-bottom: 1px; }
 .lb { bottom: calc(var(--sb) + 198px); } .brt { left: calc(var(--sl) + 82px); bottom: calc(var(--sb) + 192px); } .left .brt { left: auto; right: calc(var(--sr) + 82px); }
 #root.land .brt { left: calc(var(--sl) + 30px); bottom: calc(var(--sb) + 192px); } #root.land.left .brt { left: auto; right: calc(var(--sr) + 30px); }
+
+/* left column buttons stand one above the other; sight row keeps clear of the breath button */
+#hud .lb .plate { position: relative; }
+#hud .zero { left: calc(50% + 30px); } .left #hud .zero, #hud.left .zero { left: calc(50% - 30px); } #root.land #hud .zero { left: 50%; }
+#rng { left: 0; transform: translate(-50%, 0); padding: 2px 8px; border-radius: 6px; background: rgba(9, 13, 10, .38); font-size: 16px; } #rng:empty { display: none; }

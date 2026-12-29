@@ -26,7 +26,7 @@ const FV = /* glsl */ `
 uniform vec4 uF; uniform vec4 uG; uniform sampler2D uTex; in float aS; out vec3 vP; out vec3 vN; out vec2 vT; out float vS;
 void main(){ vec3 p = position; vT = uv; vS = aS; float a = abs(p.x), w0 = uG.x, k = max(0.0, a - w0), L = max(1e-3, uF.x - w0);
   float ph = uF.y, bend = sin(ph) * uF.z, tip = sin(ph - 0.9) * uF.z * 0.9 + uF.w; float t = k / L, y1 = min(t, 0.45) * L, y2 = max(t - 0.45, 0.0) * L; float ang = bend + uF.w * 0.5;
-  float sx = sign(p.x); float cx = w0 + cos(ang) * y1 + cos(ang + tip * 0.7) * y2, cy = sin(ang) * y1 + sin(ang + tip * 0.7) * y2; if (a > w0) { p.x = sx * cx; p.y += cy; p.z -= max(0.0, -cos(ph)) * k * 0.22 * step(0.01, uF.z); }
+  float sx = sign(p.x); float cx = w0 + cos(ang) * y1 + cos(ang + tip * 0.7) * y2, cy = sin(ang) * y1 + sin(ang + tip * 0.7) * y2; if (a > w0) { p.x = sx * cx; p.y += cy; p.z -= (max(0.0, -cos(ph)) * 0.22 * step(0.01, uF.z) + uG.y) * k; }
   vec3 n = normalize(vec3(-sx * sin(ang + (t > 0.45 ? tip * 0.7 : 0.0)) * step(w0, a), 1.0, 0.0)) * aS; n = normalize(mix(n, normal, step(a, w0)));
   vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FF = /* glsl */ `
@@ -60,7 +60,7 @@ export class Bird {
     this.E = engine; this.kit = kit; this.sp = sp; this.scale = a.scale; this.node = new THREE.Group(); this.node.rotation.order = 'YXZ'; this.node.scale.setScalar(a.scale); this.a = a;
     const v4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w), H = kit.head;
     this.u = { uTex: { value: kit.tex }, uUv: { value: v4(...H.uv) }, uHead: { value: v4(...H.neck, 0) }, uNod: { value: v4() }, uHeat: { value: 0.95 }, uFloat: { value: -9 } };
-    this.fu = { uTex: { value: kit.fly }, uF: { value: v4(H.fly.span / 2, 0, 0.6, 0) }, uG: { value: v4(H.fly.body * 0.9, 0, 0, 0) }, uHeat: this.u.uHeat, uUnder: { value: new THREE.Vector3(...(H.fly.under || [0.9, 0.86, 0.8])) } };
+    this.fu = { uTex: { value: kit.fly }, uF: { value: v4(H.fly.span / 2, 0, 0.6, 0) }, uG: { value: v4(H.fly.body * 0.9, H.fly.sweep || 0, 0, 0) }, uHeat: this.u.uHeat, uUnder: { value: new THREE.Vector3(...(H.fly.under || [0.9, 0.86, 0.8])) } };
     const mk = (g, v, f, u) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...engine.U, ...u } })); m.frustumCulled = false; m.renderOrder = 4; this.node.add(m); return m; };
     this.m = kit.lod.map((l) => mk(l.g, SV, SF, { ...this.u, uQ: { value: l.q } })); this.w = mk(kit.wing, FV, FF, this.fu); this.w.material.side = THREE.FrontSide;
     this.ws = new THREE.Mesh(kit.wing, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FV, fragmentShader: FS, uniforms: { ...engine.U, ...this.fu } })); this.ws.layers.set(LAYER.SHADOW); this.ws.frustumCulled = false; this.ws.material.side = THREE.DoubleSide; this.ws.material.colorWrite = false; this.node.add(this.ws);

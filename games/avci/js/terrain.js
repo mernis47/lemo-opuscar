@@ -30,7 +30,7 @@ ${SHADOW}
 uniform sampler2D uMap; uniform vec2 uMapN;
 uniform sampler2DArray uAlb; uniform sampler2DArray uNrm;
 uniform vec4 uSnowP;     // line height, amount, wetness, leaf litter
-uniform vec3 uTintGrass; uniform vec3 uTintDry; uniform vec3 uTintForest; uniform vec3 uCanopy; uniform vec4 uRepeat;
+uniform vec3 uTintGrass; uniform vec3 uTintDry; uniform vec3 uTintForest; uniform vec3 uCanopy; uniform vec4 uRepeat; uniform vec3 uBlade0; uniform vec3 uBlade1; uniform float uTufts;
 void main(){
   if (vP.y < uClip) discard;
   vec2 tuv = (vT * (uMapN.x - 1.0) + 0.5) / uMapN.x;
@@ -83,6 +83,14 @@ void main(){
   float hgt = nn.z;
   alb *= 0.80 + 0.42 * n0.r; alb *= 0.88 + 0.24 * n2.r;
 
+  // beyond the drawn blades the ground takes the colour of its grass
+  float gcov = uTufts * clamp(1.12 - forest * 1.15, 0.0, 1.0) * (1.0 - soil * 0.85) * (1.0 - rock) * (1.0 - shore) * (1.0 - smoothstep(430.0, 590.0, vP.y));
+  float gk = gcov * smoothstep(5.0, 34.0, vD);
+  float tf = texture(uNoise, W * 0.41).g * 0.42 + texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b * 0.34 + n2.r * 0.24;
+  vec3 gav = mix(mix(uBlade0, uBlade1, 0.52), mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), 0.56) * uTintDry, clamp(dry * 0.80 + 0.05, 0.0, 1.0));
+  gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b);
+  alb = mix(alb, gav, gk * 0.88);
+
   // distant forest reads as a dark canopy
   float can = smoothstep(500.0, 1500.0, vD) * smoothstep(0.35, 0.75, forest + jit * 0.4);
   alb = mix(alb, uCanopy * (0.75 + 0.5 * n2.b), can);
@@ -106,6 +114,7 @@ void main(){
   vec3 Nn = normalize(N + vec3(nn.x, 0.0, nn.y) * bump * 0.85);
   float ao = mix(0.62 + 0.48 * hgt, 1.0, max(snow * 0.7, far * 0.6)) * (1.0 - 0.26 * smoothstep(0.2, 0.9, forest) * (1.0 - can));
   float nl = max(dot(Nn, uSun), 0.0);
+  gk *= 1.0 - snow; nl = mix(nl, clamp(dot(Nn, uSun) * 0.75 + 0.25, 0.0, 1.0) * 0.86 + pow(clamp(dot(normalize(vP - uCam), uSun), 0.0, 1.0), 4.0) * 0.62, gk);
   float sh = nl > 0.0 ? sunShadow(vP, N) : 0.0;
   // trees beyond the shadow map still darken the ground under them
   sh *= 1.0 - 0.6 * smoothstep(60.0, 160.0, vD) * smoothstep(0.35, 0.8, forest) * (1.0 - can);
@@ -139,7 +148,7 @@ export class Terrain {
     this.TU = {
       uAlb: { value: textures.albedo }, uNrm: { value: textures.normal },
       uSnowP: { value: new THREE.Vector4(1e5, 0, 0, 0) }, uTintGrass: { value: new THREE.Vector3(1, 1, 1) }, uTintDry: { value: new THREE.Vector3(1, 1, 1) },
-      uTintForest: { value: new THREE.Vector3(1, 1, 1) }, uCanopy: { value: new THREE.Vector3(0.05, 0.08, 0.03) }, uRepeat: { value: new THREE.Vector4(0.42, 0, 0, 0) }, uZoomK: { value: 1 }
+      uTintForest: { value: new THREE.Vector3(1, 1, 1) }, uCanopy: { value: new THREE.Vector3(0.05, 0.08, 0.03) }, uBlade0: { value: new THREE.Vector3(0.08, 0.11, 0.03) }, uBlade1: { value: new THREE.Vector3(0.2, 0.2, 0.08) }, uTufts: { value: 1 }, uRepeat: { value: new THREE.Vector4(0.42, 0, 0, 0) }, uZoomK: { value: 1 }
     };
     this.makeGrid();
     const n = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2));

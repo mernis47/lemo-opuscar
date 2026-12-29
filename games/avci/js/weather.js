@@ -77,8 +77,9 @@ void main(){
     if (uFall.x > 1.5) { float a = uTime * (1.0 + iS.y * 2.0) + iS.x * 6.28; r = r * cos(a) + u * sin(a); u = mix(u, v, 0.5 + 0.5 * sin(a * 1.7)); }
     c += (r * position.x + u * position.y) * s; }
   vQ = position.xy; vR = iS.y;
-  vA *= step(iS.z, uFall.y) / max(1.0, uFall.w * 0.9);
-  gl_Position = vA <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(c, 1.0);
+  vA *= step(iS.z, uFall.y) * (uFall.w > 1.2 ? 0.6 : 1.0);
+  vec4 q = viewMatrix * vec4(c, 1.0); q.xy /= max(1.0, uFall.w); // in a scope the drops keep their size on screen
+  gl_Position = vA <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * q;
 }`;
 const FRAG = /* glsl */ `
 precision highp float; in vec2 vQ; in float vA; in float vR; out vec4 o;

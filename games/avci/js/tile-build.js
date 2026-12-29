@@ -78,7 +78,7 @@ export function buildPlants(land, x0, z0, size, opt) {
     const gx = (land.height(x + e, z) - h) / e, gz = (land.height(x, z + e) - h) / e;
     const sl = Math.hypot(gx, gz);
     const f = land.forest(x, z, h, sl);
-    const p = f * f * 0.62 + f * 0.08 + (h < TREE_LINE && sl < 0.7 ? 0.0045 : 0);
+    const p = f * f * 0.62 + f * 0.08 + (h < TREE_LINE && sl < 0.7 ? 0.0065 : 0);
     if (r3 < p) {
       const leaf = land.leafy(x, z, h);
       let kind;
@@ -98,7 +98,7 @@ export function buildPlants(land, x0, z0, size, opt) {
     // undergrowth, rocks, fallen wood
     const q = hash2(a, b, seed + 9), q2 = hash2(a, b, seed + 10), q3 = hash2(a, b, seed + 11);
     if (f > 0.25 && q < 0.055) R.push(x, h - 0.03, z, 0.7 + q2 * 0.8, q3 * 6.283, PROP.FERN, q2, 0);
-    else if (f > 0.03 && f < 0.55 && q < 0.10 && sl < 0.6) T.push(x, h - 0.05, z, 0.55 + q2 * 0.75, q3 * 6.283, TREE.BUSH, q2, 0);
+    else if (f > 0.03 && f < 0.55 && q < 0.12 && sl < 0.6) T.push(x, h - 0.05, z, 0.55 + q2 * 0.75, q3 * 6.283, TREE.BUSH, q2, 0);
     else if (f > 0.35 && q > 0.988) R.push(x, h - 0.04, z, 0.8 + q2 * 0.5, q3 * 6.283, q2 < 0.5 ? PROP.LOG : PROP.STUMP, q2, sl);
     else {
       const rocky = 0.0022 + 0.03 * sstep(0.35, 0.8, sl) + 0.02 * sstep(300, 480, h) + 0.012 * sstep(2.2, 0.6, h);

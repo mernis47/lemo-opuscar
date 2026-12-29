@@ -17,8 +17,8 @@ export const SEASONS = {
   autumn: {
     id: 'autumn', name: 'Sonbahar', noonEl: 36, dayLen: 11.0, startHour: 7.6, turb: 1.3,
     snowLine: 520, snow: 0, wet: 0.22, litter: 1,
-    grass: [1.18, 1.0, 0.56], dry: [1.22, 0.98, 0.60], forest: [1.05, 0.92, 0.72], canopy: [0.085, 0.056, 0.016],
-    ground: [0.12, 0.095, 0.05], leaf: [1, 1, 1], blade: [0.105, 0.088, 0.032], bladeTip: [0.27, 0.205, 0.09], bladeH: 0.95, flowers: 0,
+    grass: [1.06, 1.0, 0.62], dry: [1.08, 0.97, 0.68], forest: [0.98, 0.92, 0.78], canopy: [0.085, 0.056, 0.016],
+    ground: [0.12, 0.095, 0.05], leaf: [1, 1, 1], blade: [0.095, 0.086, 0.034], bladeTip: [0.235, 0.195, 0.090], bladeH: 0.95, flowers: 0,
     temp: [2, 13], sat: 1.12, grade: [1.02, 1.0, 0.975]
   },
   winter: {

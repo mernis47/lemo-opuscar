@@ -72,7 +72,7 @@ export class Land {
   forest(x, z, h, slope) {
     const B = this.B, C = this.C;
     const big = C.n2(x / 1250 + 3, z / 1250) * 0.62 + B.n2(x / 420, z / 420 + 8) * 0.42 + B.n2(x / 120 + 2, z / 120) * 0.2;
-    let f = sstep(-0.04, 0.3, big);
+    let f = sstep(-0.13, 0.22, big);
     f *= sstep(0.9, 4.5, h);
     f *= 1 - sstep(TREE_LINE - 90, TREE_LINE + 40, h + 45 * B.n2(x / 90, z / 90));
     f *= 1 - sstep(0.75, 1.05, slope);

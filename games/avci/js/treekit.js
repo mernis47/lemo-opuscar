@@ -84,7 +84,7 @@ function trunk(B, h, r0, lean, sides, segs, bark, top = 0.04) {
 
 function spruce(seed, lod, o = {}) {
   const B = new Build(seed), H = o.h || 19, R = o.r || 3.1;
-  const at = trunk(B, H, 0.21 * (H / 19), 0.008, lod ? 4 : 7, lod ? 2 : 6, BARK.SPRUCE);
+  const at = trunk(B, H, 0.21 * (H / 19), 0.008, lod ? 5 : 11, lod ? 2 : 6, BARK.SPRUCE);
   const rows = lod ? 11 : 21, base = o.base ?? 0.07;
   for (let k = 0; k < rows; k++) {
     const f = base + (0.985 - base) * Math.pow(k / (rows - 1), 0.93);
@@ -114,13 +114,13 @@ function puff(B, c, size, n, cell, ctr, ao, flex, lod) {
 
 function pine(seed, lod) {
   const B = new Build(seed), H = 20;
-  const at = trunk(B, H * 0.94, 0.27, 0.035, lod ? 4 : 7, lod ? 3 : 8, BARK.PINE);
-  const crown = V(0, H * 0.74, 0), nb = lod ? 9 : 17;
+  const at = trunk(B, H * 0.94, 0.27, 0.035, lod ? 5 : 11, lod ? 3 : 8, BARK.PINE);
+  const crown = V(0, H * 0.74, 0), nb = lod ? 10 : 20;
   for (let k = 0; k < nb; k++) {
     const f = 0.46 + 0.50 * (k / (nb - 1)), a = k * 2.4 + B.r() * 0.6, q = 1 - Math.pow(Math.abs(f - 0.64) / 0.40, 1.7) * 0.72;
     const L = 3.3 * q * (0.72 + 0.5 * B.r()), p0 = at(f), p1 = p0.clone().add(pol(a, L * 0.55, L * 0.16)), p2 = p0.clone().add(pol(a + (B.r() - 0.5) * 0.5, L, L * (0.34 + 0.2 * B.r())));
     if (!lod) B.tube([p0, p1, p2], [0.075 * q + 0.02, 0.045, 0.02], 3, BARK.PINE, 0.2, 0.6);
-    const m = lod ? 2 : 3;
+    const m = lod ? 2 : 4;
     puff(B, p2, 1.75, m, CELL.PINE, crown.clone().setY(p2.y - 1.8), 0.95, 0.6, lod); puff(B, p1.clone().lerp(p2, 0.35).add(V(0, 0.25, 0)), 1.6, m - 1, CELL.PINE, crown.clone().setY(p1.y - 1.6), 0.72, 0.5, lod);
   }
   puff(B, at(0.99), 1.7, lod ? 3 : 5, CELL.PINE, at(0.9), 1, 0.7, lod);
@@ -129,7 +129,7 @@ function pine(seed, lod) {
 
 function broad(seed, lod, o) {
   const B = new Build(seed), H = o.h, ctr = V(0, H * o.cy, 0);
-  const at = trunk(B, H * o.trunk, o.r, o.lean, lod ? 4 : 7, lod ? 2 : 6, o.bark, 0.18);
+  const at = trunk(B, H * o.trunk, o.r, o.lean, lod ? 5 : 11, lod ? 2 : 6, o.bark, 0.18);
   const ends = [];
   const limb = (p, d, L, r, depth, flex) => {
     const m = p.clone().addScaledVector(d, L * 0.5).add(V((B.r() - 0.5) * L * 0.14, L * 0.05 * o.up, (B.r() - 0.5) * L * 0.14));
@@ -175,7 +175,7 @@ function bush(seed, lod, cell) {
 }
 
 function dead(seed, lod) {
-  const B = new Build(seed), H = 13, at = trunk(B, H, 0.24, 0.03, lod ? 4 : 7, lod ? 3 : 7, BARK.PINE, 0.12);
+  const B = new Build(seed), H = 13, at = trunk(B, H, 0.24, 0.03, lod ? 5 : 11, lod ? 3 : 7, BARK.PINE, 0.12);
   for (let i = 0; i < (lod ? 5 : 12); i++) {
     const f = 0.3 + 0.62 * B.r(), a = B.r() * 6.28, p = at(f), L = 1.9 * (1.1 - f) + 0.5;
     B.tube([p, p.clone().add(pol(a, L * 0.6, L * 0.05)), p.clone().add(pol(a + 0.2, L, L * (B.r() - 0.4) * 0.6))], [0.05, 0.03, 0.01], 3, BARK.PINE, 0.1, 0.3);

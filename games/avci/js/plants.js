@@ -47,7 +47,7 @@ vec3 leafColor(vec4 t, float tint, float cell){
     vec3 a = cell < 2.5 ? mix(vec3(1.55, 1.10, 0.16), vec3(1.75, 0.80, 0.10), tint) : cell < 3.5 ? mix(vec3(1.45, 0.62, 0.15), vec3(0.95, 0.45, 0.18), tint) : mix(vec3(1.65, 0.50, 0.12), vec3(1.5, 0.85, 0.14), tint);
     c = mix(c, a * l * 1.25, uAutumn * smoothstep(-0.25, 0.25, tint - 0.12));
   }
-  if (cell > 4.5 && cell < 5.5) c = t.rgb * vec3(0.52, 0.46, 0.42); // bare twigs
+  if (cell > 4.5 && cell < 5.5) c = t.rgb * vec3(1.05, 0.92, 0.84) + vec3(0.020, 0.016, 0.014); // bare twigs
   return c * (0.80 + 0.42 * fract(tint * 7.31));
 }`;
 
@@ -72,7 +72,7 @@ void main(){
   float up = clamp(N.y, 0.0, 1.0); float sn = 0.0;
   if (uSnowT > 0.0) {
     float nz = texture(uNoise, vP.xz * 0.23 + vP.y * 0.11 + uOrg * 0.23).g;
-    sn = uSnowT * (leaf > 0.5 ? smoothstep(0.52, 0.86, up * 0.62 + nz * 0.62 - 0.06 + dot(texture(uLeaf, vUv).rgb, vec3(0.5))) * (cellOf(vUv) < 1.5 ? 0.92 : 0.22) : smoothstep(0.45, 0.85, up + nz * 0.4 - 0.1) * 0.9 + 0.25 * smoothstep(0.62, 0.8, nz) * step(0.2, dot(N.xz, uWind.xy)));
+    sn = uSnowT * (leaf > 0.5 ? smoothstep(0.52, 0.86, up * 0.62 + nz * 0.62 - 0.06 + dot(texture(uLeaf, vUv).rgb, vec3(0.5))) * (cellOf(vUv) < 1.5 ? 0.92 : 0.60) : smoothstep(0.45, 0.85, up + nz * 0.4 - 0.1) * 0.9 + 0.25 * smoothstep(0.62, 0.8, nz) * step(0.2, dot(N.xz, uWind.xy)));
     alb = mix(alb, vec3(0.82, 0.86, 0.92), sn);
   }
   float nl = dot(N, uSun), ao = vI.y;
@@ -103,7 +103,7 @@ void main(){
   vec3 alb; vec3 N = normalize(vN); if (!gl_FrontFacing && vI.x < 0.5) N = -N;
   if (vI.x > 0.5) { vec4 t = texture(uLeaf, vUv); if (t.a < 0.33) discard; alb = leafColor(t, uTint, cellOf(vUv)); if (dot(N, uView) < 0.0) N = normalize(mix(N, -N, 0.35)); }
   else alb = texture(uBark, vec3(vUv, vI.w)).rgb;
-  if (uSnowT > 0.0) { float nz = texture(uNoise, vUv * 3.0 + vY * 0.13).g; float s = uSnowT * (vI.x > 0.5 ? smoothstep(0.52, 0.86, clamp(N.y, 0.0, 1.0) * 0.62 + nz * 0.62 - 0.06) * (cellOf(vUv) < 1.5 ? 0.92 : 0.22) : smoothstep(0.45, 0.85, N.y + nz * 0.4 - 0.1)); alb = mix(alb, vec3(0.82, 0.86, 0.92), s); }
+  if (uSnowT > 0.0) { float nz = texture(uNoise, vUv * 3.0 + vY * 0.13).g; float s = uSnowT * (vI.x > 0.5 ? smoothstep(0.52, 0.86, clamp(N.y, 0.0, 1.0) * 0.62 + nz * 0.62 - 0.06) * (cellOf(vUv) < 1.5 ? 0.92 : 0.60) : smoothstep(0.45, 0.85, N.y + nz * 0.4 - 0.1)); alb = mix(alb, vec3(0.82, 0.86, 0.92), s); }
   ${n ? 'o = vec4(N * 0.5 + 0.5, 1.0); o.rgb *= 1.0; ' : 'o = vec4(sqrt(clamp(alb * mix(1.0, vI.z, 0.0), 0.0, 1.0)), 1.0);'}
 }`;
 
