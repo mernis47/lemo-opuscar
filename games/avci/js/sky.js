@@ -63,7 +63,7 @@ precision highp float;
 in vec3 vDir; out vec4 outColor;
 ${COMMON}
 uniform vec4 uCloud;    // cover, thickness, high cloud cover, dimming
-uniform vec3 uMoon; uniform float uStars; uniform float uSunDisk; uniform vec3 uMoonCol;
+uniform vec3 uMoon; uniform float uStars; uniform float uSunDisk; uniform vec4 uMoonCol; // a = how clear the sky is
 uniform vec2 uDrift;
 float n(vec2 p){ return texture(uNoise, p).r; }
 float shape(vec2 p){
@@ -84,7 +84,7 @@ void main(){
     col += s * uStars * vec3(0.75, 0.85, 1.0) * (0.4 + h) * smoothstep(0.0, 0.2, d.y);
   }
   float mm = dot(d, uMoon);
-  if (mm > 0.9995) { float r = sqrt(1.0 - mm) / sqrt(1.0 - 0.99995); float f = smoothstep(1.0, 0.94, r); col = mix(col, uMoonCol * (0.75 + 0.35 * n(d.xz * 9.0)), f); }
+  if (mm > 0.9995) { float r = sqrt(1.0 - mm) / sqrt(1.0 - 0.99995); float f = smoothstep(1.0, 0.94, r); col += uMoonCol.a * (uMoonCol.rgb + dot(col, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.40, 0.36)) * (0.75 + 0.35 * n(d.xz * 9.0)) * f; } // pale by day, never darker than the sky around it
   // sun disk
   float disk = smoothstep(0.999945, 0.99997, mu);
   vec3 sunc = uSunCol * uSunDisk;
@@ -138,7 +138,7 @@ export class Sky {
     U.uNoise.value = noiseTex;
     this.domeU = {
       uCloud: { value: new THREE.Vector4(0.35, 1, 0.4, 1) }, uMoon: { value: new THREE.Vector3(0, -1, 0) }, uStars: { value: 0 },
-      uSunDisk: { value: 1 }, uMoonCol: { value: new THREE.Vector3(1, 1, 1) }, uDrift: { value: new THREE.Vector2() }
+      uSunDisk: { value: 1 }, uMoonCol: { value: new THREE.Vector4(1, 1, 1, 1) }, uDrift: { value: new THREE.Vector2() }
     };
     const mat = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, side: THREE.BackSide, depthWrite: false,
@@ -281,7 +281,7 @@ export class Sky {
     dU.uCloud.value.set(0.30 + w.cover * 0.52 + Math.max(0, w.cover - 0.84) * 1.7, 0.5 + w.thick * 1.6, w.high, w.dim);
     dU.uMoon.value.copy(this.moonDir); dU.uStars.value = nightA * 0.05 * (1 - over);
     dU.uSunDisk.value = useMoon ? 0 : cloudShade;
-    dU.uMoonCol.value.set(0.16, 0.17, 0.19).multiplyScalar(nightA * 1.2 + 0.25);
+    { const m = nightA * 1.2 + 0.25; dU.uMoonCol.value.set(0.16 * m, 0.17 * m, 0.19 * m, Math.max(0, 1 - shut * 1.3)); }
     // exposure follows the light like an eye would
     const ev = lum([U.uSunCol.value.x, U.uSunCol.value.y, U.uSunCol.value.z]) * (0.25 + 0.75 * sunG) * 0.32 + lum(u) * 0.55;
     this.targetExposure = 1.75 / Math.pow(Math.max(ev, 0.004), 0.84);
