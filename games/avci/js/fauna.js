@@ -282,19 +282,19 @@ export class Fauna {
 
   draw(dt, H, zoom) {
     const O = this.W.origin, fr = this.W.terrain.frustum, V = [], snowy = this.W.weather.now.snow || 0, wet = this.W.weather.now.rain || 0;
-    for (const a of this.list) { const eff = a.far / Math.max(1, zoom * 0.85), lim = a.sp.h * 520 + 160; this.sph.center.set(a.x - O.x, a.y + a.sp.h * 0.6, a.z - O.z); this.sph.radius = 1.2 + a.sp.h * 1.6; const see = eff < lim && a.far < 2100 && fr.intersectsSphere(this.sph); a.eff = eff; a.inView = see; if (see || a.far < 60) V.push(a); else if (a.body) { a.body.show(false); if (eff > lim * 1.35 && a.far > 200) this.drop(a); } if (eff < lim * 1.3) this.kit(a.sp.id); }
+    for (const a of this.list) { const eff = a.far / Math.max(1.2, zoom * 1.02), lim = a.sp.h * 433 + 133; this.sph.center.set(a.x - O.x, a.y + a.sp.h * 0.6, a.z - O.z); this.sph.radius = 1.2 + a.sp.h * 1.6; const see = eff < lim && a.far < 2100 && fr.intersectsSphere(this.sph); a.eff = eff; a.inView = see; if (see || a.far < 60) V.push(a); else if (a.body) { a.body.show(false); if (eff > lim * 1.35 && a.far > 200) this.drop(a); } if (eff < lim * 1.3) this.kit(a.sp.id); }
     V.sort((p, q) => p.eff - q.eff); const lying = []; for (const a of V) { if (lying.length > 5 || a.eff > 90) break; if (a.sp.bird ? a.state !== 'fly' && !a.onWater : !a.swim) lying.push([a.x, a.z, 0.45 + a.length * 0.62 * (a.big || 1)]); } this.W.grass?.around(lying); // the grass is trodden down where animals stand
     V.forEach((a, i) => {
       if (i >= this.maxBodies) { if (a.body) a.body.show(false); return; } const b = this.body(a); if (!b) return; b.show(true);
       // a phone shows less than half of what an eye would make out at a distance: far animals are drawn a little larger, in a scope they have their true size
-      const n = b.node, big = a.big = 1 + 0.6 * cl((a.far - 18) / 100, 0, 1) * cl((2.4 - zoom) / 1.2, 0, 1); n.scale.setScalar(a.scale * big); n.position.set(a.x - O.x, a.y, a.z - O.z);
+      const n = b.node, big = a.big = 1 + 0.75 * cl((a.far - 15) / 70, 0, 1) * cl((2.4 - zoom) / 1.2, 0, 1); n.scale.setScalar(a.scale * big); n.position.set(a.x - O.x, a.y, a.z - O.z);
       if (a.sp.bird) { b.pose(dt, a, this.time); return; }
       // lean with the slope, put each foot on the ground
       if (!a.swim) { const L = a.sp.h * a.scale * 0.55, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), W = this.W, hf = W.heightAt(a.x + fx * L, a.z + fz * L), hb = W.heightAt(a.x - fx * L, a.z - fz * L), hl = W.heightAt(a.x + fz * L * 0.5, a.z - fx * L * 0.5), hr = W.heightAt(a.x - fz * L * 0.5, a.z + fx * L * 0.5); const p = Math.atan2(hf - hb, 2 * L), r = Math.atan2(hl - hr, L), k = Math.min(1, dt * 7), st = a.alive ? 0.8 : 1; a.pitch += (cl(p, -0.7, 0.7) * st - a.pitch) * k; a.rollG += (cl(r, -0.6, 0.6) * (a.alive ? 0.35 : 1) - a.rollG) * k;
         const f = a.want.foot, on = a.alive && a.eff < 90; if (on) { const lift = [1, -1, 1, -1]; for (let i2 = 0; i2 < 4; i2++) { const fwd = i2 < 2 ? 0.42 : -0.45, sd = lift[i2] * 0.13, wx = a.x + (fx * fwd + fz * sd) * a.sp.h * a.scale, wz = a.z + (fz * fwd - fx * sd) * a.sp.h * a.scale; const plane = a.y + Math.tan(a.pitch) * fwd * a.sp.h * a.scale + Math.tan(a.rollG) * sd * a.sp.h * a.scale; f[i2] = cl((W.heightAt(wx, wz) - plane) / a.scale, -0.25 * a.sp.h, 0.3 * a.sp.h); } } else f[0] = f[1] = f[2] = f[3] = 0; }
       else { a.pitch *= 0.9; a.rollG *= 0.9; }
       n.rotation.set(-a.pitch, a.yaw, a.rollG, 'YXZ');
-      const every = a.eff < 60 || !a.alive ? 1 : a.eff < 160 ? 2 : 3; a.acc = (a.acc || 0) + dt; if ((this.tick + a.id) % every === 0 && !(a.state === 'dead' && a.deadT > 1.5 && b.done)) { b.pose(Math.min(0.12, a.acc), a.want); a.acc = 0; if (a.state === 'dead' && a.deadT > 1) b.done = true; }
+      const every = a.eff < 85 || !a.alive ? 1 : a.eff < 190 ? 2 : 3; a.acc = (a.acc || 0) + dt; if ((this.tick + a.id) % every === 0 && !(a.state === 'dead' && a.deadT > 1.5 && b.done)) { b.pose(Math.min(0.12, a.acc), a.want); a.acc = 0; if (a.state === 'dead' && a.deadT > 1) b.done = true; }
       b.detail(a.eff, this.E.qName !== 'low', a.swim, a.far); b.u.uHeat.value = a.heat; b.u.uWetB.value = Math.min(1, wet * 0.8 + (a.swim ? 0.8 : 0)); b.u.uSnowB.value.x = this.season === 'winter' ? Math.min(0.4, 0.03 + snowy * 0.2 + (a.state === 'bed' ? 0.12 : 0)) : 0;
     });
   }

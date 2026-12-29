@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.js';
 import { World } from './world.js';
 import { Fauna } from './fauna.js';
-import { Player } from './player.js';
+import { Player, STANCE } from './player.js';
 import { Weapon } from './weapon.js';
 import { Fx } from './fx.js';
 import { Bullet } from './ballistics.js';
@@ -32,8 +32,8 @@ export class Hunt {
     const s = this.save.s; if (!this.world || this.world.S.id !== season) { this.close(); onP(0.02); if (!this.wood) this.wood = await loadTexture(this.base + 'assets/walnut.webp', { srgb: true, repeat: true, aniso: 2 }); this.world = await World.load(this.E, season, s.seed, this.base); this.world.onOrigin = () => { this.focusHold = 0; }; }
     const W = this.world; W.hour = hourOf(season, time); W.weather.left = 0; W.weather.goal = null; W.weather.id = null; W.weather.roll(W.hour); W.weather.set(W.weather.id, true); W.tick(0); W.weather.left = 160; s.last = { season, time };
     if (!this.pl) { this.pl = new Player(W); this.wp = new Weapon(this.E, this.wood); } const P = this.pl; P.W = W; Object.assign(P, { hp: 100, alive: true, stamina: 1, lungs: 1, stance: 0, eye: 1.68, pitch: 0, pulse: 0.15 }); P.onStep = (k, wet) => this.step(k, wet);
-    if (this.fauna) this.fauna.dispose(); if (this.fx) this.fx.dispose(); this.fx = new Fx(this.E, W); this.tracks = new Tracks(W, this.fx); this.fauna = new Fauna(W, this.E, LEVELS[s.set.level] || LEVELS.hard, s, this.base); this.hook(); fillJobs(s, season); this.track = null; this.claimed = []; this.bul.length = 0; this.aim = this.bino = false; this.zoomT = 0; this.tagged = new Set(); this.spots = new Set(); this.scentT = 0; this.range = 0; this.seen = [];
-    this.outfit(); const at = s.spot[season] || this.seek(this.start(season), true); W.setOrigin(at.x, at.z, true); P.place(at.x, at.z, at.yaw ?? 0); onP(0.12); await this.settle(onP, 0.12, 0.96, 26000); this.clearView();
+    if (this.fauna) this.fauna.dispose(); if (this.fx) this.fx.dispose(); this.fx = new Fx(this.E, W); this.tracks = new Tracks(W, this.fx); this.fauna = new Fauna(W, this.E, LEVELS[s.set.level] || LEVELS.hard, s, this.base); this.hook(); fillJobs(s, season); this.track = null; this.claimed = []; this.bul.length = 0; this.aim = this.bino = false; this.zoomT = 0; this.tagged = new Set(); this.spots = new Set(); this.scentT = 0; this.range = 0; s.seen = s.seen || {}; this.seen = s.seen[season] = (s.seen[season] || []).slice(-12);
+    this.outfit(); const old = s.spot[season], at = (old && (old.stay ? old : this.inView(old))) || this.seek(old ? [old.x, old.z] : this.start(season), true); if (old) delete old.stay; W.setOrigin(at.x, at.z, true); P.place(at.x, at.z, at.yaw ?? 0); if (at.low) this.duck(); else this.low = false; onP(0.12); await this.settle(onP, 0.12, 0.96, 26000); this.clearView();
     onP(1); this.active = true; this.inp.clear(); return true;
   }
   close() { this.active = false; if (this.fauna) { this.fauna.dispose(); this.fauna = null; } if (this.fx) { this.fx.dispose(); this.fx = null; } if (this.world) { this.world.dispose(); this.world = null; } this.bul.length = 0; this.cine?.stop(this); }
@@ -47,40 +47,51 @@ export class Hunt {
     for (let k = 0; k < 3; k++) { this.frame(0.016, true); await new Promise((q) => setTimeout(q, 8)); }
   }
 
+  // arriving at a herd the hunter is already crouched and still, so that the animals can be close enough to be seen well. Standing up, or pushing the stick all the way, ends that
+  duck() { const P = this.pl; P.setStance(1); P.eye = P.tall = STANCE[1].eye; P.still = 6; this.low = true; this.lowT = 0; }
+  // [closest a crouched, still hunter goes unseen, distance from which that kind of animal is made out well]
+  reach2(sp) { const n = this.world.night || 0, ne = sp.active === 'night' ? 0.72 : sp.active === 'dusk' ? 0.5 : 0.28, low = sp.eye * this.fauna.level.k * 0.30 * (ne + (1 - ne) * (1 - 0.9 * n)); return [low, cl(Math.max(sp.h * 85 * (1 - 0.35 * n), low), 45, 170)]; }
+
   // never arrive in the middle of a herd
   async backOff() {
-    const P = this.pl, L = this.world.land, n = this.fauna.nearest(P, (a) => !a.sp.bird); if (!n || n.d > 70) return; const a = n.a, g = Math.atan2(P.x - a.x, P.z - a.z); let best = null, bs = -1e9;
-    for (let k = -5; k <= 5; k++) { const x = a.x + Math.sin(g + k * 0.55) * 125, z = a.z + Math.cos(g + k * 0.55) * 125; if (L.height(x, z) < 0.6) continue; const v = this.inSight(a.herd, x, z) - Math.abs(k) * 0.08; if (v > bs) { bs = v; best = [x, z]; } }
+    const P = this.pl, L = this.world.land, n = this.fauna.nearest(P, (a) => !a.sp.bird); if (!n || n.d > (this.low ? Math.max(36, this.reach2(n.a.sp)[0] * 0.75) : 70)) return; const a = n.a, g = Math.atan2(P.x - a.x, P.z - a.z), D = Math.max(this.reach2(a.sp)[1], this.low ? 0 : 125); let best = null, bs = -1e9;
+    for (let k = -5; k <= 5; k++) { const x = a.x + Math.sin(g + k * 0.55) * D, z = a.z + Math.cos(g + k * 0.55) * D; if (L.height(x, z) < 0.6) continue; const v = this.inSight(a.herd, x, z, P.eye) - Math.abs(k) * 0.08; if (v > bs) { bs = v; best = [x, z]; } }
     if (!best) return; P.place(best[0], best[1], Math.atan2(a.x - best[0], a.z - best[1])); for (const o of a.herd.all) if (o.alive) o.aware = 0; await this.settle(() => {}, 0, 1, 5000);
   }
 
   // do not begin with a trunk in the face: step aside to the most open spot close by
   clearView() {
     const P = this.pl, W = this.world, s = Math.sin(P.yaw), c = Math.cos(P.yaw), herd = this.ahead && this.fauna.herds.find((h) => h.key === this.ahead && Math.hypot(h.x - P.x, h.z - P.z) < 420); let best = null, bs = 1e9; this.ahead = null;
-    for (let k = 0; k < 22; k++) { const a = k * 2.4, r = k ? 1.5 + k * 0.6 : 0, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (W.heightAt(x, z) < 0.4) continue; let v = r * 0.05; if (herd) v += (1 - this.inSight(herd, x, z)) * 4; W.plants.near(x, z, 22, (T, i) => { const dx = T[i] - x, dz = T[i + 2] - z, d = Math.max(0.1, Math.hypot(dx, dz)), f = (dx * s + dz * c) / d, big = T[i + 5] === 7 ? 0.6 : 1; if (d < 1.6) v += 8 * big; if (f > 0.7) v += big * (1 - d / 23) * (f > 0.94 ? 3 : 1); }); if (v < bs) { bs = v; best = [x, z]; } }
+    for (let k = 0; k < 22; k++) { const a = k * 2.4, r = k ? 1.5 + k * 0.6 : 0, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (W.heightAt(x, z) < 0.4) continue; let v = r * 0.05; if (herd) v += (1 - this.inSight(herd, x, z, P.eye)) * 4; W.plants.near(x, z, 22, (T, i) => { const dx = T[i] - x, dz = T[i + 2] - z, d = Math.max(0.1, Math.hypot(dx, dz)), f = (dx * s + dz * c) / d, big = T[i + 5] === 7 ? 0.6 : 1; if (d < 1.6) v += 8 * big; if (f > 0.7) v += big * (1 - d / 23) * (f > 0.94 ? 3 : 1); }); if (v < bs) { bs = v; best = [x, z]; } }
     if (best) P.place(best[0], best[1], P.yaw);
   }
 
-  // how much of a herd a standing hunter sees from a place (0..1)
-  inSight(h, x, z) {
-    const L = this.world.land, y = L.height(x, z) + 1.68; let top = 0, sum = 0, n = 0; for (const a of h.all) { if (!a.alive || n > 3) continue; const v = clear(L, a.x, L.height(a.x, a.z) + a.sp.h * a.scale * 0.85, a.z, x, y, z, (p, o) => L.height(p, o)); n++; sum += v; top = Math.max(top, v); }
+  // how much of a herd the hunter sees from a place (0..1): the backs, and the bodies down to the knees
+  inSight(h, x, z, eye = 1.68) {
+    const L = this.world.land, y = L.height(x, z) + eye, H = (p, o) => L.height(p, o); let top = 0, sum = 0, n = 0; for (const a of h.all) { if (!a.alive || n > 3) continue; const g = L.height(a.x, a.z), t = a.sp.h * a.scale; let v = clear(L, a.x, g + t * 0.85, a.z, x, y, z, H); if (v > 0.1 && n < 3) v = v * 0.45 + 0.55 * clear(L, a.x, g + t * 0.32, a.z, x, y, z, H); n++; sum += v; top = Math.max(top, v); }
     return n ? top * 0.6 + (sum / n) * 0.4 : 0;
+  }
+  // the place where the last hunt ended, if a calm herd is in plain view from there
+  inView(p) {
+    const F = this.fauna, i = Math.floor(p.x / 512), j = Math.floor(p.z / 512); let best = null, bs = 0.42; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) for (const h of F.cells.get((i + a) + ',' + (j + b))?.herds || F.fill(i + a, j + b)) {
+      if (h.sp.bird || !h.all.length) continue; const d = Math.hypot(h.x - p.x, h.z - p.z), [low, near] = this.reach2(h.sp); if (d < low || d > near * 1.35) continue; const v = this.inSight(h, p.x, p.z, 1.1); if (v > bs) { bs = v; best = h; } }
+    if (!best) return null; this.ahead = best.key; this.world.weather.blow(Math.PI / 2 - Math.atan2(p.x - best.x, p.z - best.z)); return { x: p.x, z: p.z, yaw: Math.atan2(best.x - p.x, best.z - p.z) - 0.08, low: true };
   }
   // a place downwind of game. at: [x, z] to look around; returns { x, z, yaw, herd }
   seek(at, first, want) {
-    const F = this.fauna, W = this.world, L = W.land, w = W.weather, ci = Math.floor(at[0] / 512), cj = Math.floor(at[1] / 512), jobs = this.save.s.jobs.map((j) => j.sp).filter(Boolean), night = W.night || 0, memo = new Map(), cell = (i, j) => { const k = i + ',' + j; let q = memo.get(k); if (!q) memo.set(k, q = (F.cells.get(k)?.herds || F.fill(i, j)).filter((h) => h.all.length)); return q; }; let best = null, bs = -1e9; this.seen = this.seen || []; const hour = W.hour; if (!first) W.hour = (hour + 0.25) % 24; // where the herds will be on arrival
+    const fresh = first && this.save.s.stats.kills < 3, F = this.fauna, W = this.world, L = W.land, w = W.weather, ci = Math.floor(at[0] / 512), cj = Math.floor(at[1] / 512), jobs = this.save.s.jobs.map((j) => j.sp).filter(Boolean), night = W.night || 0, memo = new Map(), cell = (i, j) => { const k = i + ',' + j; let q = memo.get(k); if (!q) memo.set(k, q = (F.cells.get(k)?.herds || F.fill(i, j)).filter((h) => h.all.length)); return q; }; let best = null, bs = -1e9; this.seen = this.seen || []; const hour = W.hour; if (!first) W.hour = (hour + 0.25) % 24; // where the herds will be on arrival
     for (let r = 0; r <= 6; r++) {
       const ring = []; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r) ring.push(...cell(ci + i, cj + j));
       for (const h of ring) {
         const sp = h.sp, d = Math.hypot(h.x - at[0], h.z - at[1]); if ((!first && d < 420) || this.seen.includes(h.key)) continue;
-        let v = -d * (first ? 0.0006 : 0.0012) + (want ? (sp.id === want ? 5 : -2) : !first && jobs.includes(sp.id) ? 0.9 : 0) - (sp.h < 0.35 ? 0.35 : 0) - (sp.bird ? 0.5 : 0) + Math.random() * 0.5; if (!first) v += Math.min(0.8, sp.pay / 9000); else if (!sp.bird) v += sp.fierce ? 0.6 : sp.pay < 900 ? 0.4 : sp.pay < 3000 ? 1.5 : 0;
-        if (v + 1.8 < bs) continue;
-        // stand where the wind comes from the herd (the first time the wind turns to suit); dry, not too steep, with a view, no farther than an eye makes out that kind of animal and no closer than it would notice a hunter who stands still, clear of other herds
-        const ne = sp.active === 'night' ? 0.72 : sp.active === 'dusk' ? 0.5 : 0.28, safe = sp.eye * F.level.k * 0.5 * (ne + (1 - ne) * (1 - 0.9 * night)), near = cl(Math.max((75 + sp.h * 235) * (0.8 - 0.48 * night), safe), 105 - 20 * night, first ? 245 : 280), N = first ? 14 : 5;
-        for (let q = near; q > near * 0.7 && (q >= safe || q === near); q -= near * 0.13) for (let k = 0; k < N; k++) {
+        let v = -d * (first ? 0.0006 : 0.0012) + (want ? (sp.id === want ? 5 : -2) : !fresh && jobs.includes(sp.id) ? 0.9 : 0) - (sp.h < 0.35 ? 0.35 : 0) - (sp.bird ? 0.5 : 0) + Math.random() * (fresh ? 0.5 : 0.9); if (!fresh) v += Math.min(0.8, sp.pay / 9000); else if (!sp.bird) v += sp.fierce ? 0.6 : sp.pay < 900 ? 0.4 : sp.pay < 3000 ? 1.5 : 0;
+        if (v + 2.4 < bs) continue;
+        // crouch where the wind comes from the herd (when a hunt begins the wind turns to suit); dry, not too steep, with a view, close enough to make the animals out and no closer than they would notice, clear of other herds
+        const [low, near] = this.reach2(sp), N = first ? 14 : 5;
+        for (const m of [1, 1.15, 0.87, 1.32]) for (let k = 0, q = near * m; k < N && (q >= low || m === 1); k++) {
           const a = first ? (k / N) * 6.2832 : Math.atan2(w.wx, w.wz) + (k - 2) * 0.32, x = h.x + Math.sin(a) * q, z = h.z + Math.cos(a) * q, y = L.height(x, z); if (y < 0.6) continue; const sl = Math.hypot(L.height(x + 4, z) - y, L.height(x, z + 4) - y) / 4; if (sl > 0.6) continue;
-          const see = this.inSight(h, x, z); let c = v + see * 1.8 - (see < 0.12 ? 1.6 : 0) - L.forest(x, z, y, sl) * 0.7 - sl - (first ? 0 : Math.abs(k - 2) * 0.12) - (near - q) * 0.0006; if (c < bs) continue; const mi = Math.floor(x / 512), mj = Math.floor(z / 512); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of cell(mi + i, mj + j)) if (o !== h && !o.sp.bird) { const n = Math.hypot(o.x - x, o.z - z); if (n < 170) c -= (o.sp.fierce ? 2 : 0.8) * Math.min(1, 1.4 - n / 170); }
-          if (c > bs) { bs = c; best = { x, z, a, yaw: Math.atan2(h.x - x, h.z - z) + (Math.random() - 0.5) * 0.35, herd: h }; }
+          const see = this.inSight(h, x, z, 1.1); let c = v + see * 2.4 - (see < 0.3 ? 1.6 : 0) - L.forest(x, z, y, sl) * 0.7 - sl - (first ? 0 : Math.abs(k - 2) * 0.12) - Math.abs(m - 1) * 0.5; if (c < bs) continue; const wx = first ? Math.sin(a) : w.wx, wz = first ? Math.cos(a) : w.wz, mi = Math.floor(x / 512), mj = Math.floor(z / 512); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of cell(mi + i, mj + j)) if (o !== h && !o.sp.bird) { const n = Math.hypot(o.x - x, o.z - z); if (n < 170) c -= (o.sp.fierce ? 2 : 0.8) * Math.min(1, 1.4 - n / 170); else if (n < o.sp.nose * 0.9 && ((o.x - x) * wx + (o.z - z) * wz) / n > 0.78) c -= 0.5; /* they would smell the hunter */ }
+          if (c > bs) { bs = c; best = { x, z, a, yaw: Math.atan2(h.x - x, h.z - z) - 0.02 - Math.random() * 0.12, herd: h, low: true }; }
         }
       }
       if (best && r >= (want ? 4 : 2)) break;
@@ -97,7 +108,8 @@ export class Hunt {
   setZero(z) { const g = this.gun; z = ZEROS.filter((q) => q <= Math.max(200, g.range)).reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)); this.save.s.zero[g.id] = z; this.solveT = this.world.temperature(); this.wp.solve(z, this.solveT, Math.max(0, this.pl.y)); }
   zeroStep(d) { const L = ZEROS.filter((q) => q <= Math.max(200, this.gun.range)), i = L.indexOf(this.wp.zero); this.setZero(L[cl(i + d, 0, L.length - 1)]); this.snd.play('tick', { vol: 0.6 }); }
 
-  resize(w, h) { this.w = w; this.h = h; const p = w < h; this.baseFov = p ? 78 : 40; this.E.viewCam.fov = p ? 62 : 50; this.E.viewCam.updateProjectionMatrix(); if (this.wp) this.wp.portrait = p; const r = p ? w * 0.475 : h * 0.465; this.circle = { x: w / 2, y: h / 2, r }; this.hud.el.style.setProperty('--cb', Math.round(h / 2 + r) + 'px'); }
+  resize(w, h) { this.w = w; this.h = h; const p = w < h; this.baseFov = p ? 68 : 33; // on a small screen a wide view makes every animal a dot
+    this.E.viewCam.fov = p ? 62 : 50; this.E.viewCam.updateProjectionMatrix(); if (this.wp) this.wp.portrait = p; const r = p ? w * 0.475 : h * 0.465; this.circle = { x: w / 2, y: h / 2, r }; this.hud.el.style.setProperty('--cb', Math.round(h / 2 + r) + 'px'); }
   get glass() { return this.aim || this.bino; }
   get mag() { return this.bino ? 10 : this.zoom; }
 
@@ -109,7 +121,7 @@ export class Hunt {
       case 'fire': if (on) this.fire(); break;
       case 'breath': P.holding = on; if (on) this.snd.play('breath', { vol: 0.3, rate: 1.25 }); break;
       case 'reload': if (on && this.wp.reload()) this.snd.play('tick', { vol: 0.2 }); break;
-      case 'stance': if (on) { P.setStance((P.stance + 1) % 3); this.snd.play('grass0', { vol: 0.35, rate: 0.7 }); } break;
+      case 'stance': if (on) { this.low = false; P.setStance((P.stance + 1) % 3); this.snd.play('grass0', { vol: 0.35, rate: 0.7 }); } break;
       case 'zm': if (on) this.zeroStep(-1); break; case 'zp': if (on) this.zeroStep(1); break;
       case 'med': if (on && s.gear.med > 0 && P.hp < 100) { s.gear.med--; P.hp = 100; this.hud.note(_('Yaralar sarıldı')); this.save.touch(); } break;
       case 'call': if (on) this.callOut(); break;
@@ -204,7 +216,7 @@ export class Hunt {
     const W = this.world, P = this.pl, I = this.inp, C = this.E.cam, w = this.wp, s = this.save.s, set = s.set; if (!W) return; const cine = this.cine?.on ? this.cine : null; if (cine) { dt = cine.pace(dt, this); quiet = quiet || cine.on; I.look[0] = I.look[1] = 0; } this.scentT = Math.max(0, this.scentT - dt);
     // zoom and turning
     const goal = this.glass ? 1 : 0; this.zoomT += (goal - this.zoomT) * (1 - Math.exp(-dt * 14)); if (Math.abs(goal - this.zoomT) < 0.004) this.zoomT = goal; const tb = Math.tan(this.baseFov * RAD / 2), full = this.zoomT > 0.9, m = full ? this.mag : 1 + (Math.min(1.9, this.mag) - 1) * this.zoomT; this.m = this.m && full === this.wasFull ? this.m + (m - this.m) * (1 - Math.exp(-dt * 16)) : m; this.wasFull = full; const fov = 2 * Math.atan(tb / this.m); C.fov = fov / RAD; C.updateProjectionMatrix(); const ppr = this.ppr = this.h / 2 / Math.tan(fov / 2), sens = full ? 1.25 * set.scope : 2.3 * set.look; if (I.pinch && this.aim) { const [a, b] = this.scope.zoom; if (b > a) { this.zoom = cl(this.zoom * Math.exp(I.pinch), a, b); this.zoomSet = true; } } I.pinch = 0;
-    const lx = I.look[0], ly = I.look[1]; I.look[0] = I.look[1] = 0; if (!quiet) P.look((lx / ppr) * sens, (ly / ppr) * sens * (set.invert ? -1 : 1)); const env = this.envNow(); P.update(dt, quiet ? { x: 0, y: 0 } : I.walk, this.glass, this.gun, env); W.tick(dt); this.look(dt); P.eyePos(this.eyeA); const eye = this.eye; eye.x = this.eyeA[0]; eye.y = Math.max(this.eyeA[1], 0.25); eye.z = this.eyeA[2]; this.ear = this.ear || {}; this.ear.x = eye.x; this.ear.z = eye.z; this.ear.yaw = P.yaw;
+    const lx = I.look[0], ly = I.look[1]; I.look[0] = I.look[1] = 0; if (!quiet) { P.look((lx / ppr) * sens, (ly / ppr) * sens * (set.invert ? -1 : 1)); if (this.low) { this.lowT = I.walk.run ? this.lowT + dt : 0; if (P.stance !== 1) this.low = false; else if (this.lowT > 0.45) { this.low = false; P.setStance(0); } } } const env = this.envNow(); P.update(dt, quiet ? { x: 0, y: 0 } : I.walk, this.glass, this.gun, env); W.tick(dt); this.look(dt); P.eyePos(this.eyeA); const eye = this.eye; eye.x = this.eyeA[0]; eye.y = Math.max(this.eyeA[1], 0.25); eye.z = this.eyeA[2]; this.ear = this.ear || {}; this.ear.x = eye.x; this.ear.z = eye.z; this.ear.yaw = P.yaw;
     // where the glass looks: shadows and distance follow
     this.rT = (this.rT || 0) - dt; if (full && this.rT <= 0) { this.rT = 0.08; this.dist = this.reach(); } if (!full) this.dist = 0; const o = W.origin; if (full && this.dist > 20) { W.focus = this.fp || (this.fp = new THREE.Vector3()); W.focus.set(eye.x + this.fw.x * this.dist - o.x, eye.y + this.fw.y * this.dist, eye.z + this.fw.z * this.dist - o.z); } else W.focus = null;
     W.update(eye, dt, this.m, quiet ? 20 : 3); this.hunter(dt); this.fauna.update(dt, this.H, env, this.m); this.tracks.update(dt, P, this.fauna.herds); this.fly(dt); this.fx.update(dt);
@@ -257,7 +269,7 @@ export class Hunt {
   }
 
   // go somewhere else without walking there
-  async travel(x, z, yaw, onP) { const W = this.world, P = this.pl; this.active = false; this.aim = this.bino = false; this.tagged.clear(); this.spots.clear(); this.track = null; this.bul.length = 0; this.cine?.stop(this); W.hour += Math.min(1.5, Math.hypot(x - P.x, z - P.z) / 3500); if (W.hour >= 24) { W.hour -= 24; this.newDay(); } W.setOrigin(x, z); P.place(x, z, yaw); P.pitch = 0; P.setStance(0); await this.settle(onP, 0, 1, 15000); await this.backOff(); this.clearView(); this.active = true; this.inp.clear(); }
+  async travel(x, z, yaw, onP, low) { const W = this.world, P = this.pl; this.active = false; this.aim = this.bino = false; this.tagged.clear(); this.spots.clear(); this.track = null; this.bul.length = 0; this.cine?.stop(this); W.hour += Math.min(1.5, Math.hypot(x - P.x, z - P.z) / 3500); if (W.hour >= 24) { W.hour -= 24; this.newDay(); } W.setOrigin(x, z); P.place(x, z, yaw); P.pitch = 0; P.setStance(0); this.low = false; if (low) this.duck(); await this.settle(onP, 0, 1, 15000); await this.backOff(); this.clearView(); this.active = true; this.inp.clear(); }
   newDay() { const s = this.save.s; s.day++; this.save.touch(); }
   async rest(time, onP) { const W = this.world, to = hourOf(W.S.id, time); if (to <= W.hour) this.newDay(); W.hour = to; W.weather.roll(to); W.weather.set(W.weather.id, true); this.pl.hp = 100; this.pl.stamina = 1; this.active = false; this.fauna.clearAll(); this.fauna.ci = undefined; this.tagged.clear(); this.spots.clear(); this.track = null; W.expo = 0; await this.settle(onP, 0, 1, 9000); this.active = true; this.inp.clear(); }
   get alarmed() { return this.fauna.list.some((a) => a.state === 'charge' || (a.alive && a.far < 160 && a.aware > 0.9)); }

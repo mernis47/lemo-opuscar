@@ -15,14 +15,14 @@ const DF = /* glsl */ `
 precision highp float; in vec2 vU; in vec4 vK; in vec3 vP; in vec3 vG; in vec3 vS; out vec4 o;
 ${COMMON}
 ${SHADOW}
-uniform float uSnowy;
+uniform float uSnowy; uniform vec2 uO;
 float el(vec2 p, vec2 c, vec2 r, float k){ return smoothstep(1.06, k, length((p - c) / r)); }
 // how deep a print is at p: 0 outside, 1 inside
 float mark(vec2 p){
   if (vK.x < 1.5) return smoothstep(1.06, 0.72, length(vec2((abs(p.x) - 0.38 + p.y * 0.10) / (0.30 - 0.12 * p.y), p.y / 0.92)));
   if (vK.x < 2.5) { float m = el(p, vec2(0.0, -0.32), vec2(0.50, 0.38), 0.72); for (int i = 0; i < 4; i++) { float t = float(i) - 1.5; m = max(m, el(p, vec2(t * 0.38, 0.46 - abs(t) * 0.18), vec2(0.17, 0.25), 0.66)); } return m; }
   if (vK.x < 3.5) return max(el(p, vec2(0.0, 0.32), vec2(0.37, 0.64), 0.86), el(p, vec2(0.0, -0.66), vec2(0.30, 0.30), 0.84)) * (0.85 + 0.15 * sin(p.y * 25.0));
-  if (vK.x < 4.5) { float n = texture(uNoise, vec2(p.x * 0.09 + vK.y * 5.0, p.y * vK.w * 0.06 + vK.y)).g; return smoothstep(1.0, 0.2, abs(p.x) + (n - 0.5) * 0.8); }
+  if (vK.x < 4.5) { float n = texture(uNoise, (vP.xz + uO) * 0.19).g; return smoothstep(1.0, 0.2, abs(p.x) + (n - 0.5) * 0.8); } // the pattern belongs to the ground: it runs on from piece to piece and stays when the pieces are laid again
   return max(el(vec2(abs(p.x), p.y), vec2(0.42, 0.48), vec2(0.18, 0.44), 0.75), max(el(p, vec2(0.10, -0.34), vec2(0.14, 0.18), 0.7), el(p, vec2(-0.08, -0.78), vec2(0.14, 0.18), 0.7)));
 }
 void main(){ float a = 0.0, wet = 0.0; vec3 c = vec3(0.0);
@@ -32,8 +32,8 @@ void main(){ float a = 0.0, wet = 0.0; vec3 c = vec3(0.0);
     wet = m; if (uSnowy > 0.5) { c = mix(vec3(0.60, 0.10, 0.10), vec3(0.24, 0.010, 0.012), m); a = max(m * 0.95, halo * 0.42); } else { c = vec3(0.10, 0.005, 0.004); a = m * 0.94; }
   } else {
     bool line = abs(vK.x - 4.0) < 0.5; float far = line ? smoothstep(172.0, 110.0, vS.z) : smoothstep(57.0, 36.0, vS.z); if (far <= 0.0) discard;
-    vec2 s = vS.xy / max(length(vS.xy), 1e-3) * (line ? 0.30 : 0.13); float m = mark(vU), e = mark(vU - s) - mark(vU + s); // the wall next to the sun lies in shade, the other one is lit
-    if (uSnowy > 0.5) { float d = m * 0.40 + max(e, 0.0) * 0.55, l = max(-e, 0.0) * 0.45; a = min(d + l, 0.95); c = mix(vec3(0.21, 0.28, 0.41), vec3(0.95, 0.96, 0.98), l / max(d + l, 1e-3)); if (line) a *= 0.60; }
+    vec2 s = vS.xy / max(length(vS.xy), 1e-3) * (line ? 0.30 : 0.13); vec2 q = line ? vec2(vU.x * 1.6, vU.y) : vU; float m = mark(q), e = mark(q - s) - mark(q + s); // the wall next to the sun lies in shade, the other one is lit
+    if (uSnowy > 0.5) { float d = m * 0.40 + max(e, 0.0) * 0.55, l = max(-e, 0.0) * 0.45; a = min(d + l, 0.95); c = mix(vec3(0.21, 0.28, 0.41), vec3(0.95, 0.96, 0.98), l / max(d + l, 1e-3)); if (line) a *= 0.60 * smoothstep(1.0, 0.72, abs(vU.x)); }
     else { a = line ? 0.0 : m * 0.45 + max(e, 0.0) * 0.25; c = vec3(0.035, 0.026, 0.018); }
     a *= far; }
   if (a < 0.015) discard; vec3 N = vG; float sh = sunShadow(vP, N), nl = max(dot(N, uSun), 0.0); vec3 col = c * (uSunCol * nl * sh + ambient(N)) / PI; if (wet > 0.0) { vec3 h = normalize(normalize(uCam - vP) + uSun); col += uSunCol * sh * pow(max(dot(N, h), 0.0), 60.0) * 0.03 * wet; }

@@ -85,22 +85,23 @@ function trunk(B, h, r0, lean, sides, segs, bark, top = 0.04) {
 function spruce(seed, lod, o = {}) {
   const B = new Build(seed), H = o.h || 19, R = o.r || 3.1;
   const at = trunk(B, H, 0.21 * (H / 19), 0.008, lod ? 5 : 11, lod ? 2 : 6, BARK.SPRUCE);
-  const rows = lod ? 18 : 26, base = o.base ?? 0.07;
+  const rows = lod ? 20 : 30, base = o.base ?? 0.07; // whorls stand closer and point higher towards the top, so that no bare pole shows
   for (let k = 0; k < rows; k++) {
-    const f = base + (0.985 - base) * Math.pow(k / (rows - 1), 0.93);
+    const f = base + (0.972 - base) * (1 - Math.pow(1 - k / (rows - 1), 1.42));
     const y = f, q = 1 - (f - base) / (1 - base);
-    const L = R * (Math.pow(q, 0.82) * 0.93 + 0.07) * (0.86 + 0.28 * B.r()) * (f < 0.16 ? 0.62 + f * 2.4 : 1);
+    const L = R * (Math.pow(q, 0.80) * 0.955 + 0.045) * (0.86 + 0.28 * B.r()) * (f < 0.16 ? 0.62 + f * 2.4 : 1);
     const n = Math.max(3, Math.round((lod ? 5.2 : 6.4) * (0.55 + 0.45 * q)));
     const a0 = B.r() * 6.28;
+    if (f > 0.14) { const a = a0 + 0.8, c = at(f), l = (0.972 - base) * (Math.pow(1 - k / (rows - 1), 1.42) - Math.pow(Math.max(0, 1 - (k + 1) / (rows - 1)), 1.42)) * H * 1.7 + 0.1, w = Math.min(l * 0.7, L * 0.55 + 0.03); for (const g of [0, 1.57]) B.card(c, V(Math.cos(a + g) * 0.2, 1, Math.sin(a + g) * 0.2), V(-Math.sin(a + g), 0, Math.cos(a + g)), l, w, 0, 0, 1, CELL.SPRUCE, 0.2, 0.36, V(c.x, c.y - l, c.z), g > 0); } // twigs close to the stem hide it
     for (let i = 0; i < n; i++) {
       const a = a0 + (i / n) * 6.283 + (B.r() - 0.5) * 0.55, l = L * (0.78 + 0.4 * B.r());
-      const rise = 0.42 * (1 - q) - 0.16 * q + (B.r() - 0.5) * 0.12;
+      const rise = 0.42 * (1 - q) - 0.16 * q + 0.8 * Math.max(0, 1 - q / 0.36) + (B.r() - 0.5) * 0.12;
       const d = V(Math.cos(a), rise, Math.sin(a)), s = V(-Math.sin(a), (B.r() - 0.5) * 0.35, Math.cos(a));
       const p = at(y + (B.r() - 0.5) * 0.02);
       B.card(p, d, s, l * 1.04, l * (lod ? 0.98 : 0.86), 0.20 + 0.16 * q, 0.42, lod ? 1 : 3, CELL.SPRUCE, 0.35 + 0.5 * (1 - q), 0.42 + 0.58 * Math.pow(1 - q, 0.6) * 0.6 + 0.2, V(p.x, p.y - l * 0.9, p.z), B.r() < 0.5);
     }
   }
-  const tip = at(0.965); B.card(tip, V(0.02, 1, 0), V(1, 0, 0), H * 0.055, H * 0.035, 0, 0, 1, CELL.SPRUCE, 0.8, 1, null, false); B.card(tip, V(0, 1, 0.02), V(0, 0, 1), H * 0.055, H * 0.035, 0, 0, 1, CELL.SPRUCE, 0.8, 1, null, false);
+  const tip = at(0.952); B.card(tip, V(0.02, 1, 0), V(1, 0, 0), H * 0.058, H * 0.020, 0, 0, 1, CELL.SPRUCE, 0.8, 1, null, false); B.card(tip, V(0, 1, 0.02), V(0, 0, 1), H * 0.058, H * 0.020, 0, 0, 1, CELL.SPRUCE, 0.8, 1, null, false);
   return B.geometry();
 }
 
@@ -144,6 +145,14 @@ function crown(seed, lod, o) {
 
 function bush(seed, lod, cell) {
   const B = new Build(seed), ctr = V(0, 0.25, 0), n = (lod ? 9 : 24) * (cell === CELL.TWIG ? 0.6 : 1);
+  if (cell !== CELL.TWIG) { // in leaf: small sprays all over an uneven dome, instead of a few big fans that stick out
+    const N = lod ? 17 : 40, z = lod ? 1.12 : 0.80; for (let i = 0; i < N; i++) {
+      const u = (i + 0.5) / N, a = i * 2.39996 + (B.r() - 0.5) * 0.7, y = 0.10 + 0.86 * Math.pow(u, 0.9), r = Math.sqrt(Math.max(0, 1 - y * y * 0.94)) * (1 + 0.20 * Math.sin(a * 2 + 1) + 0.12 * Math.sin(a * 3 + 4)), inn = i % 5 === 4 ? 0.55 : 0.80 + 0.2 * B.r();
+      const p = V(Math.cos(a) * 1.02 * r * inn, y * 1.28 * (0.88 + 0.24 * B.r()), Math.sin(a) * 1.02 * r * inn), d = V(Math.cos(a) * r, y * 0.9 + 0.35, Math.sin(a) * r).add(V(B.r() - 0.5, (B.r() - 0.5) * 0.7, B.r() - 0.5).multiplyScalar(1.2)).normalize(), L = z * (0.78 + 0.44 * B.r());
+      B.card(p.clone().addScaledVector(d, -L * 0.52), d, V(B.r() - 0.5, B.r() - 0.5, B.r() - 0.5).normalize(), L, L * 0.95, 0.12, lod ? 0 : 0.14, 1, cell, 0.75, (0.42 + 0.58 * y) * (0.85 + 0.3 * B.r()) * inn, ctr, B.r() < 0.5);
+    }
+    return B.geometry();
+  }
   for (let i = 0; i < n; i++) {
     const a = B.r() * 6.283, d = V(Math.cos(a) * (0.35 + B.r()), 0.55 + B.r() * 1.1, Math.sin(a) * (0.35 + B.r())).normalize();
     const L = (lod ? 1.75 : 1.35) * (0.75 + 0.5 * B.r());

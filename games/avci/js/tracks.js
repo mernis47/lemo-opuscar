@@ -33,7 +33,7 @@ export class Tracks {
   lay(P, herds) {
     const F = this.fx, W = this.W; F.oldStart();
     for (const h of herds) {
-      const L = h.path; if (!L) continue; const s = h.sp, hare = s.id === 'tavsan', kind = hare ? 5 : s.hunter ? 2 : 1, size = hare ? 0.17 : (0.030 + s.h * 0.042) * 1.5, gap = hare ? 1.1 : s.h * 0.62, n = Math.min(3, h.n), wide = 0.16 + s.h * 0.17 + n * 0.05;
+      const L = h.path; if (!L) continue; const s = h.sp, hare = s.id === 'tavsan', kind = hare ? 5 : s.hunter ? 2 : 1, size = hare ? 0.17 : (0.030 + s.h * 0.042) * 1.5, gap = hare ? 1.1 : s.h * 0.62, n = Math.min(3, h.n), wide = (0.16 + s.h * 0.17 + n * 0.05) * 1.6; // the furrow ends well inside its strip
       for (let i = 1; i < L.length; i++) {
         const a = L[i - 1], b = L[i], len = b.s - a.s; if (b.cut || len < 0.5) continue; const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, d = Math.hypot(mx - P.x, mz - P.z); if (d > LINE) continue;
         const ux = (b.x - a.x) / len, uz = (b.z - a.z) / len, yaw = Math.atan2(ux, uz), two = d < 70 ? 2 : 1; for (let k = 0; k < two; k++) { const t = (k + 0.5) / two; F.oldPut(4, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, wide, yaw, len / two / 2 / wide); }

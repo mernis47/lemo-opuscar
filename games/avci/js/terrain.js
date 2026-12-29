@@ -38,7 +38,7 @@ void main(){
   vec3 N; N.xz = m.rg * 2.0 - 1.0; N.y = sqrt(max(0.02, 1.0 - dot(N.xz, N.xz)));
   float forest = m.b;
   vec2 W = vP.xz + uOrg;
-  float dist = distance(vP, uCam);
+  float dist = distance(vP, cameraPosition), D = distance(uCam, cameraPosition) > 0.5 ? min(vD, dist * 0.3) : vD; // in the bullet's view the land is cut to suit the hunter, but painted as the round sees it, and finely, for no grass is drawn there
   vec4 n0 = texture(uNoise, W * 0.0021), n1 = texture(uNoise, W * 0.0137 + 0.31), n2 = texture(uNoise, W * 0.093 + 0.7);
   float slope = 1.0 - N.y;
   float jit = (n1.r - 0.5) * 0.5 + (n2.g - 0.5) * 0.35;
@@ -68,14 +68,14 @@ void main(){
     else if (an.z > an.y) { uvN = vec2(vP.x * rep + uRepeat.z, vP.y * rep); uvW = vec2(W.x, vP.y) * rep; }
   }
   // the same picture at three sizes, each where it does not show that it repeats
-  vec2 uvF = uvW * 0.1375 + n1.rg * 0.05, uvG = uvW.yx * 0.0225 + n1.br * 0.04, uv1 = vD < 160.0 ? uvN : uvG;
-  float far = smoothstep(18.0, 110.0, vD), m1 = mix(0.72 - 0.62 * far, 0.90, smoothstep(165.0, 560.0, vD)), lb = 5.0 * smoothstep(900.0, 4200.0, vD), fb = 9.0 - 9.0 * smoothstep(10.0, 75.0, vD); // fb: close by the enlarged picture is only a soft blotch, or single leaves would show as big pale smudges
+  vec2 uvF = uvW * 0.1375 + n1.rg * 0.05, uvG = uvW.yx * 0.0225 + n1.br * 0.04, uv1 = D < 160.0 ? uvN : uvG;
+  float far = smoothstep(18.0, 110.0, D), m1 = mix(0.72 - 0.62 * far, 0.90, smoothstep(165.0, 560.0, D)), lb = 5.0 * smoothstep(900.0, 4200.0, D), fb = 9.0 - 9.0 * smoothstep(10.0, 75.0, D); // fb: close by the enlarged picture is only a soft blotch, or single leaves would show as big pale smudges
   vec3 ca = mix(texture(uAlb, vec3(uvF, float(a)), a == 4 ? 0.0 : fb).rgb, texture(uAlb, vec3(uv1, float(a)), lb).rgb, m1);
   vec3 cb = ca, na = vec3(0.5, 0.5, 0.5), nb = na; bool two = wb > 0.015; // where one layer rules, the other is not even looked up
   if (two) cb = mix(texture(uAlb, vec3(uvF, float(b)), b == 4 ? 0.0 : fb).rgb, texture(uAlb, vec3(uv1, float(b)), lb).rgb, m1);
-  if (vD < 160.0) { na = texture(uNrm, vec3(uvN, float(a))).rgb; nb = na; if (two) nb = texture(uNrm, vec3(uvN, float(b))).rgb; }
-  else { na = texture(uNrm, vec3(vD < 410.0 ? uvF : uvG, float(a)), lb).rgb; nb = na; }
-  float bk = vD < 410.0 ? 1.0 - smoothstep(190.0, 400.0, vD) : smoothstep(420.0, 900.0, vD); na.b = mix(0.5, na.b, bk); nb.b = mix(0.5, nb.b, bk);
+  if (D < 160.0) { na = texture(uNrm, vec3(uvN, float(a))).rgb; nb = na; if (two) nb = texture(uNrm, vec3(uvN, float(b))).rgb; }
+  else { na = texture(uNrm, vec3(D < 410.0 ? uvF : uvG, float(a)), lb).rgb; nb = na; }
+  float bk = D < 410.0 ? 1.0 - smoothstep(190.0, 400.0, D) : smoothstep(420.0, 900.0, D); na.b = mix(0.5, na.b, bk); nb.b = mix(0.5, nb.b, bk);
   float ha = na.b + wa * 1.4, hb = nb.b + wb * 1.4;
   float k = smoothstep(-0.55, 0.55, ha - hb); if (wb < 0.02) k = 1.0;
   // season tints
@@ -85,12 +85,12 @@ void main(){
   vec3 nn = mix(nb, na, k); nn.xy = nn.xy * 2.0 - 1.0;
   float hgt = nn.z;
   // small variations leave one after the other with distance, the finest first, before their repeats could show as a weave
-  float q1 = 1.0 - smoothstep(35.0, 110.0, vD), q2 = 1.0 - smoothstep(90.0, 280.0, vD), q3 = 1.0 - smoothstep(240.0, 760.0, vD);
+  float q1 = 1.0 - smoothstep(35.0, 110.0, D), q2 = 1.0 - smoothstep(90.0, 280.0, D), q3 = 1.0 - smoothstep(240.0, 760.0, D);
   alb *= 0.80 + 0.42 * n0.r; alb *= 1.0 + 0.24 * (n2.r - 0.5) * q3;
 
   // beyond the drawn blades the ground takes the colour of its grass
   float gcov = uTufts * clamp(1.12 - forest * 1.15, 0.0, 1.0) * (1.0 - soil * 0.85) * (1.0 - rock) * (1.0 - shore) * (1.0 - smoothstep(430.0, 590.0, vP.y));
-  float gk = gcov * smoothstep(5.0, 34.0, vD);
+  float gk = gcov * smoothstep(5.0, 34.0, D);
   float tf = 0.5 + (n2.r - 0.5) * 0.24 * q3;
   if (q1 > 0.0) tf += (texture(uNoise, W * 0.41).g - 0.5) * 0.42 * q1;
   if (q2 > 0.0) tf += (texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b - 0.5) * 0.34 * q2;
@@ -99,18 +99,18 @@ void main(){
   alb = mix(alb, gav, gk * 0.88);
 
   // distant forest reads as a dark canopy
-  float can = smoothstep(500.0, 1500.0, vD) * smoothstep(0.35, 0.75, forest + jit * 0.4);
+  float can = smoothstep(500.0, 1500.0, D) * smoothstep(0.35, 0.75, forest + jit * 0.4);
   alb = mix(alb, uCanopy * (0.75 + 0.5 * n2.b), can);
 
   // snow
   float sl = uSnowP.x + (n1.r - 0.5) * 130.0 + (n0.r - 0.5) * 160.0 + slope * 190.0;
   // it lies in patches with firm edges: hollows keep it, tufts and stones come out of it first
-  float melt = clamp(0.5 + (n2.g * 0.42 + tf * 0.40 + n1.b * 0.18 - 0.5) * 2.3 + (hgt - 0.5) * 0.35 * (1.0 - far), 0.0, 1.0), sw = 0.05 + 0.16 * smoothstep(60.0, 700.0, vD); float snow = smoothstep(melt - sw, melt + sw, (vP.y - sl) / 90.0 + 0.45);
+  float melt = clamp(0.5 + (n2.g * 0.42 + tf * 0.40 + n1.b * 0.18 - 0.5) * 2.3 + (hgt - 0.5) * 0.35 * (1.0 - far), 0.0, 1.0), sw = 0.05 + 0.16 * smoothstep(60.0, 700.0, D); float snow = smoothstep(melt - sw, melt + sw, (vP.y - sl) / 90.0 + 0.45);
   snow = max(snow, uSnowP.y * smoothstep(0.0, 0.5, uSnowP.y * 1.45 - slope * 1.9 - (hgt * 0.34 + n2.g * 0.28) * (1.0 - 0.35 * far) - ff * 0.18 + 0.06));
   snow *= smoothstep(0.62, 0.45, slope + jit * 0.2);
   snow *= smoothstep(-0.1, 0.35, vP.y);
   if (snow > 0.0) {
-    vec3 sc = texture(uAlb, vec3(uvN * 0.7, 6.0)).rgb, sn = vD < 160.0 ? texture(uNrm, vec3(uvN * 0.7, 6.0)).rgb : vec3(0.5);
+    vec3 sc = texture(uAlb, vec3(uvN * 0.7, 6.0)).rgb, sn = D < 160.0 ? texture(uNrm, vec3(uvN * 0.7, 6.0)).rgb : vec3(0.5);
     alb = mix(alb, vec3(0.86, 0.89, 0.93) * (0.92 + 0.12 * sc.r) * mix(1.0, 0.86, can), snow); nn.xy = mix(nn.xy, (sn.xy * 2.0 - 1.0) * 0.8, snow);
   }
 
@@ -124,7 +124,7 @@ void main(){
   gk *= 1.0 - snow; nl = mix(nl, clamp(dot(Nn, uSun) * 0.75 + 0.25, 0.0, 1.0) * 0.86 + pow(clamp(dot(normalize(vP - uCam), uSun), 0.0, 1.0), 4.0) * 0.62, gk);
   float sh = nl > 0.0 ? sunShadow(vP, N) : 0.0;
   // trees beyond the shadow map still darken the ground under them
-  sh *= 1.0 - 0.6 * smoothstep(60.0, 160.0, vD) * smoothstep(0.35, 0.8, forest) * (1.0 - can);
+  sh *= 1.0 - 0.6 * smoothstep(60.0, 160.0, D) * smoothstep(0.35, 0.8, forest) * (1.0 - can);
   vec3 col = alb * (uSunCol * nl * sh + ambient(Nn) * ao) / PI;
   vec3 vd = normalize(uCam - vP);
   vec3 hv = normalize(vd + uSun);

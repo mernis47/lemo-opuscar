@@ -5,6 +5,8 @@ export const LEVELS = { easy: { name: 'Kolay', k: 0.55, rate: 0.7, pay: 0.8 }, n
 // share of light that gets through the wood between two points (1 open, 0 hidden)
 export function clear(land, ax, ay, az, bx, by, bz, heightAt) {
   const d = Math.hypot(bx - ax, bz - az), n = Math.min(26, 5 + Math.floor(d / 24)); let thick = 0;
+  // a rise right in front of the animal or of the hunter hides just as well: look closely at both ends
+  for (const m of [1.5, 3.5, 6.5, 10]) if (m < d * 0.45) for (const t of [m / d, 1 - m / d]) if (heightAt(ax + (bx - ax) * t, az + (bz - az) * t) > ay + (by - ay) * t + 0.05) return 0;
   for (let k = 1; k < n; k++) {
     const t = k / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = ay + (by - ay) * t, h = heightAt(x, z);
     if (h > y + 0.05) return 0; // a hill stands between

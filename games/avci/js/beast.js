@@ -164,7 +164,7 @@ export class Beast {
   // eff: distance divided by zoom, how big the animal looks
   detail(eff, fur, swim, far = eff) {
     this.under.visible = !swim; this.u.uClear.value = 0.42 * Math.min(1, Math.max(0, (far - 20) / 80));
-    const near = eff < 46; this.u.uFar.value = Math.min(1, Math.max(0, (eff - 35) / 165)); this.m[0].visible = near; this.m[1].visible = !near;
+    const near = eff < 46; this.u.uFar.value = Math.min(1, Math.max(0, (eff * 1.2 - 35) / 165)); this.m[0].visible = near; this.m[1].visible = !near;
     const f = fur && eff < 16 * Math.sqrt(this.def.h); this.shell.visible = f; if (this.horn) this.hs.visible = this.horn.visible = eff < 340;
   }
   show(v) { this.node.visible = v; }

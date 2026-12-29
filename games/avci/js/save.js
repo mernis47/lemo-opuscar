@@ -4,7 +4,7 @@ export const FRESH = () => ({
   v: 1, money: 1500, xp: 0, level: 1, points: 0, perks: { lungs: 0, hands: 0, steps: 0, eyes: 0, deal: 0 },
   guns: ['mosin'], gun: 'mosin', scopes: ['pu'], scope: { mosin: 'pu' }, gear: { med: 1, scent: 1 }, use: { supp: true, bipod: true },
   day: 1, dead: {}, kills: {}, best: {}, trophies: [], jobs: [], jobN: 0, stats: { shots: 0, hits: 0, kills: 0, earned: 0, far: 0, played: 0, spooked: 0 },
-  last: { season: 'autumn', time: 'dawn' }, spot: {}, seed: 7, tips: {},
+  last: { season: 'autumn', time: 'dawn' }, spot: {}, seen: {}, seed: 7, tips: {},
   set: { quality: 'auto', look: 1, scope: 1, sound: 0.9, cam: false, left: false, invert: false, level: 'hard', wide: true, flip: false, turned: 1 }
 });
 

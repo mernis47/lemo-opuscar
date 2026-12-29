@@ -33,13 +33,13 @@ vec3 ambient(vec3 n){
 // distance haze plus a layer of mist: thickest at its own height, thin above, slowly thinner below
 float mistF(float y){ float q = y - uFog.w; return q > 0.0 ? 16.0 * (1.0 - exp(-q / 16.0)) : 45.0 * (exp(q / 45.0) - 1.0); }
 vec3 haze(vec3 col, vec3 p){
-  vec3 v = p - uCam;
+  vec3 v = p - cameraPosition; // not uCam: the bullet's view looks through its own air
   float d = length(v);
   vec3 dir = v / max(d, 1e-3);
   vec3 ext = vec3(1.0 - uFog.y * 0.55, 1.0 - uFog.y * 0.25, 1.0) ;
   vec3 T = exp(-d * uFog.x * ext);
   if (uFog.z > 1e-5) { // integrated along the ray
-    float y0 = abs(uCam.y), dy = p.y - y0, q0 = y0 - uFog.w;
+    float y0 = abs(cameraPosition.y), dy = p.y - y0, q0 = y0 - uFog.w;
     T *= exp(-clamp(uFog.z * d * (abs(dy) > 0.5 ? (mistF(p.y) - mistF(y0)) / dy : exp(q0 > 0.0 ? -q0 / 16.0 : q0 / 45.0)), 0.0, 12.0));
   }
   vec3 hd = normalize(vec3(dir.x, max(dir.y, 0.0) * 0.6 + 0.03, dir.z));

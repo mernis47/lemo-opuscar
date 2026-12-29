@@ -44,6 +44,7 @@ float leafMip(vec2 uv){ vec2 dx = dFdx(uv) * uLeafN, dy = dFdy(uv) * uLeafN; ret
 uniform float uCov;
 float twigA(float a, vec2 uv){ vec2 q = fract(uv * vec2(4.0, 2.0)); float r = length((q - vec2(0.5, 1.0)) * vec2(1.55, 1.0)) + 0.07 * sin(q.x * 41.0 + uv.y * 9.0); return min(1.0, a * 1.35) * smoothstep(1.0, 0.70, r); }
 float cellOf(vec2 uv){ return floor(uv.x * 4.0) + floor(uv.y * 2.0) * 4.0; }
+float leafSnow(float up, float q, float cell){ return uSnowT * smoothstep(0.50, 0.80, up * 0.56 + q * 0.62 - 0.06) * (cell < 1.5 ? 0.92 : 0.30); }
 vec3 leafColor(vec4 t, float tint, float cell){
   bool con = cell < 1.5;
   vec3 c = t.rgb * (con ? uConTint : uLeafTint);
@@ -69,7 +70,7 @@ ${LEAF}
 void main(){
   if (vP.y < uClip) discard;
   float on = uCov > 0.5 ? vF.x : 1.0; if (on > vF.x && ign(gl_FragCoord.xy) > vF.x) discard;
-  vec3 alb; float a = 1.0; vec3 N = normalize(vN); float leaf = step(0.5, vI.x);
+  vec3 alb; float a = 1.0, grain = 1.0; vec3 N = normalize(vN); float leaf = step(0.5, vI.x);
   float nk = 1.0; if (leaf > 0.5) { float nd = distance(vP, uCam); nk = uCov > 0.5 ? smoothstep(0.9, 2.9, nd) : smoothstep(1.5, 2.0, nd); if (nk < 0.12 || (nk < 0.98 && uCov < 0.5 && ign(gl_FragCoord.xy + 31.0) >= nk)) discard; } // branches right in front of the face give way
   if (leaf > 0.5) {
     vec4 t = texture(uLeaf, vUv); float ce = cellOf(vUv);
@@ -80,15 +81,19 @@ void main(){
       a = mix(hard, min(1.0, t.a * 1.18 * hole), uCov * smoothstep(1.2, 3.2, l)); if (a < 0.12) discard; // from afar foliage has soft, see-through edges
     }
     alb = leafColor(t, vI.z, ce);
-  } else alb = texture(uBark, vec3(vUv, vI.w)).rgb;
+  } else {
+    alb = texture(uBark, vec3(vUv, vI.w)).rgb; float e = smoothstep(9.0, 2.5, distance(vP, uCam)); // close to the eye the bark gets finer grain on top, so that it never looks smeared
+    if (e > 0.0) { const vec3 L = vec3(0.3, 0.6, 0.1); float m = dot(textureLod(uBark, vec3(vUv, vI.w), 7.0).rgb, L), f = dot(texture(uBark, vec3(vUv * vec2(3.0, 4.3) + 0.37, vI.w)).rgb, L) / m, g = dot(texture(uBark, vec3(vUv * vec2(9.0, 11.7) + 0.11, vI.w)).rgb, L) / m; grain = mix(1.0, clamp(0.12 + 0.50 * f + 0.38 * g, 0.35, 1.9), e); alb *= grain; }
+  }
   vec3 v = normalize(uCam - vP);
   if (dot(N, v) < 0.0 && leaf > 0.5) N = normalize(mix(N, -N, 0.35));
   float moss = (1.0 - leaf) * smoothstep(2.2, 0.0, vF.y) * (1.0 - uSnowT); alb = mix(alb, vec3(0.045, 0.065, 0.02), moss * 0.55 * smoothstep(-0.2, 0.6, N.z));
   float up = clamp(N.y, 0.0, 1.0); float sn = 0.0;
   if (uSnowT > 0.0) {
-    float nz = texture(uNoise, vP.xz * 0.23 + vP.y * 0.11 + uOrg * 0.23).g;
-    sn = uSnowT * (leaf > 0.5 ? smoothstep(0.52, 0.86, up * 0.62 + nz * 0.62 - 0.06 + dot(texture(uLeaf, vUv).rgb, vec3(0.5))) * (cellOf(vUv) < 1.5 ? 0.92 : 0.30) : smoothstep(0.45, 0.85, up + nz * 0.4 - 0.1) * 0.9 + 0.25 * smoothstep(0.62, 0.8, nz) * step(0.2, dot(N.xz, uWind.xy)));
-    alb = mix(alb, vec3(0.82, 0.86, 0.92), sn);
+    vec3 white = vec3(0.82, 0.86, 0.92);
+    if (leaf > 0.5) { float q = texture(uNoise, vUv * 3.0 + vF.y * 0.13).g; sn = leafSnow(up, q, cellOf(vUv)); white *= 0.74 + 0.46 * q; } // small clumps with needles between them, as on the baked pictures
+    else { float nz = texture(uNoise, vP.xz * 0.23 + vP.y * 0.11 + uOrg * 0.23).g + (1.0 - grain) * 0.16; sn = uSnowT * (smoothstep(0.45, 0.85, up + nz * 0.4 - 0.1) * 0.9 + 0.25 * smoothstep(0.62, 0.8, nz) * step(0.2, dot(N.xz, uWind.xy))); }
+    alb = mix(alb, white, sn);
   }
   float nl = dot(N, uSun), ao = vI.y;
   float sh = sunShadow(vP, N * 0.6 + uSun * 0.4);
@@ -118,7 +123,7 @@ void main(){
   vec3 alb; vec3 N = normalize(vN); if (!gl_FrontFacing && vI.x < 0.5) N = -N;
   if (vI.x > 0.5) { vec4 t = texture(uLeaf, vUv); float ce = cellOf(vUv); if (ce > 4.5 && ce < 5.5 ? twigA(t.a, vUv) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : t.a * (ce > 0.5 && ce < 4.5 ? 0.66 + 0.68 * texture(uNoise, vUv * vec2(7.0, 3.5) + vI.z * 3.0).b : 1.0) < 0.36) discard; alb = leafColor(t, uTint, cellOf(vUv)); if (dot(N, uView) < 0.0) N = normalize(mix(N, -N, 0.35)); }
   else alb = texture(uBark, vec3(vUv, vI.w)).rgb;
-  if (uSnowT > 0.0) { float nz = texture(uNoise, vUv * 3.0 + vY * 0.13).g; float s = uSnowT * (vI.x > 0.5 ? smoothstep(0.52, 0.86, clamp(N.y, 0.0, 1.0) * 0.62 + nz * 0.62 - 0.06) * (cellOf(vUv) < 1.5 ? 0.92 : 0.30) : smoothstep(0.45, 0.85, N.y + nz * 0.4 - 0.1)); alb = mix(alb, vec3(0.82, 0.86, 0.92), s); }
+  if (uSnowT > 0.0) { float nz = texture(uNoise, vUv * 3.0 + vY * 0.13).g; float s = vI.x > 0.5 ? leafSnow(clamp(N.y, 0.0, 1.0), nz, cellOf(vUv)) : uSnowT * smoothstep(0.45, 0.85, N.y + nz * 0.4 - 0.1); alb = mix(alb, vec3(0.82, 0.86, 0.92) * (vI.x > 0.5 ? 0.74 + 0.46 * nz : 1.0), s); }
   ${n ? 'o = vec4(N * 0.5 + 0.5, 1.0); o.rgb *= 1.0; ' : 'o = vec4(sqrt(clamp(alb * mix(1.0, vI.z, 0.0), 0.0, 1.0)), 1.0);'}
 }`;
 
@@ -181,7 +186,7 @@ export class Plants {
     this.E = engine; this.T = terrain; this.S = season; this.tex = tex;
     this.chunks = new Map();
     this.kits = makeTrees(season.snow > 0);
-    this.radius = 2600; this.nearR = [26, 105];
+    this.radius = 2600; this.nearR = [28, 113];
     const U = engine.U;
     const winter = season.snow > 0;
     this.TU = {
@@ -190,7 +195,7 @@ export class Plants {
       uEff: { value: 1 }, uCov: { value: engine.q.msaa > 0 ? 1 : 0 }
     };
     this.IU = { uKind: { value: [] }, uImpC: { value: null }, uImpN: { value: null }, uLeafy: { value: 1 }, uAtl: { value: 1 }, uBare: { value: winter ? 1 : 0 }, uCov: this.TU.uCov };
-    this.fade3 = { value: new THREE.Vector2(92, 105) };
+    this.fade3 = { value: new THREE.Vector2(99, 113) };
     this.group = new THREE.Group(); engine.scene.add(this.group);
     const a2c = engine.q.msaa > 0;
     const mk = (fade, near) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: T_FRAG, side: THREE.DoubleSide, alphaToCoverage: a2c, uniforms: { ...U, ...this.TU, uFadeR: fade, uNear: near } });
@@ -228,8 +233,11 @@ export class Plants {
 
   bake() {
     const r = this.E.r, N = 2048, C = N / VIEWS;
-    const mk = () => new THREE.WebGLRenderTarget(N, N, { samples: 4, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, depthBuffer: true });
+    const mk = () => new THREE.WebGLRenderTarget(N, N, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, depthBuffer: false });
     const rc = this.bakeC = mk(), rn = this.bakeN = mk();
+    // drawn into one smoothed buffer and copied from there; that buffer takes over 130 MB, so the phone gets it back at once
+    const big = new THREE.WebGLRenderTarget(N, N, { samples: 4, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true });
+    const copy = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'precision highp float; uniform sampler2D uT; out vec4 o; void main(){ o = texelFetch(uT, ivec2(gl_FragCoord.xy), 0); }', uniforms: { uT: { value: big.texture } }, depthTest: false, depthWrite: false });
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200), sc = new THREE.Scene();
     const uv = { ...this.TU, uTint: { value: 0.5 }, uView: { value: new THREE.Vector3() }, uNoise: this.E.U.uNoise };
     const mats = [0, 1].map((n) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BK_VERT, fragmentShader: BK_FRAG(n), side: THREE.DoubleSide, uniforms: uv }));
@@ -238,7 +246,7 @@ export class Plants {
     r.setClearColor(0x000000, 0);
     this.IU.uKind.value = this.kits.slice(0, KINDS).map((k) => { const s = Math.max(k.h * 1.03, k.w) * 1.02; return new THREE.Vector4(s, 0.012, k.h, 0); });
     [rc, rn].forEach((rt, n) => {
-      r.setRenderTarget(rt); rt.scissorTest = false; rt.viewport.set(0, 0, N, N); r.clear(true, true, false);
+      big.scissorTest = false; big.viewport.set(0, 0, N, N); r.setRenderTarget(big); r.clear(true, true, false);
       mesh.material = mats[n];
       this.kits.slice(0, KINDS).forEach((k, ki) => {
         const s = this.IU.uKind.value[ki].x;
@@ -249,13 +257,13 @@ export class Plants {
           const dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); uv.uView.value.copy(dir);
           cam.left = -s / 2; cam.right = s / 2; cam.bottom = -s * 0.012; cam.top = s * (1 - 0.012); cam.updateProjectionMatrix();
           cam.position.copy(dir).multiplyScalar(d); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
-          rt.viewport.set(v * C, ki * C, C, C); rt.scissor.set(v * C, ki * C, C, C); rt.scissorTest = true;
-          r.setRenderTarget(rt); r.render(sc, cam);
+          big.viewport.set(v * C, ki * C, C, C); big.scissor.set(v * C, ki * C, C, C); big.scissorTest = true;
+          r.setRenderTarget(big); r.render(sc, cam);
         }
       });
+      this.E.pass(copy, rt);
     });
-    rc.scissorTest = rn.scissorTest = false;
-    r.setRenderTarget(null); r.setClearColor(oldC, oldA);
+    r.setRenderTarget(null); big.dispose(); copy.dispose(); r.setClearColor(oldC, oldA);
     this.IU.uImpC.value = rc.texture; this.IU.uImpN.value = rn.texture;
     mats.forEach((m) => m.dispose());
   }
