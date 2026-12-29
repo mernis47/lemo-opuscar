@@ -1,0 +1,94 @@
+// Shared shader code: light, sky colour, haze, shadows, noise.
+// Every material in the game includes these, so the whole scene is lit the same way.
+export const COMMON = /* glsl */ `
+#define PI 3.14159265
+uniform vec3 uSun;        // direction to the sun (or moon)
+uniform vec3 uSunCol;     // its light on the ground
+uniform vec3 uAmbUp;      // light from the sky above
+uniform vec3 uAmbSide;    // light from the horizon
+uniform vec3 uAmbDown;    // light bounced from the ground
+uniform vec3 uCam;        // eye, relative to the floating origin
+uniform vec2 uOrg;        // floating origin, wrapped for texture lookups
+uniform sampler2D uSkyLut;
+uniform sampler2D uNoise;
+uniform vec4 uFog;        // haze density, blue share, mist density, mist height
+uniform float uTime;
+uniform vec4 uWind;       // direction x z, strength, gust phase
+uniform float uClip;      // reflection pass: drop everything under the water
+uniform float uThermal;
+uniform float uExposure;
+
+vec3 skyLut(vec3 d){
+  float y = clamp(d.y, -1.0, 1.0);
+  vec2 h = d.xz / max(1e-4, length(d.xz));
+  vec2 s = uSun.xz / max(1e-4, length(uSun.xz));
+  float u = sqrt(clamp(0.5 - 0.5 * dot(h, s), 0.0, 1.0));
+  float v = 0.5 + 0.5 * sign(y) * sqrt(abs(y));
+  return texture(uSkyLut, vec2(u * 0.984 + 0.008, v * 0.984 + 0.008)).rgb;
+}
+vec3 ambient(vec3 n){
+  vec3 c = mix(uAmbSide, n.y > 0.0 ? uAmbUp : uAmbDown, abs(n.y));
+  return c;
+}
+// distance haze plus low mist lying in the valleys
+vec3 haze(vec3 col, vec3 p){
+  vec3 v = p - uCam;
+  float d = length(v);
+  vec3 dir = v / max(d, 1e-3);
+  vec3 ext = vec3(1.0 - uFog.y * 0.55, 1.0 - uFog.y * 0.25, 1.0) ;
+  vec3 T = exp(-d * uFog.x * ext);
+  // mist: density falls with height, integrated along the ray
+  float k = 1.0 / uFog.w;
+  float a = uFog.z * exp(-max(uCam.y, 0.0) * k);
+  float yd = v.y * k;
+  float od = a * d * (abs(yd) > 0.01 ? (1.0 - exp(-yd)) / yd : 1.0);
+  T *= exp(-clamp(od, 0.0, 12.0));
+  vec3 hd = normalize(vec3(dir.x, max(dir.y, 0.0) * 0.6 + 0.03, dir.z));
+  vec3 air = skyLut(hd);
+  return col * T + air * (1.0 - T);
+}
+vec3 thermal(vec3 c, float heat){
+  float l = dot(c, vec3(0.3, 0.6, 0.1));
+  float g = mix(0.05 + 0.16 * clamp(l * uExposure, 0.0, 1.0), 1.0, heat);
+  return vec3(g) / uExposure;
+}
+float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+`;
+
+export const SHADOW = /* glsl */ `
+uniform highp sampler2DShadow uSh0;
+uniform highp sampler2DShadow uSh1;
+uniform mat4 uShM0;
+uniform mat4 uShM1;
+uniform vec4 uShP;   // texel size 0, texel size 1, strength, soft
+float shTap(highp sampler2DShadow m, vec3 c, float t){
+  float s = texture(m, vec3(c.xy + vec2(-0.5, -1.5) * t, c.z));
+  s += texture(m, vec3(c.xy + vec2(1.5, -0.5) * t, c.z));
+  s += texture(m, vec3(c.xy + vec2(0.5, 1.5) * t, c.z));
+  s += texture(m, vec3(c.xy + vec2(-1.5, 0.5) * t, c.z));
+  return s * 0.25;
+}
+float sunShadow(vec3 p, vec3 n){
+  float nl = clamp(dot(n, uSun), 0.0, 1.0);
+  vec3 q = p + n * (0.03 + 0.05 * (1.0 - nl));
+  vec3 c = (uShM0 * vec4(q, 1.0)).xyz;
+  vec2 e = abs(c.xy - 0.5);
+  float r = 1.0;
+  if (max(e.x, e.y) < 0.485 && c.z < 1.0) r = shTap(uSh0, c, uShP.x);
+  else {
+    q = p + n * 0.35;
+    c = (uShM1 * vec4(q, 1.0)).xyz;
+    e = abs(c.xy - 0.5);
+    float m = max(e.x, e.y);
+    if (m < 0.49 && c.z < 1.0) r = mix(shTap(uSh1, c, uShP.y), 1.0, smoothstep(0.42, 0.49, m));
+  }
+  return mix(1.0, r, uShP.z);
+}
+`;
+
+// Fullscreen triangle vertex shader
+export const FS_VERT = /* glsl */ `
+out vec2 vUv;
+void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+`;

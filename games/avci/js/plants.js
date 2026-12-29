@@ -1,0 +1,354 @@
+// Forests: full shapes nearby (or where a scope looks), baked pictures to the far hills.
+import * as THREE from '../lib/three.module.js';
+import { COMMON, SHADOW } from './glsl.js';
+import { makeTrees } from './treekit.js';
+import { TREE, PROP } from './tile-build.js';
+import { LAYER } from './engine.js';
+
+const CH = 256, KINDS = 8, ALL = 10, VIEWS = 8; // kinds 8 and 9 (fern, reed) are drawn only nearby
+
+const WIND = /* glsl */ `
+vec3 sway(vec3 p, vec3 base, float leaf, float flex, float s){
+  float ph = base.x * 0.071 + base.z * 0.053;
+  float g = 0.55 + 0.45 * sin(uTime * 0.53 + ph * 1.7) + 0.35 * sin(uTime * 1.31 + ph * 3.1);
+  float h = p.y;
+  p.xz += uWind.xy * uWind.z * h * h * 0.0021 * g / max(s, 0.3);
+  p.x += sin(uTime * 1.9 + ph * 9.0) * h * 0.0016 * uWind.z;
+  if (leaf > 0.5) p += vec3(sin(uTime * 2.7 + p.x * 2.1 + ph * 5.0), sin(uTime * 3.3 + p.z * 2.4), cos(uTime * 2.3 + p.y * 1.9)) * flex * 0.045 * uWind.z;
+  return p;
+}`;
+
+const T_VERT = /* glsl */ `
+in vec4 aInfo; in vec4 iA; in vec4 iB;
+${COMMON}
+uniform float uEff; uniform vec2 uFadeR;
+out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vI; out vec2 vF;
+${WIND}
+void main(){
+  vec3 p = position * iA.w; float c = iB.x, s = iB.y;
+  p.xz = vec2(c * p.x - s * p.z, s * p.x + c * p.z);
+  p = sway(p, iA.xyz, aInfo.x, aInfo.y, iA.w);
+  vec3 n = normal; n.xz = vec2(c * n.x - s * n.z, s * n.x + c * n.z);
+  vP = p + iA.xyz; vN = n; vUv = uv; vI = vec4(aInfo.x, aInfo.z, iB.z, aInfo.w);
+  float d = distance(iA.xyz, uCam) * uEff; // closer than it looks when zoomed
+  vF = vec2(smoothstep(uFadeR.x, uFadeR.y, d), position.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+}`;
+
+const LEAF = /* glsl */ `
+uniform sampler2D uLeaf; uniform highp sampler2DArray uBark; uniform vec3 uLeafTint; uniform vec3 uConTint; uniform float uSnowT; uniform float uAutumn; uniform vec2 uLeafN;
+float mipA(vec2 uv, vec2 n, float a){ vec2 dx = dFdx(uv) * n, dy = dFdy(uv) * n; float l = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); return a * (1.0 + l * 0.07); }
+float cellOf(vec2 uv){ return floor(uv.x * 4.0) + floor(uv.y * 2.0) * 4.0; }
+vec3 leafColor(vec4 t, float tint, float cell){
+  bool con = cell < 1.5;
+  vec3 c = t.rgb * (con ? uConTint : uLeafTint);
+  if (!con && uAutumn > 0.0 && cell < 4.5) { // each tree turns at its own pace
+    float l = dot(t.rgb, vec3(0.3, 0.6, 0.1));
+    vec3 a = cell < 2.5 ? mix(vec3(1.55, 1.10, 0.16), vec3(1.75, 0.80, 0.10), tint) : cell < 3.5 ? mix(vec3(1.45, 0.62, 0.15), vec3(0.95, 0.45, 0.18), tint) : mix(vec3(1.65, 0.50, 0.12), vec3(1.5, 0.85, 0.14), tint);
+    c = mix(c, a * l * 1.25, uAutumn * smoothstep(-0.25, 0.25, tint - 0.12));
+  }
+  if (cell > 4.5 && cell < 5.5) c = t.rgb * vec3(0.52, 0.46, 0.42); // bare twigs
+  return c * (0.80 + 0.42 * fract(tint * 7.31));
+}`;
+
+const T_FRAG = /* glsl */ `
+precision highp float;
+in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vI; in vec2 vF; out vec4 outColor;
+${COMMON}
+${SHADOW}
+${LEAF}
+void main(){
+  if (vP.y < uClip) discard;
+  if (vF.x > 0.001 && ign(gl_FragCoord.xy) < vF.x) discard;
+  vec3 alb; float a = 1.0; vec3 N = normalize(vN); float leaf = step(0.5, vI.x);
+  if (leaf > 0.5) {
+    vec4 t = texture(uLeaf, vUv); a = mipA(vUv, uLeafN, t.a);
+    a = clamp((a - 0.46) / max(fwidth(a), 0.06) + 0.5, 0.0, 1.0); if (a < 0.12) discard;
+    alb = leafColor(t, vI.z, cellOf(vUv));
+  } else alb = texture(uBark, vec3(vUv, vI.w)).rgb;
+  vec3 v = normalize(uCam - vP);
+  if (dot(N, v) < 0.0 && leaf > 0.5) N = normalize(mix(N, -N, 0.35));
+  float moss = (1.0 - leaf) * smoothstep(2.2, 0.0, vF.y) * (1.0 - uSnowT); alb = mix(alb, vec3(0.045, 0.065, 0.02), moss * 0.55 * smoothstep(-0.2, 0.6, N.z));
+  float up = clamp(N.y, 0.0, 1.0); float sn = 0.0;
+  if (uSnowT > 0.0) {
+    float nz = texture(uNoise, vP.xz * 0.23 + vP.y * 0.11 + uOrg * 0.23).g;
+    sn = uSnowT * (leaf > 0.5 ? smoothstep(0.52, 0.86, up * 0.62 + nz * 0.62 - 0.06 + dot(texture(uLeaf, vUv).rgb, vec3(0.5))) * (cellOf(vUv) < 1.5 ? 0.92 : 0.22) : smoothstep(0.45, 0.85, up + nz * 0.4 - 0.1) * 0.9 + 0.25 * smoothstep(0.62, 0.8, nz) * step(0.2, dot(N.xz, uWind.xy)));
+    alb = mix(alb, vec3(0.82, 0.86, 0.92), sn);
+  }
+  float nl = dot(N, uSun), ao = vI.y;
+  float sh = sunShadow(vP, N * 0.6 + uSun * 0.4);
+  float wrap = leaf > 0.5 ? clamp((nl + 0.35) / 1.35, 0.0, 1.0) : max(nl, 0.0);
+  vec3 col = alb * (uSunCol * wrap * sh * mix(1.0, 0.55 + 0.45 * ao, leaf) + ambient(N) * ao) / PI;
+  if (leaf > 0.5) { // light shining through the leaves
+    float tr = pow(clamp(dot(-v, uSun), 0.0, 1.0), 3.0) * 0.9 + 0.22;
+    col += alb * vec3(1.15, 1.2, 0.55) * uSunCol * sh * tr * ao * 0.32 * (1.0 - sn) * clamp(1.0 - wrap * 0.6, 0.0, 1.0) / PI * 1.6;
+  }
+  if (uThermal > 0.5) { outColor = vec4(thermal(alb * 0.7, 0.0), a); return; }
+  outColor = vec4(haze(col, vP), a);
+}`;
+
+const SH_FRAG = /* glsl */ `
+precision highp float; in vec2 vUv; in vec4 vI; out vec4 o; uniform sampler2D uLeaf;
+void main(){ if (vI.x > 0.5 && texture(uLeaf, vUv).a < 0.4) discard; o = vec4(1.0); }`;
+
+// baking the far pictures
+const BK_VERT = /* glsl */ `
+in vec4 aInfo; out vec3 vN; out vec2 vUv; out vec4 vI; out float vY;
+void main(){ vN = normal; vUv = uv; vI = aInfo; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const BK_FRAG = (n) => /* glsl */ `
+precision highp float; in vec3 vN; in vec2 vUv; in vec4 vI; in float vY; out vec4 o;
+uniform float uTint; uniform vec3 uView; uniform sampler2D uNoise;
+${LEAF}
+void main(){
+  vec3 alb; vec3 N = normalize(vN); if (!gl_FrontFacing && vI.x < 0.5) N = -N;
+  if (vI.x > 0.5) { vec4 t = texture(uLeaf, vUv); if (t.a < 0.33) discard; alb = leafColor(t, uTint, cellOf(vUv)); if (dot(N, uView) < 0.0) N = normalize(mix(N, -N, 0.35)); }
+  else alb = texture(uBark, vec3(vUv, vI.w)).rgb;
+  if (uSnowT > 0.0) { float nz = texture(uNoise, vUv * 3.0 + vY * 0.13).g; float s = uSnowT * (vI.x > 0.5 ? smoothstep(0.52, 0.86, clamp(N.y, 0.0, 1.0) * 0.62 + nz * 0.62 - 0.06) * (cellOf(vUv) < 1.5 ? 0.92 : 0.22) : smoothstep(0.45, 0.85, N.y + nz * 0.4 - 0.1)); alb = mix(alb, vec3(0.82, 0.86, 0.92), s); }
+  ${n ? 'o = vec4(N * 0.5 + 0.5, 1.0); o.rgb *= 1.0; ' : 'o = vec4(sqrt(clamp(alb * mix(1.0, vI.z, 0.0), 0.0, 1.0)), 1.0);'}
+}`;
+
+const I_VERT = /* glsl */ `
+in vec4 iA; in vec4 iB; // position scale | cos sin tint kind
+${COMMON}
+uniform vec4 uKind[${KINDS}]; uniform float uEff; uniform vec2 uFadeR; uniform vec4 uChunk; uniform float uAtl;
+out vec2 vUv; out vec3 vP; out vec4 vR; out vec2 vC;
+void main(){
+  vec4 K = uKind[int(iB.w + 0.5)];
+  vec3 b = iA.xyz + vec3(uChunk.x, 0.0, uChunk.y);
+  vec3 to = uCam - b; float dh = length(to.xz);
+  float d = length(to) * uEff;
+  float f = smoothstep(uFadeR.x, uFadeR.y, d);
+  vec2 dir = to.xz / max(dh, 0.01);
+  vec3 r = vec3(dir.y, 0.0, -dir.x);
+  float s = iA.w * K.x * uChunk.z;
+  vec3 p = b + r * position.x * s + vec3(0.0, (position.y - K.y) * s, 0.0);
+  float ph = b.x * 0.071 + b.z * 0.053; p.xz += uWind.xy * uWind.z * position.y * position.y * s * s * 0.0021 * (0.55 + 0.45 * sin(uTime * 0.53 + ph * 1.7));
+  // which of the baked sides faces us
+  vec2 l = vec2(iB.x * dir.x + iB.y * dir.y, -iB.y * dir.x + iB.x * dir.y);
+  float a = atan(l.y, l.x) / 6.2831853 * float(${VIEWS}); float v = mod(floor(a + 0.5), float(${VIEWS}));
+  vUv = (vec2(v, iB.w) + vec2(position.x + 0.5, position.y) * 0.992 + 0.004) / float(${VIEWS});
+  vP = p; vR = vec4(iB.xy, iB.z, f); vC = vec2(position.x, position.y);
+  gl_Position = f <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`;
+const I_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vUv; in vec3 vP; in vec4 vR; in vec2 vC; out vec4 outColor;
+${COMMON}
+${SHADOW}
+uniform sampler2D uImpC; uniform sampler2D uImpN; uniform float uLeafy;
+void main(){
+  if (vP.y < uClip) discard;
+  vec4 t = texture(uImpC, vUv); vec2 dx = dFdx(vUv) * 2048.0, dy = dFdy(vUv) * 2048.0; float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
+  float a = t.a * (1.0 + lod * 0.16);
+  a = clamp((a - 0.45) / max(fwidth(a), 0.08) + 0.5, 0.0, 1.0); if (a < 0.1) discard;
+  if (vR.w < 0.999 && ign(gl_FragCoord.xy) > vR.w) discard;
+  vec3 alb = t.rgb / max(t.a, 0.02); alb *= alb; alb *= 0.82 + 0.4 * fract(vR.z * 7.31);
+  vec3 n = texture(uImpN, vUv).rgb / max(t.a, 0.02) * 2.0 - 1.0; n = normalize(n + vec3(0.0, 0.0001, 0.0));
+  vec3 N = vec3(vR.x * n.x - vR.y * n.z, n.y, vR.y * n.x + vR.x * n.z);
+  float ao = mix(0.55, 1.0, smoothstep(0.0, 0.75, vC.y));
+  float nl = clamp((dot(N, uSun) + 0.30) / 1.30, 0.0, 1.0);
+  vec3 vd = normalize(uCam - vP);
+  float sh = mix(1.0, 0.45 + 0.55 * smoothstep(0.15, 0.7, vC.y), uLeafy); // lower branches sit in the shade of neighbours
+  float d = distance(vP, uCam);
+  if (d < 220.0) sh *= sunShadow(vP, uSun);
+  vec3 col = alb * (uSunCol * nl * sh * 0.86 + ambient(N) * ao) / PI;
+  col += alb * vec3(1.1, 1.15, 0.6) * uSunCol * (pow(clamp(dot(-vd, uSun), 0.0, 1.0), 3.0) * 0.30 + 0.05) * sh / PI;
+  if (uThermal > 0.5) { outColor = vec4(thermal(alb * 0.7, 0.0), a); return; }
+  outColor = vec4(haze(col, vP), a);
+}`;
+
+export class Plants {
+  constructor(engine, terrain, season, tex, props) {
+    this.E = engine; this.T = terrain; this.S = season; this.tex = tex;
+    this.chunks = new Map();
+    this.kits = makeTrees(season.snow > 0);
+    this.radius = 2600; this.nearR = [30, 105];
+    const U = engine.U;
+    const winter = season.snow > 0;
+    this.TU = {
+      uLeaf: { value: tex.leaf }, uBark: { value: tex.bark }, uLeafTint: { value: new THREE.Vector3().fromArray(season.leaf) },
+      uConTint: { value: new THREE.Vector3(1, 1, 1) }, uSnowT: { value: winter ? 1 : 0 }, uAutumn: { value: season.id === 'autumn' ? 1 : 0 }, uLeafN: { value: new THREE.Vector2(2048, 1024) },
+      uEff: { value: 1 }
+    };
+    this.IU = { uKind: { value: [] }, uImpC: { value: null }, uImpN: { value: null }, uLeafy: { value: 1 }, uAtl: { value: 1 } };
+    this.fade3 = { value: new THREE.Vector2(92, 105) };
+    this.group = new THREE.Group(); engine.scene.add(this.group);
+    const a2c = engine.q.msaa > 0;
+    const mk = (fade) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: T_FRAG, side: THREE.DoubleSide, alphaToCoverage: a2c, uniforms: { ...U, ...this.TU, uFadeR: fade } });
+    this.mat0 = mk({ value: new THREE.Vector2(1e5, 1e6) }); this.mat1 = mk(this.fade3);
+    this.matS = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: SH_FRAG, side: THREE.DoubleSide, uniforms: { ...U, ...this.TU, uFadeR: { value: new THREE.Vector2(1e5, 1e6) } } });
+    this.matS.colorWrite = false;
+    this.matI = (chunk) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: I_VERT, fragmentShader: I_FRAG, alphaToCoverage: a2c, uniforms: { ...U, ...this.IU, uEff: this.TU.uEff, uFadeR: this.fade3, uChunk: { value: chunk } } });
+    this.sets = [];
+    for (let k = 0; k < ALL; k++) {
+      const cap = k > 7 ? [260, 700] : [k === TREE.BUSH ? 220 : 160, k === TREE.BUSH ? 700 : 1100];
+      this.sets.push([0, 1].map((l) => {
+        const g = new THREE.InstancedBufferGeometry(), src = this.kits[k].lod[l];
+        for (const n of ['position', 'normal', 'uv', 'aInfo']) g.setAttribute(n, src.attributes[n]);
+        g.setIndex(src.index);
+        const A = new THREE.InstancedBufferAttribute(new Float32Array(cap[l] * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(cap[l] * 4), 4);
+        A.setUsage(THREE.DynamicDrawUsage); B.setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute('iA', A); g.setAttribute('iB', B); g.instanceCount = 0;
+        const m = new THREE.Mesh(g, l ? this.mat1 : this.mat0); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = l ? 11 : 10;
+        m.layers.set(LAYER.NOMIRROR);
+        this.group.add(m);
+        const s = new THREE.Mesh(g, this.matS); s.frustumCulled = false; s.matrixAutoUpdate = false; s.layers.set(LAYER.SHADOW); this.group.add(s);
+        return { g, A, B, n: 0, cap: cap[l], m, s };
+      }));
+    }
+    this.quad = new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]);
+    this.quadA = new THREE.BufferAttribute(this.quad, 3); this.quadI = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
+    this.lastPos = new THREE.Vector3(1e9, 0, 0); this.lastDir = new THREE.Vector3(); this.lastZoom = 0;
+    this.bake();
+  }
+
+  bake() {
+    const r = this.E.r, N = 2048, C = N / VIEWS;
+    const mk = () => new THREE.WebGLRenderTarget(N, N, { samples: 4, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, depthBuffer: true });
+    const rc = this.bakeC = mk(), rn = this.bakeN = mk();
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200), sc = new THREE.Scene();
+    const uv = { ...this.TU, uTint: { value: 0.5 }, uView: { value: new THREE.Vector3() }, uNoise: this.E.U.uNoise };
+    const mats = [0, 1].map((n) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BK_VERT, fragmentShader: BK_FRAG(n), side: THREE.DoubleSide, uniforms: uv }));
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mats[0]); mesh.frustumCulled = false; sc.add(mesh);
+    const oldA = r.getClearAlpha(), oldC = new THREE.Color(); r.getClearColor(oldC);
+    r.setClearColor(0x000000, 0);
+    this.IU.uKind.value = this.kits.slice(0, KINDS).map((k) => { const s = Math.max(k.h * 1.03, k.w) * 1.02; return new THREE.Vector4(s, 0.012, k.h, 0); });
+    [rc, rn].forEach((rt, n) => {
+      r.setRenderTarget(rt); rt.scissorTest = false; rt.viewport.set(0, 0, N, N); r.clear(true, true, false);
+      mesh.material = mats[n];
+      this.kits.slice(0, KINDS).forEach((k, ki) => {
+        const s = this.IU.uKind.value[ki].x;
+        mesh.geometry = k.lod[0];
+        uv.uTint.value = ki === TREE.OAK ? 0.45 : 0.55;
+        for (let v = 0; v < VIEWS; v++) {
+          const a = (v / VIEWS) * Math.PI * 2, d = 80;
+          const dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); uv.uView.value.copy(dir);
+          cam.left = -s / 2; cam.right = s / 2; cam.bottom = -s * 0.012; cam.top = s * (1 - 0.012); cam.updateProjectionMatrix();
+          cam.position.copy(dir).multiplyScalar(d); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+          rt.viewport.set(v * C, ki * C, C, C); rt.scissor.set(v * C, ki * C, C, C); rt.scissorTest = true;
+          r.setRenderTarget(rt); r.render(sc, cam);
+        }
+      });
+    });
+    rc.scissorTest = rn.scissorTest = false;
+    r.setRenderTarget(null); r.setClearColor(oldC, oldA);
+    this.IU.uImpC.value = rc.texture; this.IU.uImpN.value = rn.texture;
+    mats.forEach((m) => m.dispose());
+  }
+
+  key(i, j) { return i + ':' + j; }
+
+  addChunk(i, j, d) {
+    const c = { i, j, x: i * CH, z: j * CH, trees: null, props: null, mesh: null, job: null };
+    this.chunks.set(this.key(i, j), c);
+    c.job = this.T.requestPlants(c.x, c.z, CH, {}, (m) => {
+      c.job = null; c.trees = m.trees; c.props = m.props; c.n = m.trees.length / 8; c.min = m.min; c.max = m.max;
+      if (c.n) {
+        const n = c.n, A = new Float32Array(n * 4), B = new Float32Array(n * 4);
+        // shuffled, so that far chunks may draw only a part
+        const ord = new Uint32Array(n); for (let k = 0; k < n; k++) ord[k] = k;
+        for (let k = n - 1; k > 0; k--) { const q = (Math.imul(k, 2654435761) >>> 0) % (k + 1); const t = ord[k]; ord[k] = ord[q]; ord[q] = t; }
+        let m2 = 0;
+        for (let q = 0; q < n; q++) {
+          const k = ord[q] * 8, T = c.trees;
+          A[m2 * 4] = T[k] - c.x; A[m2 * 4 + 1] = T[k + 1]; A[m2 * 4 + 2] = T[k + 2] - c.z; A[m2 * 4 + 3] = T[k + 3];
+          B[m2 * 4] = Math.cos(T[k + 4]); B[m2 * 4 + 1] = Math.sin(T[k + 4]); B[m2 * 4 + 2] = T[k + 6]; B[m2 * 4 + 3] = T[k + 5]; m2++;
+        }
+        const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.quadA); g.setIndex(this.quadI);
+        g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = m2;
+        g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(CH * 0.72, (c.max - c.min) / 2 + 4));
+        c.uni = new THREE.Vector4(); c.mesh = new THREE.Mesh(g, this.matI(c.uni)); c.mesh.matrixAutoUpdate = false; c.mesh.renderOrder = 12; c.full = m2;
+        this.place(c); this.group.add(c.mesh);
+      }
+      if (this.onChunk) this.onChunk(c);
+      this.lastZoom = -1; this.ver = (this.ver || 0) + 1;
+    }, 2 + d / 130);
+  }
+
+  place(c) {
+    if (!c.mesh) return; const o = this.T.origin;
+    c.uni.x = c.x - o.x; c.uni.y = c.z - o.z; c.uni.z = c.uni.z || 1;
+    c.mesh.geometry.boundingSphere.center.set(c.x - o.x + CH / 2, (c.min + c.max) / 2, c.z - o.z + CH / 2);
+  }
+
+  setOrigin() { for (const c of this.chunks.values()) this.place(c); this.lastZoom = -1; this.ver = (this.ver || 0) + 1; }
+
+  update(eye, camera, zoom) {
+    const ci = Math.floor(eye.x / CH), cj = Math.floor(eye.z / CH), R = Math.ceil(this.radius / CH);
+    this.TU.uEff.value = 1 / zoom;
+    if (ci !== this.ci || cj !== this.cj || !this.filled) {
+      this.ci = ci; this.cj = cj; this.filled = true;
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+        const d = Math.hypot(i, j) * CH; if (d > this.radius) continue;
+        if (!this.chunks.has(this.key(ci + i, cj + j))) this.addChunk(ci + i, cj + j, d);
+      }
+      for (const [k, c] of this.chunks) if (Math.hypot(c.i - ci, c.j - cj) * CH > this.radius + CH * 1.5) {
+        if (c.job) c.job.dead = true;
+        if (c.mesh) { this.group.remove(c.mesh); c.mesh.geometry.deleteAttribute('position'); c.mesh.geometry.index = null; c.mesh.geometry.dispose(); c.mesh.material.dispose(); }
+        if (this.offChunk) this.offChunk(c);
+        this.chunks.delete(k);
+      }
+      for (const c of this.chunks.values()) if (c.mesh) { const d = Math.hypot(c.i - ci, c.j - cj) * CH, q = d < 1100 ? 1 : d < 1800 ? 0.66 : 0.45; c.mesh.geometry.instanceCount = Math.ceil(c.full * q); c.uni.z = d < 1100 ? 1 : d < 1800 ? 1.1 : 1.22; }
+    }
+    // choose the trees drawn with full shapes
+    const dir = this.d || (this.d = new THREE.Vector3()); camera.getWorldDirection(dir);
+    const moved = eye.distanceToSquared(this.lastPos) > 2.2 || Math.abs(zoom - this.lastZoom) > 0.02 || dir.dot(this.lastDir) < (zoom > 1.2 ? 1 - 0.0009 / zoom : 0.988);
+    if (!moved) return;
+    this.lastPos.copy(eye); this.lastZoom = zoom; this.lastDir.copy(dir);
+    const o = this.T.origin, r0 = this.nearR[0] * zoom, r1 = this.nearR[1] * zoom, max = r1 + 2;
+    const cosH = Math.cos(Math.min(1.5, Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)) + 0.10));
+    for (const s of this.sets) { s[0].n = 0; s[1].n = 0; }
+    const span = Math.ceil(max / CH);
+    for (let j = cj - span; j <= cj + span; j++) for (let i = ci - span; i <= ci + span; i++) {
+      const c = this.chunks.get(this.key(i, j)); if (!c || !c.trees) continue;
+      const T = c.trees;
+      for (let k = 0; k < T.length; k += 8) {
+        const dx = T[k] - eye.x, dz = T[k + 2] - eye.z, d2 = dx * dx + dz * dz;
+        if (d2 > max * max) continue;
+        const d = Math.sqrt(d2);
+        if (d > 34) { const dy = T[k + 1] + 6 - eye.y; const l = Math.sqrt(d2 + dy * dy); if ((dx * dir.x + dy * dir.y + dz * dir.z) / l < cosH - 9 / d) continue; }
+        const s = this.sets[T[k + 5]][d < r0 ? 0 : 1];
+        if (s.n >= s.cap) continue;
+        const q = s.n++ * 4;
+        s.A.array[q] = T[k] - o.x; s.A.array[q + 1] = T[k + 1]; s.A.array[q + 2] = T[k + 2] - o.z; s.A.array[q + 3] = T[k + 3];
+        s.B.array[q] = Math.cos(T[k + 4]); s.B.array[q + 1] = Math.sin(T[k + 4]); s.B.array[q + 2] = T[k + 6]; s.B.array[q + 3] = 0;
+      }
+      const P = c.props, lim = 62 * zoom;
+      for (let k = 0; k < P.length; k += 8) {
+        const kd = P[k + 5]; if (kd !== PROP.FERN && kd !== PROP.REED) continue;
+        const dx = P[k] - eye.x, dz = P[k + 2] - eye.z, d2 = dx * dx + dz * dz, lm = kd === PROP.REED ? lim * 2 : lim;
+        if (d2 > lm * lm) continue; const d = Math.sqrt(d2);
+        if (d > 12 && (dx * dir.x + dz * dir.z) / d < cosH - 4 / d - 0.1) continue;
+        const s = this.sets[kd === PROP.FERN ? 8 : 9][d < 16 * zoom ? 0 : 1]; if (s.n >= s.cap) continue;
+        const q = s.n++ * 4;
+        s.A.array[q] = P[k] - o.x; s.A.array[q + 1] = P[k + 1]; s.A.array[q + 2] = P[k + 2] - o.z; s.A.array[q + 3] = P[k + 3];
+        s.B.array[q] = Math.cos(P[k + 4]); s.B.array[q + 1] = Math.sin(P[k + 4]); s.B.array[q + 2] = P[k + 6]; s.B.array[q + 3] = 0;
+      }
+    }
+    for (const p of this.sets) for (const s of p) {
+      s.g.instanceCount = s.n; s.m.visible = s.s.visible = s.n > 0;
+      if (s.n) { s.A.clearUpdateRanges(); s.A.addUpdateRange(0, s.n * 4); s.A.needsUpdate = true; s.B.clearUpdateRanges(); s.B.addUpdateRange(0, s.n * 4); s.B.needsUpdate = true; }
+    }
+  }
+
+  // trees whose trunk is near a point: for bumping into, hiding behind, stopping bullets
+  near(x, z, r, fn) {
+    const i0 = Math.floor((x - r) / CH), i1 = Math.floor((x + r) / CH), j0 = Math.floor((z - r) / CH), j1 = Math.floor((z + r) / CH);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const c = this.chunks.get(this.key(i, j)); if (!c || !c.trees) continue; const T = c.trees;
+      for (let k = 0; k < T.length; k += 8) { const dx = T[k] - x, dz = T[k + 2] - z; if (dx * dx + dz * dz < r * r) fn(T, k, dx, dz); }
+    }
+  }
+
+  pending(maxD) {
+    let n = 0; for (const c of this.chunks.values()) if (c.job && Math.hypot(c.i - this.ci, c.j - this.cj) * CH <= maxD) n++; return n;
+  }
+
+  dispose() {
+    for (const c of this.chunks.values()) { if (c.job) c.job.dead = true; if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.material.dispose(); } }
+    this.chunks.clear(); this.E.scene.remove(this.group); this.bakeC.dispose(); this.bakeN.dispose();
+    for (const p of this.sets) for (const s of p) s.g.dispose();
+    [this.mat0, this.mat1, this.matS].forEach((m) => m.dispose());
+  }
+}
+export { CH };
