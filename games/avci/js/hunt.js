@@ -108,12 +108,17 @@ export class Hunt {
     this.fauna.bang(P.x, P.z, g.loud, supp); this.wasAware = null; if (s.set.cam && this.aim && w.ads > 0.8) { if (!this.cine) this.cine = new Cine(this.E); this.cine.start(this, b); }
   }
 
+  // where a short stretch of flight (q to p) meets a trunk, as a share of it; null if it meets none
+  trunk(q, p, g, end = 1) {
+    if (p[1] - g >= 26) return null; const dx = p[0] - q[0], dz = p[2] - q[2], L2 = dx * dx + dz * dz; let at = null; if (L2 > 1e-6) this.world.plants.near((p[0] + q[0]) / 2, (p[2] + q[2]) / 2, 3.4, (T, k) => { const K = TRUNK[T[k + 5]] || TRUNK[0]; if (!K[0]) return; const tx = T[k] - q[0], tz = T[k + 2] - q[2], u = cl((tx * dx + tz * dz) / L2, 0, 1); if (u >= end) return; const y = q[1] + (p[1] - q[1]) * u - T[k + 1], hT = K[1] * T[k + 3]; if (y < -0.5 || y > hT) return; const R = K[0] * T[k + 3] * (1 - 0.75 * Math.max(0, y) / hT); if (Math.hypot(tx - dx * u, tz - dz * u) < R) at = end = u; }); return at;
+  }
+  leafy(x, z, r = 3.4) { let any = false; this.world.plants.near(x, z, r, (T, k) => { if ((TRUNK[T[k + 5]] || TRUNK[0])[0]) any = true; }); return any; }
+
   fly(dt) {
     const O = this.world.origin, W = this.world, H = this.H; for (let i = this.bul.length - 1; i >= 0; i--) {
       const b = this.bul[i]; let left = dt, done = false; while (left > 0 && !done) {
         const h = Math.min(left, 0.0035); left -= h; b.step(h); const p = b.p, q = b.q, g = W.heightAt(p[0], p[2]), floor = Math.max(g, 0); let tEnd = 1, what = null; if (p[1] < floor) { const y0 = q[1] - Math.max(W.heightAt(q[0], q[2]), 0), y1 = p[1] - floor; tEnd = cl(y0 / Math.max(1e-6, y0 - y1), 0, 1); what = g < 0 ? 'water' : 'ground'; }
-        // trunks
-        if (p[1] - g < 26) { const mx = (p[0] + q[0]) / 2, mz = (p[2] + q[2]) / 2, dx = p[0] - q[0], dz = p[2] - q[2], L2 = dx * dx + dz * dz; if (L2 > 1e-6) W.plants.near(mx, mz, 3.4, (T, k) => { const K = TRUNK[T[k + 5]] || TRUNK[0]; if (!K[0]) return; const tx = T[k] - q[0], tz = T[k + 2] - q[2], u = cl((tx * dx + tz * dz) / L2, 0, 1); if (u >= tEnd) return; const y = q[1] + (p[1] - q[1]) * u - T[k + 1], hT = K[1] * T[k + 3]; if (y < -0.5 || y > hT) return; const R = K[0] * T[k + 3] * (1 - 0.75 * Math.max(0, y) / hT); if (Math.hypot(tx - dx * u, tz - dz * u) < R) { tEnd = u; what = 'wood'; } }); }
+        const wood = this.trunk(q, p, g, tEnd); if (wood !== null) { tEnd = wood; what = 'wood'; }
         // animals
         let hitA = null, hit = null; const cx = (p[0] + q[0]) / 2, cz = (p[2] + q[2]) / 2, seg = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
         for (const a of this.fauna.list) {

@@ -13,7 +13,7 @@ formats();
 export const lang = () => cur, dir = () => (cur === 'ar' ? 'rtl' : 'ltr');
 // the words for s; {0}, {1} are filled in from the arguments
 export const _ = (s, ...a) => { const r = (map && map[s]) || s; return a.length ? r.replace(/\{(\d)\}/g, (q, k) => a[k]) : r; };
-export const low = (s) => (cur === 'de' ? s : s.toLocaleLowerCase(LOC[cur] || cur));
+export const low = (s) => (cur === 'de' || /^Avrupa/.test(s) ? s : s.toLocaleLowerCase(LOC[cur] || cur)); // German nouns and names of places keep their capital
 
 export const n0 = (v) => F0.format(Math.round(v)), n1 = (v) => F1.format(v);
 export const dec = (v, d = 1) => (fixed[d] || (fixed[d] = new Intl.NumberFormat(LOC[cur] || cur, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false }))).format(v);

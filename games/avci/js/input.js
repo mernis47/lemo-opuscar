@@ -2,14 +2,14 @@
 // Also mouse and keyboard, for testing on a computer.
 export class Input {
   constructor(layer, stick) {
-    this.el = layer; this.stick = stick; this.knob = stick.firstElementChild; this.move = { x: 0, y: 0, run: false }; this.look = [0, 0]; this.on = false; this.rot = false; this.k = 1; this.W = innerWidth; this.vw = innerWidth; this.vh = innerHeight; this.safe = { t: 0, r: 0, b: 0, l: 0 }; this.left = false; this.touch = new Map(); this.keys = {}; this.pinch = 0; this.R = 56; this.lastTap = 0; this.lock = false; this.onTap = null;
+    this.el = layer; this.stick = stick; this.knob = stick.firstElementChild; this.move = { x: 0, y: 0, run: false }; this.look = [0, 0]; this.on = false; this.rot = 0; this.k = 1; this.W = innerWidth; this.H = innerHeight; this.vw = innerWidth; this.vh = innerHeight; this.safe = { t: 0, r: 0, b: 0, l: 0 }; this.left = false; this.touch = new Map(); this.keys = {}; this.pinch = 0; this.R = 56; this.lastTap = 0; this.lock = false; this.onTap = null;
     const o = { passive: false }; layer.addEventListener('touchstart', (e) => this.start(e), o); layer.addEventListener('touchmove', (e) => this.mv(e), o); layer.addEventListener('touchend', (e) => this.end(e), o); layer.addEventListener('touchcancel', (e) => this.end(e), o);
     layer.addEventListener('mousedown', (e) => { if (this.on) { this.drag = this.pt(e); } }); addEventListener('mousemove', (e) => { if (this.drag) { const p = this.pt(e); this.addLook(p[0] - this.drag[0], p[1] - this.drag[1]); this.drag = p; } }); addEventListener('mouseup', () => { this.drag = null; });
     addEventListener('keydown', (e) => { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (!e.repeat) { this.keys[e.code] = 1; if (this.on && this.onKey) this.onKey(e.code, true); } }); addEventListener('keyup', (e) => { this.keys[e.code] = 0; if (this.on && this.onKey) this.onKey(e.code, false); }); addEventListener('blur', () => { this.keys = {}; });
   }
-  // the game's own screen (vw x vh) may be turned by 90 degrees and drawn larger or smaller (k) on the page (W wide)
+  // the game's own screen (vw x vh) may be turned by 90 degrees (rot 1: clockwise, -1: the other way) and drawn larger or smaller (k) on the page (W x H)
   frame(o) { Object.assign(this, o); this.place(); }
-  pt(t) { const k = this.k; return this.rot ? [t.clientY / k, (this.W - t.clientX) / k] : [t.clientX / k, t.clientY / k]; }
+  pt(t) { const k = this.k, x = t.clientX / k, y = t.clientY / k; return this.rot > 0 ? [y, this.W / k - x] : this.rot < 0 ? [this.H / k - y, x] : [x, y]; }
   get size() { return [this.vw, this.vh]; }
   // where an element stands on the game's screen: [left, top, right, bottom]
   rect(el) { const r = el.getBoundingClientRect(), a = this.pt({ clientX: r.left, clientY: r.top }), b = this.pt({ clientX: r.right, clientY: r.bottom }); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
