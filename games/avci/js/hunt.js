@@ -1,0 +1,224 @@
+// One hunt: ties the land, the animals, the hunter, the rifle and the display together.
+import * as THREE from '../lib/three.module.js';
+import { World } from './world.js';
+import { Fauna } from './fauna.js';
+import { Player } from './player.js';
+import { Weapon } from './weapon.js';
+import { Fx } from './fx.js';
+import { Bullet } from './ballistics.js';
+import { castBeast, verdict, PART } from './anatomy.js';
+import { LEVELS, clear } from './senses.js';
+import { GUN, SCOPE, GEAR } from './guns.js';
+import { payout, addXp, scoreJobs, fillJobs, tl } from './economy.js';
+import { SPECIES } from './species.js';
+import { SEASONS } from './seasons.js';
+import { loadTexture } from './assets.js';
+import { compassName } from './hud.js';
+
+const cl = (x, a, b) => (x < a ? a : x > b ? b : x), RAD = Math.PI / 180, TAU = Math.PI * 2;
+const TRUNK = [[0.21, 19], [0.27, 20], [0.135, 15], [0.34, 10], [0.21, 19], [0.135, 14], [0.24, 12], [0, 0]];
+const ZEROS = [50, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 1800, 2000, 2400, 2800];
+export const TIMES = { dawn: 'Şafak', noon: 'Öğle', dusk: 'Akşam', night: 'Gece' };
+export function hourOf(season, time) { const S = SEASONS[season], h = S.dayLen / 2; return time === 'dawn' ? 12.5 - h + 0.7 : time === 'noon' ? 12.2 : time === 'dusk' ? 12.5 + h - 1.6 : 23; }
+const TALK = { karaca: 'karaca', alageyik: 'geyik2', geyik: 'geyik', sigin: 'sigin', ren: 'geyik2', kurt: 'kurt2', cakal: 'cakal', tilki: 'tilki', ayi: 'ayi2', bizon: 'bizon', misk: 'bizon2', domuz: 'domuz', ordek: 'ordek', kaz: 'kaz', sulun: 'sulun' }, ROAR = { ayi: 'ayi', kurt: 'ayi2', domuz: 'domuz', bizon: 'bizon', misk: 'bizon2', sigin: 'sigin' };
+
+export class Hunt {
+  constructor(app) { this.app = app; this.E = app.engine; this.save = app.save; this.snd = app.sound; this.hud = app.hud; this.inp = app.input; this.base = app.base || ''; this.active = false; this.bul = []; this.world = null; this.v = new THREE.Vector3(); this.fw = new THREE.Vector3(); this.up = new THREE.Vector3(); this.rt = new THREE.Vector3(); this.mz = new THREE.Vector3(); this.eye = new THREE.Vector3(); this.eyeA = []; this.env = {}; this.H = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }; }
+
+  async open(season, time, onP) {
+    const s = this.save.s; if (!this.world || this.world.S.id !== season) { this.close(); onP(0.02, 'Arazi hazırlanıyor'); if (!this.wood) this.wood = await loadTexture(this.base + 'assets/walnut.webp', { srgb: true, repeat: true, aniso: 2 }); this.world = await World.load(this.E, season, s.seed, this.base); this.world.onOrigin = () => { this.focusHold = 0; }; }
+    const W = this.world; W.hour = hourOf(season, time); W.weather.left = 0; W.weather.goal = null; W.weather.id = null; W.weather.roll(W.hour); W.weather.set(W.weather.id, true); W.tick(0); W.weather.left = 160; s.last = { season, time };
+    if (!this.pl) { this.pl = new Player(W); this.wp = new Weapon(this.E, this.wood); } const P = this.pl; P.W = W; Object.assign(P, { hp: 100, alive: true, stamina: 1, lungs: 1, stance: 0, eye: 1.68, pitch: 0, pulse: 0.15 }); P.onStep = (k, wet) => this.step(k, wet);
+    if (this.fauna) this.fauna.dispose(); if (this.fx) this.fx.dispose(); this.fx = new Fx(this.E, W); this.fauna = new Fauna(W, this.E, LEVELS[s.set.level] || LEVELS.hard, s, this.base); this.hook(); fillJobs(s, season); this.track = null; this.claimed = []; this.bul.length = 0; this.aim = this.bino = false; this.zoomT = 0; this.tagged = new Set(); this.scentT = 0; this.range = 0;
+    this.outfit(); const at = s.spot[season] || this.seek(this.start(season), true); W.setOrigin(at.x, at.z, true); P.place(at.x, at.z, at.yaw ?? 0); onP(0.12, 'Orman büyüyor'); await this.settle(onP, 0.12, 0.96, 26000);
+    onP(1, ''); this.active = true; this.inp.clear(); return true;
+  }
+  close() { this.active = false; if (this.fauna) { this.fauna.dispose(); this.fauna = null; } if (this.fx) { this.fx.dispose(); this.fx = null; } if (this.world) { this.world.dispose(); this.world = null; } this.bul.length = 0; }
+  start(season) { return { spring: [300, 200], summer: [2790, -1560], autumn: [2304, -2048], winter: [512, 1408] }[season] || [0, 0]; }
+
+  // render under the cover until everything near is there
+  async settle(onP, a, b, limit) {
+    const t0 = performance.now(), W = this.world, eye = this.eye; W.most = 0; let n = 0;
+    for (;;) { this.look(0); this.E.cam.fov = this.baseFov; this.E.cam.updateProjectionMatrix(); eye.x = this.pl.x; eye.z = this.pl.z; this.pl.y = W.heightAt(eye.x, eye.z); eye.y = this.pl.y + 1.68; W.tick(0); W.update(eye, 0.016, 1, 30); const r = W.ready(); onP(a + (b - a) * Math.min(1, r)); n++; if ((r >= 1 && n > 4) || performance.now() - t0 > limit) break; await new Promise((k) => setTimeout(k, 14)); }
+    this.pl.y = Math.max(W.heightAt(this.pl.x, this.pl.z), -1); this.hunter(0); this.fauna.update(0.02, this.H, this.envNow(), 1); const ids = new Set(this.fauna.herds.filter((h) => Math.hypot(h.x - this.pl.x, h.z - this.pl.z) < 900).map((h) => h.sp.id)); for (const id of ids) this.fauna.kit(id); const t1 = performance.now(); while ([...ids].some((id) => !this.fauna.hides[id]) && performance.now() - t1 < 6000) await new Promise((k) => setTimeout(k, 40));
+    for (let k = 0; k < 3; k++) { this.frame(0.016, true); await new Promise((q) => setTimeout(q, 8)); }
+  }
+
+  // a place downwind of game. at: [x, z] to look around; returns { x, z, yaw, herd }
+  seek(at, first, want) {
+    const F = this.fauna, W = this.world, L = W.land, w = W.weather, ci = Math.floor(at[0] / 512), cj = Math.floor(at[1] / 512), jobs = this.save.s.jobs.map((j) => j.sp).filter(Boolean); let best = null, bs = -1e9;
+    for (let r = first ? 0 : 1; r <= 6; r++) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const key = (ci + i) + ',' + (cj + j), herds = F.cells.get(key)?.herds || F.fill(ci + i, cj + j);
+      for (const h of herds) { if (!h.all.length) continue; const d = Math.hypot(h.x - at[0], h.z - at[1]); if (!first && d < 420) continue; if ((this.seen || (this.seen = [])).includes(h.key)) continue; let v = -d * 0.0012 + (want ? (h.sp.id === want ? 5 : -2) : jobs.includes(h.sp.id) ? 0.9 : 0) + (first ? (h.sp.pay < 3000 && !h.sp.bird ? 1.1 : 0) : Math.min(0.8, h.sp.pay / 9000)) + (h.sp.bird ? -0.5 : 0) + Math.random() * 0.5;
+        // stand where the wind comes from the herd; dry, not too steep, and with a view if possible
+        for (let k = 0; k < 5; k++) { const a = Math.atan2(w.wx, w.wz) + (k - 2) * 0.32, q = (h.sp.bird ? 170 : 290) + k * 22, x = h.x + Math.sin(a) * q, z = h.z + Math.cos(a) * q, y = L.height(x, z); if (y < 0.6) continue; const sl = Math.hypot(L.height(x + 4, z) - y, L.height(x, z + 4) - y) / 4; if (sl > 0.6) continue; const f = L.forest(x, z, y, sl), see = clear(L, h.x, L.height(h.x, h.z) + 1, h.z, x, y + 1.7, z, (p, o) => L.height(p, o)), c = v + see * 1.5 - f * 0.7 - sl - Math.abs(k - 2) * 0.12; if (c > bs) { bs = c; best = { x, z, yaw: Math.atan2(h.x - x, h.z - z) + (Math.random() - 0.5) * 0.35, herd: h }; } } } }
+      if (best && r >= (want ? 4 : 2)) break; }
+    if (best) { this.seen.push(best.herd.key); if (this.seen.length > 12) this.seen.shift(); return best; } return { x: at[0], z: at[1], yaw: 0 };
+  }
+
+  // ------------------------------------------------------------------ equipment
+  outfit() {
+    const s = this.save.s, P = this.pl, g = this.gun = GUN[s.gun] || GUN.mosin, own = (k) => !!s.gear[k]; let sc = SCOPE[s.scope[g.id]]; if (!sc || !s.scopes.includes(sc.id)) sc = SCOPE[s.scopes[0]]; this.scope = sc; this.zoom = cl(this.zoom || 0, sc.zoom[0], sc.zoom[1]); if (!this.zoomSet) this.zoom = Math.min(sc.zoom[1], Math.max(sc.zoom[0], 6)); const kit = { scope: sc, supp: own('supp') && s.use.supp, bipod: own('bipod') && s.use.bipod };
+    s.ammo = s.ammo || {}; this.wp.equip(g, kit, Math.min(g.mag, s.ammo[g.id] ?? g.mag)); if (this.wp.mag <= 0) this.wp.mag = g.mag; const sea = this.world.S.id; P.camo = GEAR.some((q) => q.camo && q.camo.includes(sea) && own(q.id)) ? 0.72 : 1; P.boots = own('boots'); P.bipod = kit.bipod; P.steady = 1 - 0.12 * s.perks.hands; P.air = 1 + 0.18 * s.perks.lungs; P.sneak = 1 - 0.12 * s.perks.steps;
+    s.zero = s.zero || {}; this.setZero(s.zero[g.id] || 100);
+  }
+  setZero(z) { const g = this.gun; z = ZEROS.filter((q) => q <= Math.max(200, g.range)).reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)); this.save.s.zero[g.id] = z; this.solveT = this.world.temperature(); this.wp.solve(z, this.solveT, Math.max(0, this.pl.y)); }
+  zeroStep(d) { const L = ZEROS.filter((q) => q <= Math.max(200, this.gun.range)), i = L.indexOf(this.wp.zero); this.setZero(L[cl(i + d, 0, L.length - 1)]); this.snd.play('tick', { vol: 0.6 }); }
+
+  resize(w, h) { this.w = w; this.h = h; const p = w < h; this.baseFov = p ? 78 : 50; this.E.viewCam.fov = p ? 62 : 44; this.E.viewCam.updateProjectionMatrix(); if (this.wp) this.wp.portrait = p; const r = p ? w * 0.475 : h * 0.465; this.circle = { x: w / 2, y: h / 2, r }; this.hud.el.style.setProperty('--cb', Math.round(h / 2 + r) + 'px'); }
+  get glass() { return this.aim || this.bino; }
+  get mag() { return this.bino ? 10 : this.zoom; }
+
+  key(a, on) {
+    if (!this.active) return; const P = this.pl, s = this.save.s;
+    switch (a) {
+      case 'aim': if (!on) return; if (this.bino) this.bino = false; this.aim = !this.aim; this.snd.play('tick', { vol: 0.4, rate: 0.7 }); break;
+      case 'bino': if (!on) return; if (this.aim) this.aim = false; this.bino = !this.bino; break;
+      case 'fire': if (on) this.fire(); break;
+      case 'breath': P.holding = on; if (on) this.snd.play('breath', { vol: 0.3, rate: 1.25 }); break;
+      case 'reload': if (on && this.wp.reload()) this.snd.play('tick', { vol: 0.2 }); break;
+      case 'stance': if (on) { P.setStance((P.stance + 1) % 3); this.snd.play('grass0', { vol: 0.35, rate: 0.7 }); } break;
+      case 'zm': if (on) this.zeroStep(-1); break; case 'zp': if (on) this.zeroStep(1); break;
+      case 'med': if (on && s.gear.med > 0 && P.hp < 100) { s.gear.med--; P.hp = 100; this.hud.note('Yaralar sarıldı'); this.save.touch(); } break;
+      case 'call': if (on) this.callOut(); break;
+      case 'menu': if (on) this.app.pause(); break; case 'map': if (on) this.app.openMap(); break;
+    }
+  }
+  setZoom(k) { const [a, b] = this.scope.zoom; this.zoom = a * Math.pow(b / a, cl(k, 0, 1)); this.zoomSet = true; }
+
+  callOut() {
+    const s = this.save.s, now = this.world.time; if (now < (this.callT || 0)) { this.hud.note('Çağrı için biraz bekle'); return; } const own = GEAR.filter((g) => g.call && s.gear[g.id]); if (!own.length) return; let best = own[0], bd = 1e9; for (const g of own) { const n = this.fauna.nearest(this.H, (a) => g.call.includes(a.sp.id) && a.aware < 0.5); if (n && n.d < bd) { bd = n.d; best = g; } }
+    this.callT = now + 9; const id = best.id === 'callD' ? 'karaca' : best.id === 'callP' ? 'tilki' : bd < 1e9 && this.fauna.nearest(this.H, (a) => best.call.includes(a.sp.id))?.a.sp.bird ? 'ordek' : 'domuz'; this.snd.play(id, { vol: 0.75, rate: best.id === 'callP' ? 1.5 : 1.05 }); const n = this.fauna.call(best.call, this.pl.x, this.pl.z); setTimeout(() => { if (this.active) this.hud.note(n ? 'Bir hayvan çağrına döndü' : 'Yanıt yok'); }, 2200);
+  }
+
+  // ------------------------------------------------------------------ shooting
+  fire() {
+    const w = this.wp, P = this.pl, g = this.gun; if (!P.alive || this.bino) return; if (!w.ready) { if (w.mag <= 0 && !w.busy) { this.snd.play('dry', { vol: 0.7 }); w.reload(); } return; }
+    const a = w.tab.angle, f = this.fw, u = this.up, r = this.rt, moa = g.moa * 0.000291 * 0.5, spread = this.aim && w.ads > 0.8 ? moa : 0.030, q = Math.sqrt(-2 * Math.log(1 - Math.random() * 0.98)) * 0.62, t = Math.random() * TAU, sx = Math.cos(t) * q * spread, sy = Math.sin(t) * q * spread; const e = P.eyePos(this.eyeA), sight = Math.max(0.035, w.info.eye), d = [0, 1, 2].map((i) => f.getComponent(i) * Math.cos(a + sy) + u.getComponent(i) * Math.sin(a + sy) + r.getComponent(i) * sx), n = Math.hypot(...d), W = this.world.weather;
+    const v0 = g.v0 * (1 + (Math.random() - 0.5) * 0.006), b = new Bullet([e[0] - u.x * sight, e[1] - u.y * sight, e[2] - u.z * sight], d.map((x) => (x / n) * v0), g, [W.wx * W.speed, W.wz * W.speed], w.A); b.from = [e[0], e[1], e[2]]; b.near = null; b.seen = new Set(); this.bul.push(b);
+    const s = this.save.s, supp = w.kit.supp; s.stats.shots++; w.fire(); s.ammo[g.id] = w.mag; P.recoil(g, supp); P.pulse = Math.min(1, P.pulse + 0.10); this.snd.shot(g, supp); this.save.touch(); const o = this.world.origin, big = g.d > 12 ? 2.2 : g.d > 8 ? 1.5 : 1.1, k = this.aim ? 0 : 0.10; this.fx.flash([e[0] + f.x * 1.05 + r.x * k - u.x * 0.09, e[1] + f.y * 1.05 - 0.09 + r.y * k, e[2] + f.z * 1.05 + r.z * k - u.z * 0.09], [f.x, f.y, f.z], big, supp); void o;
+    this.fauna.bang(P.x, P.z, g.loud, supp); this.wasAware = null;
+  }
+
+  fly(dt) {
+    const O = this.world.origin, W = this.world, H = this.H; for (let i = this.bul.length - 1; i >= 0; i--) {
+      const b = this.bul[i]; let left = dt, done = false; while (left > 0 && !done) {
+        const h = Math.min(left, 0.0035); left -= h; b.step(h); const p = b.p, q = b.q, g = W.heightAt(p[0], p[2]), floor = Math.max(g, 0); let tEnd = 1, what = null; if (p[1] < floor) { const y0 = q[1] - Math.max(W.heightAt(q[0], q[2]), 0), y1 = p[1] - floor; tEnd = cl(y0 / Math.max(1e-6, y0 - y1), 0, 1); what = g < 0 ? 'water' : 'ground'; }
+        // trunks
+        if (p[1] - g < 26) { const mx = (p[0] + q[0]) / 2, mz = (p[2] + q[2]) / 2, dx = p[0] - q[0], dz = p[2] - q[2], L2 = dx * dx + dz * dz; if (L2 > 1e-6) W.plants.near(mx, mz, 3.4, (T, k) => { const K = TRUNK[T[k + 5]] || TRUNK[0]; if (!K[0]) return; const tx = T[k] - q[0], tz = T[k + 2] - q[2], u = cl((tx * dx + tz * dz) / L2, 0, 1); if (u >= tEnd) return; const y = q[1] + (p[1] - q[1]) * u - T[k + 1], hT = K[1] * T[k + 3]; if (y < -0.5 || y > hT) return; const R = K[0] * T[k + 3] * (1 - 0.75 * Math.max(0, y) / hT); if (Math.hypot(tx - dx * u, tz - dz * u) < R) { tEnd = u; what = 'wood'; } }); }
+        // animals
+        let hitA = null, hit = null; const cx = (p[0] + q[0]) / 2, cz = (p[2] + q[2]) / 2, seg = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+        for (const a of this.fauna.list) {
+          if (a.state === 'dead' || b.seen.has(a.id)) continue; const R = 1.6 + a.sp.h * 1.5 * a.scale; if (Math.abs(a.x - cx) > R + seg || Math.abs(a.z - cz) > R + seg) continue; const A = [q[0] - O.x, q[1], q[2] - O.z], B = [p[0] - O.x, p[1], p[2] - O.z]; let r = null;
+          if (a.body) { a.body.node.updateMatrixWorld(true); r = a.sp.bird ? a.body.cast(A, B) : castBeast(a.body, A, B); } else { const y = a.y + a.sp.h * a.scale * 0.68, u = cl(((a.x - q[0]) * (p[0] - q[0]) + (y - q[1]) * (p[1] - q[1]) + (a.z - q[2]) * (p[2] - q[2])) / (seg * seg), 0, 1); if (Math.hypot(q[0] + (p[0] - q[0]) * u - a.x, q[1] + (p[1] - q[1]) * u - y, q[2] + (p[2] - q[2]) * u - a.z) < a.sp.h * a.scale * 0.24) r = { t: u, organs: a.sp.bird ? {} : { lung: 0.6 }, legHit: -1, rest: null }; }
+          if (r && r.t <= tEnd) { tEnd = r.t; hitA = a; hit = r; what = 'beast'; }
+          else if (a.alive) { const y = a.y + a.sp.h * a.scale * 0.7, u = cl(((a.x - q[0]) * (p[0] - q[0]) + (a.z - q[2]) * (p[2] - q[2])) / Math.max(1e-6, (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2), 0, 1), nx = q[0] + (p[0] - q[0]) * u, ny = q[1] + (p[1] - q[1]) * u, nz = q[2] + (p[2] - q[2]) * u, m = Math.hypot(nx - a.x, ny - y, nz - a.z); if (!b.near || m < b.near.m) b.near = { m, dy: ny - y, side: (nx - a.x) * this.rt.x + (nz - a.z) * this.rt.z, a }; }
+        }
+        if (what) { const x = q[0] + (p[0] - q[0]) * tEnd, y = q[1] + (p[1] - q[1]) * tEnd, z = q[2] + (p[2] - q[2]) * tEnd; b.at = [x, y, z]; done = true; this.land(b, what, hitA, hit); }
+      }
+      if (!done && b.p[1] - Math.max(0, W.heightAt(b.p[0], b.p[2])) < 6) { /* passes low: animals hear the crack */ if (!b.cr || b.dist - b.cr > 40) { b.cr = b.dist; if (b.speed() > 330 && b.dist > 60) this.fauna.crack(b.p[0], b.p[2], 14); } }
+      if (done || b.t > 7 || b.dist > 4200) { this.bul.splice(i, 1); if (!done) this.missed(b); }
+    } void H;
+  }
+  land(b, what, a, hit) {
+    const [x, y, z] = b.at, P = this.pl, ear = this.ear; if (what === 'beast') { this.struck(a, hit, b); return; }
+    const surf = what === 'wood' ? 'wood' : what === 'water' ? 'water' : this.world.S.snow || y > this.world.S.snowLine ? 'snow' : 'dirt'; this.fx.impact(x, y, z, surf, this.gun.d > 12 ? 1.8 : 1); this.snd.at(what === 'water' ? 'splash' : 'dirt', x, z, ear, { ref: 26, vol: 0.9 }); this.fauna.crack(x, z, 26); this.missed(b); void P;
+  }
+  missed(b) { const n = b.near; if (n && n.m < 3.2 && n.a.alive) { const f = (v) => Math.abs(v).toFixed(1).replace('.', ','), t = Math.abs(n.dy) >= Math.abs(n.side) ? `${f(n.dy)} m ${n.dy > 0 ? 'üstünden' : 'altından'} geçti` : `${f(n.side)} m ${n.side > 0 ? 'sağından' : 'solundan'} geçti`; this.hud.note('Iska: ' + t); } }
+
+  struck(a, hit, b) {
+    const E = b.energy(), v = verdict(hit, E, a.sp, this.gun), s = this.save.s, P = this.pl, d = Math.hypot(a.x - P.x, a.z - P.z), was = a.hits.length; s.stats.hits++; if (!was) { a.first = { x: a.x, z: a.z, unseen: a.aware < 0.35 || (a.state !== 'flee' && a.why === 'shot'), t: this.world.time }; } a.dist = d; a.lastPart = v.part; const [x, y, z] = b.at, sp = b.speed(), dir = [b.v[0] / sp, b.v[1] / sp, b.v[2] / sp];
+    this.fx.flesh(x, y, z, dir); this.snd.at('hit', x, z, this.ear, { ref: 40, vol: 1 }); if (hit.rest && a.body?.wound) { const m = a.marks || (a.marks = []); const w = [m.length, hit.rest[0], hit.rest[1], hit.rest[2], 0.05 + a.sp.h * 0.03]; m.push(w); a.body.wound(...w); }
+    a.shot(v, hit, P.x, P.z); this.fauna.crack(a.x, a.z, 60); if (a.alive) { this.fx.bleed(a.x, a.z, 0.12 + a.sp.h * 0.06, a); this.tagged.add(a); a.tagT = this.world.time; } if (ROAR[a.sp.id] && a.alive && Math.random() < 0.5) this.snd.at(ROAR[a.sp.id], a.x, a.z, this.ear, { ref: 30, vol: 0.6 });
+    this.hud.note(`${PART[v.part]} · ${Math.round(d)} m`); this.save.touch();
+  }
+
+  hook() {
+    const F = this.fauna, on = F.on; on.flee = (h, a) => { if (a.far < 260 && !h.told) { h.told = true; if (a.why !== 'shot') { this.save.s.stats.spooked++; const n = { eye: 'seni gördü', ear: 'seni duydu', nose: 'kokunu aldı', herd: 'ürktü' }[a.why]; if (n) this.hud.note(`${a.sp.name} ${n} ve kaçtı`); } setTimeout(() => { h.told = false; }, 20000); } if (a.sp.bird) this.snd.at('kanat', a.x, a.z, this.ear, { ref: 26, vol: 0.9 }); else if (a.far < 120) this.snd.at('kosu', a.x, a.z, this.ear, { ref: 16, vol: 0.7 }); };
+    on.charge = (a) => { this.hud.note(`${a.sp.name} saldırıyor!`, 3); this.snd.at(ROAR[a.sp.id] || 'ayi', a.x, a.z, this.ear, { ref: 45, vol: 1, now: 1 }); this.tagged.add(a); a.tagT = this.world.time; this.inp.rest && 0; };
+    on.hit = (a, dmg) => { this.pl.hurt(dmg); this.pain = 1; this.snd.play('thud', { vol: 1 }); this.snd.play('hit', { vol: 0.8, rate: 0.7 }); this.pl.kickV[0] += (Math.random() - 0.5) * 2.4; this.pl.kickV[1] += 1.6; if (this.aim) this.aim = false; if (this.bino) this.bino = false; if (!this.pl.alive) this.app.rescued(a); };
+    on.thud = (a) => this.snd.at('thud', a.x, a.z, this.ear, { ref: 18, vol: 0.8 }); on.blood = (x, z, r, a) => this.fx.bleed(x, z, r, a);
+    on.print = (a) => { const s = this.world.S.snow, soft = s || a.y < 6; if (!soft || a.sp.bird) return; const side = (a.stepN = -(a.stepN || 1)); this.fx.decal(a.sp.hunter ? 2 : 1, a.x + Math.cos(a.yaw) * side * a.sp.h * 0.10, a.z - Math.sin(a.yaw) * side * a.sp.h * 0.10, 0.030 + a.sp.h * 0.042, a.yaw); };
+    on.fall = (a) => { a.fellSeen = a.inView && a.eff < 220; if (!a.sp.bird) this.snd.at('thud', a.x, a.z, this.ear, { ref: 14, vol: 0.7, delay: 0.7 }); }; on.dead = (a) => this.dead(a);
+  }
+  dead(a) { if (!a.hits.length || a.claimed) return; const d = Math.hypot(a.x - this.pl.x, a.z - this.pl.z), f = a.first || a, run = Math.hypot(a.x - f.x, a.z - f.z); if (a.fellSeen || d < 60 || (run < 30 && d < 900)) this.claim(a, false); else { this.track = a; this.hud.note('Hayvan gözden kayboldu. Kan izini sür.', 4); } }
+  sendDog() { const a = this.track; if (!a) return; this.snd.play('kopek', { vol: 0.8 }); this.snd.play('kopek', { vol: 0.5, delay: 0.7 }); this.claim(a, true); }
+  claim(a, dog) {
+    if (a.claimed) return; a.claimed = true; if (this.track === a) this.track = null; const s = this.save.s, W = this.world, f = a.first || { unseen: false }, r = payout(a, { dist: a.dist || 0, part: a.part || a.lastPart || 'flesh', shots: a.hits.length, pelt: a.pelt ?? 1, level: s.set.level, unseen: f.unseen, dog }, s);
+    s.money += r.total; const up = addXp(s, r.xp); s.kills[a.sp.id] = (s.kills[a.sp.id] || 0) + 1; s.stats.kills++; s.stats.earned += r.total; s.stats.far = Math.max(s.stats.far, Math.round(a.dist || 0)); const old = s.best[a.sp.id], rec = { w: +a.weight.toFixed(1), score: +a.score.toFixed(3), m: r.medal.id, d: Math.round(a.dist || 0), g: this.gun.id, s: W.S.id }; const best = !old || rec.score > old.score; if (best) s.best[a.sp.id] = rec; s.trophies.push({ sp: a.sp.id, ...rec, pay: r.total }); s.trophies.sort((p, q) => SPECIES[q.sp].pay * (1 + q.score) - SPECIES[p.sp].pay * (1 + p.score)); s.trophies.length = Math.min(40, s.trophies.length);
+    const jobs = scoreJobs(s, { sp: a.sp.id, dist: a.dist || 0, part: a.part, medal: r.medal.id, unseen: f.unseen, night: W.night > 0.6, season: W.S.id, shots: a.hits.length }); for (const j of jobs) s.stats.earned += j.pay; fillJobs(s, W.S.id); this.save.touch(); this.save.flush(true); this.claimed.push({ a, t: W.time });
+    this.snd.play('coin', { vol: 0.6 }); const kg = a.weight < 10 ? a.weight.toFixed(1).replace('.', ',') : Math.round(a.weight); this.hud.card({ name: a.sp.name, medal: r.medal, total: r.total, rows: r.rows, meta: `${kg} kg · ${Math.round(a.dist || 0)} m · ${PART[a.part || a.lastPart] || ''}`, best: best && old ? 'Yeni kişisel rekorun' : '', jobs }); if (up) setTimeout(() => this.hud.note(`Seviye ${s.level}: yeni yetenek puanın var`, 4), 1200);
+  }
+
+  // ------------------------------------------------------------------ every frame
+  step(k, wet) { const g = this.ground(wet); this.snd.step(k, g); if (g === 'snow' && !wet) { const P = this.pl, s = (this.ft = -(this.ft || 1)); this.fx.decal(3, P.x + Math.cos(P.yaw) * s * 0.13, P.z - Math.sin(P.yaw) * s * 0.13, 0.15, P.yaw); } }
+  ground(wet) { if (wet) return 'water'; const P = this.pl, L = this.world.land, S = this.world.S, h = P.y; if (S.snow || h > S.snowLine) return 'snow'; const sl = L.slope ? L.slope(P.x, P.z) : 0; if (sl > 0.55 || h > 330) return 'grav'; const f = L.forest(P.x, P.z, h, sl); return f > (S.litter ? 0.14 : 0.32) ? 'leaf' : 'grass'; }
+  hunter(dt) { const P = this.pl, H = this.H; H.x = P.x; H.y = P.y; H.z = P.z; H.vx = P.vx; H.vz = P.vz; H.speed = P.speed; H.stance = P.stance; H.noise = P.noise; H.camo = P.camo; H.scent = this.scentT > 0 ? 0.33 : 1; H.still = P.still; H.tall = P.eye; H.alive = P.alive && !this.ghost; void dt; return H; }
+  envNow() {
+    const W = this.world, w = W.weather, e = this.env, n = w.now, ext = n.haze * 1e-5 + n.mist * 1e-3 * Math.exp(-Math.max(0, this.pl.y) / 16); e.wx = w.wx; e.wz = w.wz; e.wind = w.speed; e.light = 1 - W.night * 0.9; e.haze = 3 / Math.max(ext, 1e-5); e.rain = n.rain; this.gT = (this.gT || 0) - 1; if (this.gT <= 0) { this.gT = 12; this.gr = this.ground(this.pl.y < -0.1); } e.crunch = { snow: 1.2, leaf: W.S.litter ? 1.4 : 1.15, grass: 0.9, grav: 1.25, water: 1.6 }[this.gr]; e.boots = this.pl.boots; return e;
+  }
+  look(dt) { // camera turn: the hunter's own direction, sway and recoil
+    const P = this.pl, C = this.E.cam, k = this.glass ? 1 : 0.12, tw = P.tw || (P.tw = [0, 0]); void dt; tw[0] = P.yaw + P.sx * k + P.kick[0]; tw[1] = cl(P.pitch + P.sy * k + P.kick[1], -1.45, 1.45); C.rotation.set(tw[1], tw[0] + Math.PI, 0, 'YXZ'); C.updateMatrixWorld(); const e = C.matrixWorld.elements; this.rt.set(e[0], e[1], e[2]); this.up.set(e[4], e[5], e[6]); this.fw.set(-e[8], -e[9], -e[10]);
+  }
+  // distance to the ground along the line of sight
+  reach(max = 2600) { const e = this.eyeA, f = this.fw, W = this.world; let t = 2; while (t < max) { const y = e[1] + f.y * t - Math.max(0, W.heightAt(e[0] + f.x * t, e[2] + f.z * t)); if (y < 0) { let a = t - this.rs, b = t; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (e[1] + f.y * m < Math.max(0, W.heightAt(e[0] + f.x * m, e[2] + f.z * m))) b = m; else a = m; } return b; } this.rs = cl(y * 0.45, 0.8 + t * 0.004, 30); t += this.rs; } return 0; }
+
+  frame(dt, quiet) {
+    const W = this.world, P = this.pl, I = this.inp, C = this.E.cam, w = this.wp, s = this.save.s, set = s.set; if (!W) return; this.scentT = Math.max(0, this.scentT - dt);
+    // zoom and turning
+    const goal = this.glass ? 1 : 0; this.zoomT += (goal - this.zoomT) * (1 - Math.exp(-dt * 14)); if (Math.abs(goal - this.zoomT) < 0.004) this.zoomT = goal; const tb = Math.tan(this.baseFov * RAD / 2), full = this.zoomT > 0.9, m = full ? this.mag : 1 + (Math.min(1.9, this.mag) - 1) * this.zoomT; this.m = this.m && full === this.wasFull ? this.m + (m - this.m) * (1 - Math.exp(-dt * 16)) : m; this.wasFull = full; const fov = 2 * Math.atan(tb / this.m); C.fov = fov / RAD; C.updateProjectionMatrix(); const ppr = this.ppr = this.h / 2 / Math.tan(fov / 2), sens = full ? 1.25 * set.scope : 2.3 * set.look; if (I.pinch && this.aim) { const [a, b] = this.scope.zoom; if (b > a) { this.zoom = cl(this.zoom * Math.exp(I.pinch), a, b); this.zoomSet = true; } } I.pinch = 0;
+    const lx = I.look[0], ly = I.look[1]; I.look[0] = I.look[1] = 0; if (!quiet) P.look((lx / ppr) * sens, (ly / ppr) * sens * (set.invert ? -1 : 1)); const env = this.envNow(); P.update(dt, quiet ? { x: 0, y: 0 } : I.walk, this.glass, this.gun, env); W.tick(dt); this.look(dt); P.eyePos(this.eyeA); const eye = this.eye; eye.x = this.eyeA[0]; eye.y = Math.max(this.eyeA[1], 0.25); eye.z = this.eyeA[2]; this.ear = this.ear || {}; this.ear.x = eye.x; this.ear.z = eye.z; this.ear.yaw = P.yaw;
+    // where the glass looks: shadows and distance follow
+    this.rT = (this.rT || 0) - dt; if (full && this.rT <= 0) { this.rT = 0.08; this.dist = this.reach(); } if (!full) this.dist = 0; const o = W.origin; if (full && this.dist > 20) { W.focus = this.fp || (this.fp = new THREE.Vector3()); W.focus.set(eye.x + this.fw.x * this.dist - o.x, eye.y + this.fw.y * this.dist, eye.z + this.fw.z * this.dist - o.z); } else W.focus = null;
+    W.update(eye, dt, this.m, quiet ? 20 : 3); this.hunter(dt); this.fauna.update(dt, this.H, env, this.m); this.fly(dt); this.fx.update(dt);
+    const ev = w.update(dt, P, this.aim, [lx, ly], true); for (const e of ev) { if (e === 'bolt1' || e === 'bolt2' || e === 'magout' || e === 'magin') this.snd.play(e, { vol: 0.75 }); if (e === 'empty') w.reload(); if (e === 'loaded') s.ammo[this.gun.id] = w.mag; } this.optics(full); if (!quiet) { this.watch(dt, full); this.sounds(dt, env); this.display(dt, full, ppr); } this.pain = Math.max(0, (this.pain || 0) - dt * 0.8);
+    if (Math.abs(W.temperature() - this.solveT) > 5) this.setZero(w.zero); W.render({ viewModel: w.root.visible }); if (this.app.shotHook) this.app.shotHook();
+  }
+  optics(full) {
+    const C = this.E.C, U = this.E.U, k = full ? 1 : 0, P = this.pl, th = full && this.aim && this.scope.thermal; C.uScope.value.set(0, 0, (this.bino ? Math.min(this.w * 0.5, this.h * 0.5) * 0.98 : this.circle.r) / this.h, k); C.uScopeOff.value.set(P.kick[0] * 0.7 - this.wp.lag[0] * 1.5, -P.kick[1] * 0.8, 0, 0); U.uThermal.value = th ? 1 : 0; C.uTherm.value = th ? 1 : 0; C.uHurt.value.x = P.hp < 40 ? (40 - P.hp) / 60 : 0; if (full && !th) C.uExp.value *= 1 + (this.bino ? 0.35 : this.scope.clear * 0.45) * this.world.night; this.wp.show = !this.bino && this.zoomT < 0.9; }
+
+  // marking animals, finding blood, taking bodies
+  watch(dt, full) {
+    this.wT = (this.wT || 0) - dt; if (this.wT > 0) return; const step = 0.12; this.wT = step; const W = this.world, P = this.pl, s = this.save.s, eyes = 1 + 0.35 * s.perks.eyes, e = this.eyeA, f = this.fw, hz = this.env.haze; this.sense = { eye: 0, ear: 0, nose: 0 }; let look = null, lm = 1e9;
+    for (const a of this.fauna.list) {
+      if (a.alive && a.far < 700) { const q = a.sense; if (q) { const k = a.aware; for (const n of ['eye', 'ear', 'nose']) this.sense[n] = Math.max(this.sense[n], q[n] > 0 ? 0.25 + Math.min(0.75, Math.max(q[n] * 0.45, k * 0.9)) : a.why === n && k > 0.1 ? k * 0.8 : 0); } }
+      if (!a.inView || a.far > 1700) { a.look = 0; continue; } const dx = a.x - e[0], dy = a.y + a.sp.h * a.scale * 0.65 - e[1], dz = a.z - e[2], d = Math.hypot(dx, dy, dz), c = (dx * f.x + dy * f.y + dz * f.z) / d, ang = Math.acos(cl(c, -1, 1)), lim = full ? 0.10 / this.m + a.sp.h / d * 0.8 : 0.10 + a.sp.h / d; if (ang < lm && ang < lim * 1.4) { lm = ang; look = a; }
+      const range = (full ? 1500 : 120 * eyes * (0.6 + a.sp.h * 0.5)) * (th(this, full) ? 1 : 0.25 + 0.75 * this.env.light); if (ang < lim && d < Math.min(range, th(this, full) ? 1e9 : hz * 0.7)) { const v = clear(W.land, a.x, a.y + a.sp.h * a.scale * 0.8, a.z, e[0], e[1], e[2], (x, z) => W.heightAt(x, z)); if (v > 0.05) { a.look = (a.look || 0) + step * eyes * (this.bino ? 2.6 : full ? 1.5 : 0.9) * Math.min(1, v * 2.2); if (a.look > 0.8 && !this.tagged.has(a)) { this.tagged.add(a); this.snd.play('tick', { vol: 0.35, rate: 1.6 }); } if (this.tagged.has(a)) a.tagT = W.time; } }
+    }
+    this.lookAt = look; for (const a of this.tagged) if (a.far > 1500 || W.time - (a.tagT || 0) > 150 || a.claimed || (a.state === 'dead' && !a.hits.length) || !this.fauna.list.includes(a)) this.tagged.delete(a);
+    // the trail
+    if (this.track) { const a = this.track, d = Math.hypot(a.x - P.x, a.z - P.z); if (d < 40 || (full && lm < 0.03 && look === a && d < 400) || (a.inView && d < 90)) this.claim(a, false); }
+    const hurtA = this.fauna.list.find((a) => a.hits.length && !a.claimed); this.bl = null; if (hurtA) { const B = this.fx.blood; let best = null, bd = 16; B.forEach((q, i) => { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; best = i; } }); if (best !== null) { let k = best; while (k < B.length - 1 && B[k + 1].id === B[best].id && Math.hypot(B[k].x - P.x, B[k].z - P.z) < 18) k++; this.bl = B[k]; if (!this.blT || W.time - this.blT > 14) { this.blT = W.time; this.hud.note('Kan izi: ' + compassName(Math.atan2(B[k].x - P.x, B[k].z - P.z)) + ' yönüne gidiyor'); } } else if (this.track || !hurtA.inView) { const f0 = hurtA.first; if (f0) this.bl = { x: f0.x, z: f0.z }; } }
+    // bodies are carried away a little later
+    this.claimed = this.claimed.filter((c) => { const a = c.a; if (W.time - c.t > 25 && (!a.inView || a.far > 160 || W.time - c.t > 90)) { this.fauna.remove(a); this.fauna.list = this.fauna.list.filter((q) => q !== a); return false; } return true; });
+    this.tipT = (this.tipT || 0) + step; this.tips();
+    this.svT = (this.svT || 0) + step; if (this.svT > 12) { this.svT = 0; s.spot[W.S.id] = { x: Math.round(P.x), z: Math.round(P.z), yaw: +P.yaw.toFixed(2) }; s.stats.played += 12; this.save.touch(); this.save.flush(); }
+  }
+  tips() {
+    const s = this.save.s, T = s.tips, h = this.hud; if (h.hintEl || h.cardEl) return; const say = (k, t) => { T[k] = 1; this.save.touch(); h.hint(t, 'Tamam'); return true; }; const n = this.tipT; if (!T.a && n > 0.8) return say('a', 'Sol başparmağınla yürü, sağ başparmağınla etrafa bak. İleri doğru sonuna kadar itersen koşarsın.'); if (!T.b && T.a && n > 5) return say('b', 'Üstteki mavi ok rüzgârın yönü. Kokun o yöne gider: hayvanlara rüzgârı yüzüne alarak yaklaş.'); if (!T.c && T.b && n > 10) return say('c', 'Göz, kulak ve burun işaretleri hayvanların seni ne kadar fark ettiğini gösterir. Çömel, yavaşla, gerekirse yere yat.');
+    if (!T.d && this.aim) return say('d', 'Akciğer yaslı atıştır: ön bacağın hemen arkası. Tetiğe basmadan önce akciğer düğmesini basılı tutup nefesini tut.'); if (!T.e && T.c && this.tagged.size && !this.glass) return say('e', 'İşaretlenen hayvanın uzaklığı üstünde yazar. Uzak atışlarda sıfırı o mesafeye ayarla.'); return false;
+  }
+  sounds(dt, env) {
+    this.sT = (this.sT || 0) - dt; const P = this.pl, W = this.world; this.hT = (this.hT || 0) - dt; if ((P.pulse > 0.55 || P.hp < 40) && this.hT <= 0) { this.hT = 0.95 - P.pulse * 0.42; this.snd.play('heart', { vol: cl(P.pulse * 0.8 + (P.hp < 40 ? 0.3 : 0), 0, 0.9) }); } this.bT = (this.bT || 0) - dt; if (P.stamina < 0.4 && this.bT <= 0) { this.bT = 1.3; this.snd.play('breath', { vol: 0.35 }); } if (W.S.id === 'winter' && this.zoomT < 0.1) { this.fT = (this.fT || 2) - dt; if (this.fT <= 0) { this.fT = 3.4 - P.pulse * 1.8; const e = this.eyeA, f = this.fw; this.fx.breath([e[0] + f.x * 0.45, e[1] - 0.16, e[2] + f.z * 0.45], [f.x, 0, f.z]); } }
+    if (this.sT > 0) return; this.sT = 0.2; let wet = 0; for (let k = 0; k < 6; k++) { const a = k * 1.047; if (W.land.height(P.x + Math.sin(a) * 38, P.z + Math.cos(a) * 38) < 0.1) wet += 0.2; } this.snd.land(0.2, { wind: env.wind, rain: env.rain, water: wet, season: W.S.id, hour: W.hour, forest: W.land.forest(P.x, P.z, P.y, 0.2), night: W.night > 0.6 }); if (W.weather.id === 'firtina' && Math.random() < 0.008) { this.snd.play('gok', { vol: 0.5 + Math.random() * 0.5, rate: 0.85 + Math.random() * 0.3 }); }
+    // herds talk now and then
+    this.tkT = (this.tkT || 6) - 0.2; if (this.tkT <= 0) { this.tkT = 7 + Math.random() * 15; const c = this.fauna.herds.filter((h) => h.lead?.alive && h.lead.far < 650 && h.lead.far > 25 && TALK[h.sp.id] && h.lead.aware < 0.5); if (c.length) { const h = c[Math.floor(Math.random() * c.length)]; if (h.sp.id === 'geyik' && W.S.id !== 'autumn') return; this.snd.at(TALK[h.sp.id], h.lead.x, h.lead.z, this.ear, { ref: 26, vol: 0.55, rate: 0.94 + Math.random() * 0.12 }); } }
+  }
+
+  display(dt, full, ppr) {
+    const P = this.pl, W = this.world, w = this.wp, s = this.save.s, h = this.hud, marks = [], O = W.origin; for (const a of this.tagged) marks.push({ a: Math.atan2(a.x - P.x, a.z - P.z), c: a.state === 'charge' ? '#ff5434' : a.aware > 0.6 ? '#ff9c6a' : '#ecc062' }); if (this.bl) marks.push({ a: Math.atan2(this.bl.x - P.x, this.bl.z - P.z), c: '#e23a26', k: 'drop' }); if (this.flag) { const d = Math.hypot(this.flag.x - P.x, this.flag.z - P.z); if (d < 15) this.flag = null; else marks.push({ a: Math.atan2(this.flag.x - P.x, this.flag.z - P.z), c: '#8fd0ea', k: 'flag' }); }
+    const rf = s.gear.range && this.glass && full; let rd = 0; if (rf) { rd = this.dist; const a = this.lookAt; if (a && a.inView && a.look > 0) rd = a.far; } this.rd = rd; const exact = s.gear.range;
+    h.update(dt, { yaw: P.yaw, marks, wx: W.weather.wx, wz: W.weather.wz, wind: W.weather.speed, money: s.money, hour: W.hour, temp: W.temperature(), sense: this.sense || { eye: 0, ear: 0, nose: 0 }, glass: this.glass, aim: this.aim, bino: this.bino, mag: w.mag, magMax: this.gun.mag, rel: w.rel >= 0, gun: this.gun.name, zero: w.zero, hp: P.hp, stamina: P.stamina, lungs: P.lungs, stance: P.stance, call: !!(s.gear.callD || s.gear.callP || s.gear.callB), med: s.gear.med || 0, hasBino: !!s.gear.bino, pain: this.pain, moving: P.speed > 0.2, zoom: this.bino ? 10 : this.zoom, zoomMin: this.bino ? 10 : this.scope.zoom[0], zoomMax: this.bino ? 10 : this.scope.zoom[1], range: rf ? (rd ? `${Math.round(rd)} m` : '— m') : '', circle: this.circle });
+    // labels
+    const L = [], C = this.E.cam; for (const a of this.tagged) { if (!a.inView) continue; const v = this.v.set(a.x - O.x, a.y + a.sp.h * a.scale * (a.sp.bird ? 1.3 : 1.75) + 0.15, a.z - O.z).project(C); if (v.z > 1 || Math.abs(v.x) > 0.98 || Math.abs(v.y) > 0.98) continue; const x = (v.x * 0.5 + 0.5) * this.w, y = (0.5 - v.y * 0.5) * this.h; if (full && this.aim && Math.hypot(x - this.circle.x, y - this.circle.y) > this.circle.r) continue; const d = exact ? Math.round(a.far) : a.far < 100 ? Math.round(a.far / 10) * 10 : Math.round(a.far / 25) * 25; L.push({ x, y, text: `${a.sp.name} ${exact ? '' : '~'}${d} m`, cls: a.state === 'charge' || a.state === 'flee' || a.state === 'fly' ? 't2' : a.aware > 0.5 ? 't2' : !a.alive ? 't3' : 't1', d: a.far }); } L.sort((a, b) => a.d - b.d); L.length = Math.min(7, L.length); h.tags(L);
+    // sight
+    if (this.aim && full) { let aid = null; if (s.gear.calc && rd > 30) { const t = w.tab.at(Math.min(rd, this.gun.range * 1.35)), cross = (W.weather.wx * this.rt.x + W.weather.wz * this.rt.z) * W.weather.speed; aid = { x: (t.w * cross) / rd, y: -t.y / rd }; } h.reticle(this.scope, this.circle, ppr, aid, this.scope.lit && (W.night > 0.4 || this.scope.thermal)); h.reticleShift(0, 0, 1); } else h.reticle(null);
+  }
+
+  // go somewhere else without walking there
+  async travel(x, z, yaw, onP) { const W = this.world, P = this.pl; this.active = false; this.aim = this.bino = false; this.tagged.clear(); this.track = null; this.bul.length = 0; W.hour += Math.min(1.5, Math.hypot(x - P.x, z - P.z) / 3500); if (W.hour >= 24) { W.hour -= 24; this.newDay(); } W.setOrigin(x, z); P.place(x, z, yaw); P.pitch = 0; P.setStance(0); await this.settle(onP, 0, 1, 15000); this.active = true; this.inp.clear(); }
+  newDay() { const s = this.save.s; s.day++; this.save.touch(); }
+  async rest(time, onP) { const W = this.world, to = hourOf(W.S.id, time); if (to <= W.hour) this.newDay(); W.hour = to; W.weather.roll(to); W.weather.set(W.weather.id, true); this.pl.hp = 100; this.pl.stamina = 1; this.active = false; this.fauna.clearAll(); this.fauna.ci = undefined; this.tagged.clear(); this.track = null; W.expo = 0; await this.settle(onP, 0, 1, 9000); this.active = true; this.inp.clear(); }
+  get alarmed() { return this.fauna.list.some((a) => a.state === 'charge' || (a.alive && a.far < 160 && a.aware > 0.9)); }
+}
+const th = (h, full) => full && h.aim && h.scope.thermal;
+export { tl };

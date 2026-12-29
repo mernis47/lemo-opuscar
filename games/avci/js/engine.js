@@ -69,8 +69,8 @@ void main(){
     c = mix(c, mix(out_, sc, inside), uScope.w);
   }
   c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.0, 0.35, 0.3), uHurt.x * smoothstep(0.1, 0.75, length(v)));
-  float g = texture(tNoise, gl_FragCoord.xy / 256.0 + fract(uTime * vec2(7.13, 3.77))).b - 0.5; c += g * 0.012;
   c = pow(max(c * uFade, vec3(0.0)), vec3(1.0 / 2.2));
+  vec3 h = fract(vec3(gl_FragCoord.xyx) * 0.1031 + uTime * 0.37); h += dot(h, h.yzx + 33.33); float g = fract((h.x + h.y) * h.z) - 0.5; c += g * 0.018; // fine grain, also hides banding
   o = vec4(c, 1.0);
 }`;
 

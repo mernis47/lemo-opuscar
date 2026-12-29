@@ -151,7 +151,7 @@ export class Rig {
     eul(this.t1, hd, ly * 0.30, sag * 0.3 + s.alert * 0.05 * Math.sin(T * 0.7)); mul(R[5], R[4], this.t1); this.at(5, 4, 1 + this.gz[4] * gz);
     // tail
     const flick = Math.max(0, Math.sin(T * 0.9 + Math.sin(T * 0.31) * 3) - 0.8) * 5;
-    eul(this.t1, (d.tailUp || 0) * Math.max(run, s.alert * 0.4) * -1 + run * (d.tailRun || 0) + 0.15 * f1, Math.sin(T * 9) * 0.35 * flick * (1 - f1) + moving * s1 * 0.12, 0); mul(R[6], R[1], this.t1); this.at(6, 1);
+    eul(this.t1, (d.tailUp || 0) * Math.max(run, s.alert * 0.4) * -1 + run * (d.tailRun || 0) + moving * tr * (d.tailTrot || 0) + 0.15 * f1, Math.sin(T * 9) * 0.35 * flick * (1 - f1) + moving * s1 * 0.12, 0); mul(R[6], R[1], this.t1); this.at(6, 1);
 
     // legs
     for (let i = 0; i < 4; i++) {

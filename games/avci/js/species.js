@@ -2,7 +2,7 @@
 // neck: angles [base, middle, head] for [calm, grazing, alert, running]; positive turns the nose down.
 const DEER = { neck: [[0, 0, 0], [1.25, 0.55, -0.55], [-0.12, -0.05, 0.02], [0.30, 0.10, -0.25]], tailUp: 0.9, kneel: 0.6, lieDrop: 0.62 };
 const OX = { neck: [[0, 0, 0], [0.55, 0.30, -0.10], [-0.16, -0.08, 0.02], [0.05, 0.02, -0.05]], tailUp: 0.7, kneel: 0.35, lieDrop: 0.58, step: 0.8 };
-const DOG = { neck: [[0, 0, 0], [0.70, 0.35, -0.20], [-0.10, -0.06, 0.02], [0.35, 0.12, -0.35]], tailUp: 0.2, kneel: 0.25, lieDrop: 0.74 };
+const DOG = { neck: [[0, 0, 0], [0.70, 0.35, -0.20], [-0.10, -0.06, 0.02], [0.35, 0.12, -0.35]], tailUp: 0.35, tailRun: -0.95, tailTrot: -0.45, kneel: 0.25, lieDrop: 0.74 };
 const PIG = { neck: [[0, 0, 0], [0.30, 0.20, 0.10], [-0.18, -0.08, 0.0], [0.02, 0.0, -0.05]], tailUp: 0.6, kneel: 0.3, lieDrop: 0.58, step: 0.85 };
 
 // w: weight kg [least, most] of a grown male; f: share of females and what they weigh against a male

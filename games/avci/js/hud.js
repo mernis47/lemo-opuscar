@@ -1,0 +1,90 @@
+// What the hunter sees over the world: compass, senses, buttons, sight, messages.
+import { icon } from './icons.js';
+import { tl } from './economy.js';
+import { WEATHER } from './weather.js';
+
+const $ = (s, r = document) => r.querySelector(s), cl = (x, a, b) => (x < a ? a : x > b ? b : x);
+const DIR = ['K', 'KB', 'B', 'GB', 'G', 'GD', 'D', 'KD']; // yaw 0 looks along +z, which is south in this land
+export const compassName = (yaw) => DIR[((Math.round(((yaw + Math.PI) / (Math.PI * 2)) * 8) % 8) + 8) % 8];
+
+export class Hud {
+  constructor(root) {
+    this.root = root; this.el = document.createElement('div'); this.el.id = 'hud'; this.el.hidden = true; root.append(this.el);
+    this.el.innerHTML = `<div id="tags"></div><svg id="reticle" hidden></svg><div id="stick"><i></i></div>
+      <div class="tl"><button data-a="menu" aria-label="Duraklat">${icon('pause')}</button><button data-a="map" aria-label="Harita">${icon('map')}</button></div>
+      <canvas id="compass" width="460" height="92"></canvas><div class="tr"><b class="cash"></b><span class="clock"></span></div>
+      <div class="sense" aria-label="Hayvanların seni fark etmesi">${['eye', 'ear', 'nose'].map((k) => `<span data-s="${k}">${icon(k, 20)}<div class="meter"><i></i></div></span>`).join('')}</div>
+      <div class="info" id="rng"></div><div id="note" role="status"></div>
+      <div class="lb"><button class="plate" data-a="call" aria-label="Çağrı">${icon('call')}</button><button class="plate" data-a="med" aria-label="İlk yardım">${icon('med')}<small></small></button><button class="plate" data-a="bino" aria-label="Dürbün">${icon('bino')}</button><button class="plate" data-a="stance" aria-label="Duruş">${icon('stand')}</button></div>
+      <button class="plate brt" data-a="breath" aria-label="Nefes tut">${icon('lungs', 28)}<svg class="ring" viewBox="0 0 62 62"><circle cx="31" cy="31" r="29"/></svg></button>
+      <button class="plate rel" data-a="reload" aria-label="Doldur">${icon('reload')}</button><button class="plate aim" data-a="aim" aria-label="Nişan al">${icon('scope', 30)}</button><button class="plate fire" data-a="fire" aria-label="Ateş et">${icon('fire', 38)}</button>
+      <div class="zero"><button data-a="zm" aria-label="Sıfırı azalt">−</button><span></span><button data-a="zp" aria-label="Sıfırı artır">+</button></div>
+      <div class="ammo"><b></b><span></span></div><div class="vit"><div class="bar hp"><i></i></div><div class="bar stm"><i></i></div></div><div class="zoom" hidden><b></b><i></i></div><div id="hurt"></div>`;
+    this.q = {}; for (const k of ['tags', 'reticle', 'stick', 'compass', 'rng', 'note', 'hurt']) this.q[k] = $('#' + k, this.el); for (const k of ['cash', 'clock', 'sense', 'ammo', 'zoom', 'zero', 'vit', 'brt', 'aim', 'fire', 'rel', 'lb']) this.q[k] = $('.' + k, this.el);
+    this.ring = $('.ring circle', this.el); this.len = 2 * Math.PI * 29; this.ring.style.strokeDasharray = this.len; this.c = this.q.compass.getContext('2d'); this.cz = 0; this.t = 0; this.cache = {}; this.tagEl = []; this.on = null; this.btn = {};
+    for (const b of this.el.querySelectorAll('[data-a]')) { const a = b.dataset.a; this.btn[a] = b; const hold = a === 'breath' || a === 'fire';
+      const down = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.classList.add('on'); this.on && this.on(a, true); }, up = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); if (hold) this.on && this.on(a, false); };
+      b.addEventListener('touchstart', down, { passive: false }); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false }); b.addEventListener('mousedown', down); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', () => { if (hold && b.classList.contains('on')) { b.classList.remove('on'); this.on && this.on(a, false); } }); }
+    // the finger on the trigger may keep moving the sight
+    let last = null; const f = this.btn.fire; f.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; last = [t.clientX, t.clientY]; }, { passive: true }); f.addEventListener('touchmove', (e) => { e.preventDefault(); const t = e.changedTouches[0]; if (last && this.onDrag) this.onDrag(t.clientX - last[0], t.clientY - last[1]); last = [t.clientX, t.clientY]; }, { passive: false });
+    const z = this.q.zoom, zm = (e) => { e.preventDefault(); e.stopPropagation(); const t = e.touches ? e.touches[0] : e; const r = z.getBoundingClientRect(), rot = root.classList.contains('rot'), k = rot ? (r.right - t.clientX) / r.width : (t.clientY - r.top) / r.height; if (this.onZoom) this.onZoom(cl((1 - k - 0.045) / 0.91, 0, 1)); }; z.addEventListener('touchstart', zm, { passive: false }); z.addEventListener('touchmove', zm, { passive: false }); z.addEventListener('mousedown', (e) => { zm(e); const m = (q) => zm(q); addEventListener('mousemove', m); addEventListener('mouseup', () => removeEventListener('mousemove', m), { once: true }); });
+  }
+  set(k, el, prop, v) { if (this.cache[k] !== v) { this.cache[k] = v; if (prop === 'text') el.textContent = v; else if (prop === 'html') el.innerHTML = v; else if (prop === 'hidden') el.hidden = v; else el.style[prop] = v; } }
+  show(v) { this.el.hidden = !v; if (!v) { for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); } }
+
+  note(t, sec = 2.4) { const n = this.q.note; n.textContent = t; n.classList.add('on'); clearTimeout(this.nt); this.nt = setTimeout(() => n.classList.remove('on'), sec * 1000); }
+
+  // s: everything there is to show
+  update(dt, s) {
+    this.t += dt; this.cz -= dt; if (this.cz <= 0) { this.cz = 0.05; this.compass(s); }
+    this.k = (this.k || 0) - dt; if (this.k > 0) return; this.k = 0.1; const q = this.q, B = this.btn;
+    this.set('cash', q.cash, 'text', tl(s.money)); const hh = Math.floor(s.hour), mm = Math.floor((s.hour - hh) * 60 / 5) * 5; this.set('clock', q.clock, 'text', `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${Math.round(s.temp)}°`);
+    for (const k of ['eye', 'ear', 'nose']) { const v = cl(s.sense[k], 0, 1), e = this.sn || (this.sn = {}), el = e[k] || (e[k] = $(`[data-s=${k}]`, this.el)); const w = Math.round(v * 20) * 5; if (this.cache['s' + k] !== w) { this.cache['s' + k] = w; el.querySelector('i').style.width = w + '%'; el.className = w >= 60 ? 'hot' : w >= 20 ? 'warm' : ''; } }
+    this.set('sv', q.sense, 'hidden', !!s.glass); this.set('ammo', q.ammo.firstElementChild, 'text', s.rel ? '…' : `${s.mag}/${s.magMax}`); this.set('gun', q.ammo.lastElementChild, 'text', s.gun); this.set('zero', q.zero.children[1], 'text', `Sıfır ${s.zero} m`); this.set('zeroh', q.zero, 'hidden', !s.aim || s.bino); this.set('ammoh', q.ammo, 'hidden', !!s.bino);
+    this.set('hp', q.vit.children[0].firstElementChild, 'width', Math.round(s.hp) + '%'); q.vit.children[0].classList.toggle('low', s.hp < 35); this.set('stm', q.vit.children[1].firstElementChild, 'width', Math.round(s.stamina * 100) + '%'); this.set('brh', q.brt, 'hidden', !s.aim || s.bino); this.ring.style.strokeDashoffset = this.len * (1 - s.lungs);
+    this.set('fire', B.fire, 'hidden', !!s.bino); this.set('rel', B.reload, 'hidden', !!s.bino || s.mag >= s.magMax); this.set('aimh', B.aim, 'hidden', !!s.bino); B.aim.classList.toggle('on', !!s.aim); B.bino.classList.toggle('on', !!s.bino); this.set('st', B.stance, 'html', icon(['stand', 'crouch', 'prone'][s.stance]));
+    this.set('callh', B.call, 'hidden', !s.call || s.glass); this.set('medh', B.med, 'hidden', !(s.med > 0 && s.hp < 75) || s.glass); this.set('medn', B.med.lastElementChild, 'text', String(s.med)); this.set('binoh', B.bino, 'hidden', !s.hasBino || (s.aim && !s.bino)); this.set('hurtv', q.hurt, 'opacity', cl(s.pain, 0, 1).toFixed(2));
+    this.set('stk', q.stick, 'hidden', !!s.bino && !s.moving); this.set('zoomh', q.zoom, 'hidden', !(s.glass && s.zoomMax > s.zoomMin)); if (s.glass && s.zoomMax > s.zoomMin) { const k = Math.log(s.zoom / s.zoomMin) / Math.log(s.zoomMax / s.zoomMin), y = (4.5 + (1 - k) * 91).toFixed(1) + '%'; this.set('zy', q.zoom.children[1], 'top', y); this.set('zb', q.zoom.children[0], 'top', y); this.set('zt', q.zoom.children[0], 'text', s.zoom.toFixed(s.zoom < 10 ? 1 : 0).replace('.', ',') + '×'); }
+    this.set('rng', q.rng, 'text', s.range || ''); if (s.glass && s.circle) { this.set('rngy', q.rng, 'top', Math.round(s.circle.y + s.circle.r * 0.62) + 'px'); }
+  }
+
+  compass(s) {
+    const c = this.c, W = 460, H = 92; c.clearRect(0, 0, W, H); c.save(); const span = 1.9, X = (a) => W / 2 - a * (W / span) * 1.0; const rel = (a) => { let d = a - s.yaw; d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return d; };
+    c.shadowColor = 'rgba(0,0,0,.85)'; c.shadowBlur = 5; c.textAlign = 'center'; c.fillStyle = '#f2f4ea'; c.strokeStyle = '#f2f4ea';
+    const fade = (x) => cl(Math.min(x, W - x) / 60, 0, 1);
+    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2 - Math.PI, d = rel(a); if (Math.abs(d) > span / 2) continue; const x = X(d); c.globalAlpha = fade(x); if (k % 3 === 0) { const n = compassName(a); c.font = `700 ${k % 6 === 0 ? 30 : 23}px BC, sans-serif`; c.fillStyle = n === 'K' ? '#ff8a4a' : '#f2f4ea'; c.fillText(n, x, 28); } else { c.lineWidth = 2; c.beginPath(); c.moveTo(x, 14); c.lineTo(x, 25); c.stroke(); } }
+    for (const m of s.marks) { const d = rel(m.a); let x = X(d); const out = Math.abs(d) > span / 2 - 0.08; if (out) x = d > 0 ? 14 : W - 14; c.globalAlpha = out ? 0.75 : 1; c.fillStyle = m.c; c.beginPath(); if (m.k === 'drop') { c.arc(x, 46, 6, 0, 7); } else if (m.k === 'flag') { c.rect(x - 5, 40, 10, 12); } else { c.moveTo(x - 8, 38); c.lineTo(x + 8, 38); c.lineTo(x, 52); } c.fill(); }
+    // wind: the arrow shows where it blows, as seen from the hunter
+    c.globalAlpha = 1; const wa = Math.atan2(s.wx, s.wz) - s.yaw; c.translate(W / 2 - 34, 72); c.save(); c.rotate(-wa); c.strokeStyle = '#a7d6ea'; c.fillStyle = '#a7d6ea'; c.lineWidth = 3.6; c.beginPath(); c.moveTo(0, 13); c.lineTo(0, -9); c.stroke(); c.beginPath(); c.moveTo(-7.500, -5); c.lineTo(0, -16); c.lineTo(7.500, -5); c.fill(); c.restore(); c.textAlign = 'left'; c.font = '700 23px BC, sans-serif'; c.fillStyle = '#c9e7f3'; c.fillText(`${s.wind.toFixed(1).replace('.', ',')} m/s`, 22, 8); c.restore();
+  }
+
+  // labels that follow marked animals. L: [{ x, y, text, cls }]
+  tags(L) { const E = this.tagEl; while (E.length < L.length) { const d = document.createElement('div'); this.q.tags.append(d); E.push(d); } E.forEach((d, i) => { const l = L[i]; if (!l) { if (!d.hidden) d.hidden = true; return; } if (d.hidden) d.hidden = false; if (d._t !== l.text) { d._t = l.text; d.textContent = l.text; } if (d.className !== l.cls) d.className = l.cls; d.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`; }); }
+
+  // c: { x, y, r } circle on screen in px; ppr: pixels per radian; aid: { x, y } ballistic mark in radians or null
+  reticle(sc, c, ppr, aid, lit) {
+    const el = this.q.reticle; if (!sc) { if (!el.hasAttribute('hidden')) el.setAttribute('hidden', ''); this.rk = null; return; } el.removeAttribute('hidden'); const key = [sc.id, c.x | 0, c.y | 0, c.r | 0, ppr.toFixed(0), lit].join(); if (key !== this.rk) {
+      this.rk = key; const R = c.r, col = lit ? '#ff3b22' : '#0a0b09', L = (x1, y1, x2, y2, w, k = '#0a0b09') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${k}" stroke-width="${w}"/>`; let s = '';
+      if (sc.ret === 'post') { s += `<path d="M-2.6 ${R} L-2.6 5 L0 0 L2.6 5 L2.6 ${R} Z" fill="#0a0b09"/>` + L(-R, 0, -R * 0.12, 0, 3.6) + L(R * 0.12, 0, R, 0, 3.6); }
+      else if (sc.ret === 'german') { s += L(-R, 0, -R * 0.26, 0, 5) + L(R * 0.26, 0, R, 0, 5) + L(0, R * 0.26, 0, R, 5) + L(-R * 0.26, 0, R * 0.26, 0, 1.2) + L(0, -R * 0.26, 0, R * 0.26, 1.2); }
+      else if (sc.ret === 'duplex') { s += L(-R, 0, -R * 0.34, 0, 4) + L(R * 0.34, 0, R, 0, 4) + L(0, R * 0.34, 0, R, 4) + L(0, -R, 0, -R * 0.34, 4) + L(-R * 0.34, 0, R * 0.34, 0, 1.2) + L(0, -R * 0.34, 0, R * 0.34, 1.2); }
+      else { const mil = ppr / 1000, step = mil > 7 ? 1 : mil > 3 ? 2 : mil > 1.4 ? 5 : 10, n = Math.floor(R * 0.92 / (mil * step)); s += L(-R, 0, -mil * 0.25, 0, 1.3) + L(mil * 0.25, 0, R, 0, 1.3) + L(0, -R, 0, -mil * 0.25, 1.3) + L(0, mil * 0.25, 0, R, 1.3); for (let k = 1; k <= n; k++) { const p = k * step * mil, big = k % 5 === 0, h = big ? 7 : 4; s += L(-p, -h, -p, h, 1.3) + L(p, -h, p, h, 1.3) + L(-h, p, h, p, 1.3) + (k <= 4 ? L(-h, -p, h, -p, 1.3) : ''); if (k % 2 === 0 && p < R * 0.88) s += `<text x="${(h + 4).toFixed(1)}" y="${(p + 3.6).toFixed(1)}" font-size="10" fill="#0a0b09">${k * step}</text>`; } s += L(-R, 0, -R * 0.80, 0, 4.500) + L(R * 0.80, 0, R, 0, 4.500) + L(0, R * 0.86, 0, R, 4.500); s += `<circle r="1.7" fill="${col}"/>`; if (lit) s += L(-mil * 2, 0, -mil * 0.5, 0, 1.4, col) + L(mil * 0.5, 0, mil * 2, 0, 1.4, col) + L(0, mil * 0.5, 0, mil * 2, 1.4, col) + L(0, -mil * 2, 0, -mil * 0.5, 1.4, col); }
+      el.innerHTML = s + '<g id="aid" hidden><circle r="6.500" fill="none" stroke="#ff5a2a" stroke-width="2"/><circle r="1.500" fill="#ff5a2a"/></g>'; el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; el.style.width = el.style.height = '1px'; this.aid = el.querySelector('#aid'); }
+    if (this.aid) { if (aid) { this.aid.removeAttribute('hidden'); this.aid.setAttribute('transform', `translate(${(aid.x * ppr).toFixed(1)} ${(aid.y * ppr).toFixed(1)})`); } else this.aid.setAttribute('hidden', ''); }
+  }
+  reticleShift(dx, dy, o) { const e = this.q.reticle; e.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`; e.style.opacity = o; }
+
+  // a question or tip near the top of the screen
+  hint(text, label, fn) { this.unhint(); const d = document.createElement('div'); d.id = 'hint'; d.innerHTML = '<span></span><button></button>'; d.firstChild.textContent = text; d.lastChild.textContent = label; const go = (e) => { e.preventDefault(); e.stopPropagation(); this.unhint(); fn && fn(); }; d.lastChild.addEventListener('click', go); this.el.append(d); this.hintEl = d; }
+  unhint() { this.hintEl?.remove(); this.hintEl = null; }
+
+  // the report after an animal is taken. k: { name, medal, total, rows, meta, best, jobs }
+  card(k, done) {
+    this.uncard(); const d = document.createElement('div'); d.id = 'card'; const e = (t, c, x) => { const q = document.createElement(t); if (c) q.className = c; if (x !== undefined) q.textContent = x; return q; };
+    const h = e('h2'); const m = e('i', 'medal m' + k.medal.id); h.append(m, k.name); d.append(h, e('div', 'big', '+' + tl(k.total)), e('div', 'meta', k.meta)); if (k.best) d.append(e('div', 'meta', k.best)); for (const j of k.jobs || []) { const p = e('div', 'meta', `Görev tamam: ${j.text} (+${tl(j.pay)})`); p.style.color = 'var(--good)'; d.append(p); }
+    const t = e('table'); t.hidden = true; for (const [n, v] of k.rows) { const r = e('tr'); const c2 = e('td', v < 0 ? 'minus' : '', (v < 0 ? '−' : '+') + tl(Math.abs(v))); r.append(e('td', '', n), c2); t.append(r); } d.append(t); const a = e('div', 'acts'), b1 = e('button', 'btn alt', 'Ayrıntı'), b2 = e('button', 'btn', 'Tamam'); a.append(b1, b2); d.append(a);
+    const bye = () => { this.uncard(); done && done(); }; b1.addEventListener('click', () => { t.hidden = false; b1.remove(); clearTimeout(this.ct); }); b2.addEventListener('click', bye); this.el.append(d); this.cardEl = d; this.ct = setTimeout(bye, 7000);
+  }
+  uncard() { clearTimeout(this.ct); this.cardEl?.remove(); this.cardEl = null; }
+  weatherName(id) { return WEATHER[id]?.name || ''; }
+}
