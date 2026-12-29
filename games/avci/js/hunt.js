@@ -32,7 +32,7 @@ export class Hunt {
     const s = this.save.s; if (!this.world || this.world.S.id !== season) { this.close(); onP(0.02); if (!this.wood) this.wood = await loadTexture(this.base + 'assets/walnut.webp', { srgb: true, repeat: true, aniso: 2 }); this.world = await World.load(this.E, season, s.seed, this.base); this.world.onOrigin = () => { this.focusHold = 0; }; }
     const W = this.world; W.hour = hourOf(season, time); W.weather.left = 0; W.weather.goal = null; W.weather.id = null; W.weather.roll(W.hour); W.weather.set(W.weather.id, true); W.tick(0); W.weather.left = 160; s.last = { season, time };
     if (!this.pl) { this.pl = new Player(W); this.wp = new Weapon(this.E, this.wood); } const P = this.pl; P.W = W; Object.assign(P, { hp: 100, alive: true, stamina: 1, lungs: 1, stance: 0, eye: 1.68, pitch: 0, pulse: 0.15 }); P.onStep = (k, wet) => this.step(k, wet);
-    if (this.fauna) this.fauna.dispose(); if (this.fx) this.fx.dispose(); this.fx = new Fx(this.E, W); this.tracks = new Tracks(W, this.fx); this.fauna = new Fauna(W, this.E, LEVELS[s.set.level] || LEVELS.hard, s, this.base); this.hook(); fillJobs(s, season); this.track = null; this.claimed = []; this.bul.length = 0; this.aim = this.bino = false; this.zoomT = 0; this.tagged = new Set(); this.spots = new Set(); this.scentT = 0; this.range = 0;
+    if (this.fauna) this.fauna.dispose(); if (this.fx) this.fx.dispose(); this.fx = new Fx(this.E, W); this.tracks = new Tracks(W, this.fx); this.fauna = new Fauna(W, this.E, LEVELS[s.set.level] || LEVELS.hard, s, this.base); this.hook(); fillJobs(s, season); this.track = null; this.claimed = []; this.bul.length = 0; this.aim = this.bino = false; this.zoomT = 0; this.tagged = new Set(); this.spots = new Set(); this.scentT = 0; this.range = 0; this.seen = [];
     this.outfit(); const at = s.spot[season] || this.seek(this.start(season), true); W.setOrigin(at.x, at.z, true); P.place(at.x, at.z, at.yaw ?? 0); onP(0.12); await this.settle(onP, 0.12, 0.96, 26000); this.clearView();
     onP(1); this.active = true; this.inp.clear(); return true;
   }
@@ -47,22 +47,45 @@ export class Hunt {
     for (let k = 0; k < 3; k++) { this.frame(0.016, true); await new Promise((q) => setTimeout(q, 8)); }
   }
 
+  // never arrive in the middle of a herd
+  async backOff() {
+    const P = this.pl, L = this.world.land, n = this.fauna.nearest(P, (a) => !a.sp.bird); if (!n || n.d > 70) return; const a = n.a, g = Math.atan2(P.x - a.x, P.z - a.z); let best = null, bs = -1e9;
+    for (let k = -5; k <= 5; k++) { const x = a.x + Math.sin(g + k * 0.55) * 125, z = a.z + Math.cos(g + k * 0.55) * 125; if (L.height(x, z) < 0.6) continue; const v = this.inSight(a.herd, x, z) - Math.abs(k) * 0.08; if (v > bs) { bs = v; best = [x, z]; } }
+    if (!best) return; P.place(best[0], best[1], Math.atan2(a.x - best[0], a.z - best[1])); for (const o of a.herd.all) if (o.alive) o.aware = 0; await this.settle(() => {}, 0, 1, 5000);
+  }
+
   // do not begin with a trunk in the face: step aside to the most open spot close by
   clearView() {
-    const P = this.pl, W = this.world, s = Math.sin(P.yaw), c = Math.cos(P.yaw); let best = null, bs = 1e9;
-    for (let k = 0; k < 22; k++) { const a = k * 2.4, r = k ? 1.5 + k * 0.6 : 0, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (W.heightAt(x, z) < 0.4) continue; let v = r * 0.05; W.plants.near(x, z, 22, (T, i) => { const dx = T[i] - x, dz = T[i + 2] - z, d = Math.max(0.1, Math.hypot(dx, dz)), f = (dx * s + dz * c) / d, big = T[i + 5] === 7 ? 0.6 : 1; if (d < 1.6) v += 8 * big; if (f > 0.7) v += big * (1 - d / 23) * (f > 0.94 ? 3 : 1); }); if (v < bs) { bs = v; best = [x, z]; } }
+    const P = this.pl, W = this.world, s = Math.sin(P.yaw), c = Math.cos(P.yaw), herd = this.ahead && this.fauna.herds.find((h) => h.key === this.ahead && Math.hypot(h.x - P.x, h.z - P.z) < 420); let best = null, bs = 1e9; this.ahead = null;
+    for (let k = 0; k < 22; k++) { const a = k * 2.4, r = k ? 1.5 + k * 0.6 : 0, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (W.heightAt(x, z) < 0.4) continue; let v = r * 0.05; if (herd) v += (1 - this.inSight(herd, x, z)) * 4; W.plants.near(x, z, 22, (T, i) => { const dx = T[i] - x, dz = T[i + 2] - z, d = Math.max(0.1, Math.hypot(dx, dz)), f = (dx * s + dz * c) / d, big = T[i + 5] === 7 ? 0.6 : 1; if (d < 1.6) v += 8 * big; if (f > 0.7) v += big * (1 - d / 23) * (f > 0.94 ? 3 : 1); }); if (v < bs) { bs = v; best = [x, z]; } }
     if (best) P.place(best[0], best[1], P.yaw);
   }
 
+  // how much of a herd a standing hunter sees from a place (0..1)
+  inSight(h, x, z) {
+    const L = this.world.land, y = L.height(x, z) + 1.68; let top = 0, sum = 0, n = 0; for (const a of h.all) { if (!a.alive || n > 3) continue; const v = clear(L, a.x, L.height(a.x, a.z) + a.sp.h * a.scale * 0.85, a.z, x, y, z, (p, o) => L.height(p, o)); n++; sum += v; top = Math.max(top, v); }
+    return n ? top * 0.6 + (sum / n) * 0.4 : 0;
+  }
   // a place downwind of game. at: [x, z] to look around; returns { x, z, yaw, herd }
   seek(at, first, want) {
-    const F = this.fauna, W = this.world, L = W.land, w = W.weather, ci = Math.floor(at[0] / 512), cj = Math.floor(at[1] / 512), jobs = this.save.s.jobs.map((j) => j.sp).filter(Boolean); let best = null, bs = -1e9;
-    for (let r = first ? 0 : 1; r <= 6; r++) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const key = (ci + i) + ',' + (cj + j), herds = F.cells.get(key)?.herds || F.fill(ci + i, cj + j);
-      for (const h of herds) { if (!h.all.length) continue; const d = Math.hypot(h.x - at[0], h.z - at[1]); if (!first && d < 420) continue; if ((this.seen || (this.seen = [])).includes(h.key)) continue; let v = -d * 0.0012 + (want ? (h.sp.id === want ? 5 : -2) : jobs.includes(h.sp.id) ? 0.9 : 0) + (first ? (h.sp.bird ? 0 : h.sp.pay > 900 && h.sp.pay < 3000 ? 1.5 : h.sp.pay < 900 ? 0.5 : 0) : Math.min(0.8, h.sp.pay / 9000)) + (h.sp.bird ? -0.5 : 0) + Math.random() * 0.5;
-        // stand where the wind comes from the herd; dry, not too steep, and with a view if possible
-        for (let k = 0; k < 5; k++) { const a = Math.atan2(w.wx, w.wz) + (k - 2) * 0.32, q = (h.sp.bird ? 170 : first ? 240 : 290) + k * 22, x = h.x + Math.sin(a) * q, z = h.z + Math.cos(a) * q, y = L.height(x, z); if (y < 0.6) continue; const sl = Math.hypot(L.height(x + 4, z) - y, L.height(x, z + 4) - y) / 4; if (sl > 0.6) continue; const f = L.forest(x, z, y, sl), see = clear(L, h.x, L.height(h.x, h.z) + 1, h.z, x, y + 1.7, z, (p, o) => L.height(p, o)), c = v + see * 1.5 - f * 0.7 - sl - Math.abs(k - 2) * 0.12; if (c > bs) { bs = c; best = { x, z, yaw: Math.atan2(h.x - x, h.z - z) + (Math.random() - 0.5) * 0.35, herd: h }; } } } }
-      if (best && r >= (want ? 4 : 2)) break; }
-    if (best) { this.seen.push(best.herd.key); if (this.seen.length > 12) this.seen.shift(); return best; } return { x: at[0], z: at[1], yaw: 0 };
+    const F = this.fauna, W = this.world, L = W.land, w = W.weather, ci = Math.floor(at[0] / 512), cj = Math.floor(at[1] / 512), jobs = this.save.s.jobs.map((j) => j.sp).filter(Boolean), night = W.night || 0, memo = new Map(), cell = (i, j) => { const k = i + ',' + j; let q = memo.get(k); if (!q) memo.set(k, q = (F.cells.get(k)?.herds || F.fill(i, j)).filter((h) => h.all.length)); return q; }; let best = null, bs = -1e9; this.seen = this.seen || []; const hour = W.hour; if (!first) W.hour = (hour + 0.25) % 24; // where the herds will be on arrival
+    for (let r = 0; r <= 6; r++) {
+      const ring = []; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r) ring.push(...cell(ci + i, cj + j));
+      for (const h of ring) {
+        const sp = h.sp, d = Math.hypot(h.x - at[0], h.z - at[1]); if ((!first && d < 420) || this.seen.includes(h.key)) continue;
+        let v = -d * (first ? 0.0006 : 0.0012) + (want ? (sp.id === want ? 5 : -2) : !first && jobs.includes(sp.id) ? 0.9 : 0) - (sp.h < 0.35 ? 0.35 : 0) - (sp.bird ? 0.5 : 0) + Math.random() * 0.5; if (!first) v += Math.min(0.8, sp.pay / 9000); else if (!sp.bird) v += sp.fierce ? 0.6 : sp.pay < 900 ? 0.4 : sp.pay < 3000 ? 1.5 : 0;
+        if (v + 1.8 < bs) continue;
+        // stand where the wind comes from the herd (the first time the wind turns to suit); dry, not too steep, with a view, no farther than an eye makes out that kind of animal and no closer than it would notice a hunter who stands still, clear of other herds
+        const ne = sp.active === 'night' ? 0.72 : sp.active === 'dusk' ? 0.5 : 0.28, safe = sp.eye * F.level.k * 0.5 * (ne + (1 - ne) * (1 - 0.9 * night)), near = cl(Math.max((75 + sp.h * 235) * (0.8 - 0.48 * night), safe), 105 - 20 * night, first ? 245 : 280), N = first ? 14 : 5;
+        for (let q = near; q > near * 0.7 && (q >= safe || q === near); q -= near * 0.13) for (let k = 0; k < N; k++) {
+          const a = first ? (k / N) * 6.2832 : Math.atan2(w.wx, w.wz) + (k - 2) * 0.32, x = h.x + Math.sin(a) * q, z = h.z + Math.cos(a) * q, y = L.height(x, z); if (y < 0.6) continue; const sl = Math.hypot(L.height(x + 4, z) - y, L.height(x, z + 4) - y) / 4; if (sl > 0.6) continue;
+          const see = this.inSight(h, x, z); let c = v + see * 1.8 - (see < 0.12 ? 1.6 : 0) - L.forest(x, z, y, sl) * 0.7 - sl - (first ? 0 : Math.abs(k - 2) * 0.12) - (near - q) * 0.0006; if (c < bs) continue; const mi = Math.floor(x / 512), mj = Math.floor(z / 512); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of cell(mi + i, mj + j)) if (o !== h && !o.sp.bird) { const n = Math.hypot(o.x - x, o.z - z); if (n < 170) c -= (o.sp.fierce ? 2 : 0.8) * Math.min(1, 1.4 - n / 170); }
+          if (c > bs) { bs = c; best = { x, z, a, yaw: Math.atan2(h.x - x, h.z - z) + (Math.random() - 0.5) * 0.35, herd: h }; }
+        }
+      }
+      if (best && r >= (want ? 4 : 2)) break;
+    }
+    W.hour = hour; this.ahead = best?.herd.key; if (!best) return { x: at[0], z: at[1], yaw: 0 }; this.seen.push(best.herd.key); if (this.seen.length > 12) this.seen.shift(); if (first) w.blow(Math.PI / 2 - best.a + (Math.random() - 0.5) * 0.5); return best;
   }
 
   // ------------------------------------------------------------------ equipment
@@ -234,7 +257,7 @@ export class Hunt {
   }
 
   // go somewhere else without walking there
-  async travel(x, z, yaw, onP) { const W = this.world, P = this.pl; this.active = false; this.aim = this.bino = false; this.tagged.clear(); this.spots.clear(); this.track = null; this.bul.length = 0; this.cine?.stop(this); W.hour += Math.min(1.5, Math.hypot(x - P.x, z - P.z) / 3500); if (W.hour >= 24) { W.hour -= 24; this.newDay(); } W.setOrigin(x, z); P.place(x, z, yaw); P.pitch = 0; P.setStance(0); await this.settle(onP, 0, 1, 15000); this.clearView(); this.active = true; this.inp.clear(); }
+  async travel(x, z, yaw, onP) { const W = this.world, P = this.pl; this.active = false; this.aim = this.bino = false; this.tagged.clear(); this.spots.clear(); this.track = null; this.bul.length = 0; this.cine?.stop(this); W.hour += Math.min(1.5, Math.hypot(x - P.x, z - P.z) / 3500); if (W.hour >= 24) { W.hour -= 24; this.newDay(); } W.setOrigin(x, z); P.place(x, z, yaw); P.pitch = 0; P.setStance(0); await this.settle(onP, 0, 1, 15000); await this.backOff(); this.clearView(); this.active = true; this.inp.clear(); }
   newDay() { const s = this.save.s; s.day++; this.save.touch(); }
   async rest(time, onP) { const W = this.world, to = hourOf(W.S.id, time); if (to <= W.hour) this.newDay(); W.hour = to; W.weather.roll(to); W.weather.set(W.weather.id, true); this.pl.hp = 100; this.pl.stamina = 1; this.active = false; this.fauna.clearAll(); this.fauna.ci = undefined; this.tagged.clear(); this.spots.clear(); this.track = null; W.expo = 0; await this.settle(onP, 0, 1, 9000); this.active = true; this.inp.clear(); }
   get alarmed() { return this.fauna.list.some((a) => a.state === 'charge' || (a.alive && a.far < 160 && a.aware > 0.9)); }

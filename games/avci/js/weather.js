@@ -43,6 +43,8 @@ export class Weather {
     this.left = 100 + this.rnd() * 170; // real seconds until the next change
     if (now) for (const k of KEYS) this.now[k] = this.goal[k];
   }
+  // turn the wind: the way it blows, as an angle
+  blow(dir) { this.dir = dir; this.wx = Math.cos(dir); this.wz = Math.sin(dir); }
   update(dt, hour) {
     if (!this.goal) this.roll(hour);
     this.left -= dt; if (this.left <= 0) this.roll(hour);
