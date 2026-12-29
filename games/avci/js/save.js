@@ -9,7 +9,7 @@ export const FRESH = () => ({
 });
 
 // saves from before the game lay on its side: turn them once
-const load = (o) => { const s = merge(FRESH(), o); if (!o.set?.turned) { s.set.wide = true; s.set.turned = 1; } return s; };
+const load = (o) => { const s = merge(FRESH(), o); if (!o.set?.turned) { s.set.wide = true; s.set.turned = 1; } delete s.set.slow; return s; };
 const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; } return a; };
 
 export class Save {

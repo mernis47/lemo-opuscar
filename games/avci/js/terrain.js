@@ -71,9 +71,9 @@ void main(){
   vec2 uvF = uvW * 0.1375 + n1.rg * 0.05, uvG = uvW.yx * 0.0225 + n1.br * 0.04, uv1 = vD < 160.0 ? uvN : uvG;
   float far = smoothstep(18.0, 110.0, vD), m1 = mix(0.72 - 0.62 * far, 0.90, smoothstep(165.0, 560.0, vD)), lb = 5.0 * smoothstep(900.0, 4200.0, vD), fb = 9.0 - 9.0 * smoothstep(10.0, 75.0, vD); // fb: close by the enlarged picture is only a soft blotch, or single leaves would show as big pale smudges
   vec3 ca = mix(texture(uAlb, vec3(uvF, float(a)), a == 4 ? 0.0 : fb).rgb, texture(uAlb, vec3(uv1, float(a)), lb).rgb, m1);
-  vec3 cb = mix(texture(uAlb, vec3(uvF, float(b)), b == 4 ? 0.0 : fb).rgb, texture(uAlb, vec3(uv1, float(b)), lb).rgb, m1);
-  vec3 na = vec3(0.5, 0.5, 0.5), nb = na;
-  if (vD < 160.0) { na = texture(uNrm, vec3(uvN, float(a))).rgb; nb = texture(uNrm, vec3(uvN, float(b))).rgb; }
+  vec3 cb = ca, na = vec3(0.5, 0.5, 0.5), nb = na; bool two = wb > 0.015; // where one layer rules, the other is not even looked up
+  if (two) cb = mix(texture(uAlb, vec3(uvF, float(b)), b == 4 ? 0.0 : fb).rgb, texture(uAlb, vec3(uv1, float(b)), lb).rgb, m1);
+  if (vD < 160.0) { na = texture(uNrm, vec3(uvN, float(a))).rgb; nb = na; if (two) nb = texture(uNrm, vec3(uvN, float(b))).rgb; }
   else { na = texture(uNrm, vec3(vD < 410.0 ? uvF : uvG, float(a)), lb).rgb; nb = na; }
   float bk = vD < 410.0 ? 1.0 - smoothstep(190.0, 400.0, vD) : smoothstep(420.0, 900.0, vD); na.b = mix(0.5, na.b, bk); nb.b = mix(0.5, nb.b, bk);
   float ha = na.b + wa * 1.4, hb = nb.b + wb * 1.4;
@@ -84,12 +84,16 @@ void main(){
   vec3 alb = mix(cb * tb, ca * ta, k);
   vec3 nn = mix(nb, na, k); nn.xy = nn.xy * 2.0 - 1.0;
   float hgt = nn.z;
-  alb *= 0.80 + 0.42 * n0.r; alb *= 0.88 + 0.24 * n2.r;
+  // small variations leave one after the other with distance, the finest first, before their repeats could show as a weave
+  float q1 = 1.0 - smoothstep(35.0, 110.0, vD), q2 = 1.0 - smoothstep(90.0, 280.0, vD), q3 = 1.0 - smoothstep(240.0, 760.0, vD);
+  alb *= 0.80 + 0.42 * n0.r; alb *= 1.0 + 0.24 * (n2.r - 0.5) * q3;
 
   // beyond the drawn blades the ground takes the colour of its grass
   float gcov = uTufts * clamp(1.12 - forest * 1.15, 0.0, 1.0) * (1.0 - soil * 0.85) * (1.0 - rock) * (1.0 - shore) * (1.0 - smoothstep(430.0, 590.0, vP.y));
   float gk = gcov * smoothstep(5.0, 34.0, vD);
-  float tf = texture(uNoise, W * 0.41).g * 0.42 + texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b * 0.34 + n2.r * 0.24; tf = mix(tf, 0.5, smoothstep(260.0, 900.0, vD) * 0.75);
+  float tf = 0.5 + (n2.r - 0.5) * 0.24 * q3;
+  if (q1 > 0.0) tf += (texture(uNoise, W * 0.41).g - 0.5) * 0.42 * q1;
+  if (q2 > 0.0) tf += (texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b - 0.5) * 0.34 * q2;
   vec3 gav = mix(mix(uBlade0, uBlade1, 0.52), mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), 0.56) * uTintDry, clamp(dry * 0.80 + 0.05, 0.0, 1.0));
   gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b);
   alb = mix(alb, gav, gk * 0.88);
@@ -105,11 +109,10 @@ void main(){
   snow = max(snow, uSnowP.y * smoothstep(0.0, 0.5, uSnowP.y * 1.45 - slope * 1.9 - (hgt * 0.34 + n2.g * 0.28) * (1.0 - 0.35 * far) - ff * 0.18 + 0.06));
   snow *= smoothstep(0.62, 0.45, slope + jit * 0.2);
   snow *= smoothstep(-0.1, 0.35, vP.y);
-  vec3 sc = texture(uAlb, vec3(uvN * 0.7, 6.0)).rgb;
-  vec3 sn = vD < 160.0 ? texture(uNrm, vec3(uvN * 0.7, 6.0)).rgb : vec3(0.5);
-  vec3 snowAlb = vec3(0.86, 0.89, 0.93) * (0.92 + 0.12 * sc.r) * mix(1.0, 0.86, can);
-  alb = mix(alb, snowAlb, snow);
-  nn.xy = mix(nn.xy, (sn.xy * 2.0 - 1.0) * 0.8, snow);
+  if (snow > 0.0) {
+    vec3 sc = texture(uAlb, vec3(uvN * 0.7, 6.0)).rgb, sn = vD < 160.0 ? texture(uNrm, vec3(uvN * 0.7, 6.0)).rgb : vec3(0.5);
+    alb = mix(alb, vec3(0.86, 0.89, 0.93) * (0.92 + 0.12 * sc.r) * mix(1.0, 0.86, can), snow); nn.xy = mix(nn.xy, (sn.xy * 2.0 - 1.0) * 0.8, snow);
+  }
 
   // light
   float wet = max(uSnowP.z * (1.0 - snow), smoothstep(0.75, 0.05, vP.y) * 0.9);
@@ -128,7 +131,7 @@ void main(){
   float gl = mix(18.0, 90.0, wet);
   float sp = pow(max(dot(Nn, hv), 0.0), gl) * (gl + 8.0) / 25.0;
   float fr = 0.04 + 0.96 * pow(1.0 - max(dot(vd, Nn), 0.0), 5.0);
-  col += uSunCol * sh * nl * sp * mix(0.012, 0.09, wet) + skyLut(reflect(-vd, Nn)) * fr * wet * 0.35;
+  col += uSunCol * sh * nl * sp * mix(0.012, 0.09, wet); if (wet > 0.0) col += skyLut(reflect(-vd, Nn)) * fr * wet * 0.35;
   if (snow > 0.2 && dist < 60.0) { // glitter
     float g = hash12(floor(W * 90.0)); vec2 gv = fract(W * 90.0) - 0.5;
     float tw = pow(max(0.0, sin(g * 91.0 + dot(vd, vec3(41.0, 17.0, 29.0)))), 18.0);
@@ -145,7 +148,7 @@ export class Terrain {
     this.queue = []; this.busy = 0; this.workers = []; this.ready = 0;
     this.plantWait = new Map();
     this.group = new THREE.Group(); scene.add(this.group);
-    this.K = 1.9;
+    this.K = 1.6;
     this.viewDist = 9000;
     this.zoom = 1;
     this.frustum = new THREE.Frustum(); this.pm = new THREE.Matrix4();

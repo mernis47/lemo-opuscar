@@ -91,7 +91,10 @@ void main(){
   vec3 l = uAmbUp * 0.55 + uAmbSide * 0.6 + uSunCol * 0.10; float a = vA;
   if (uFall.x < 0.5) { a *= (1.0 - vQ.x * vQ.x) * (1.0 - vQ.y * vQ.y) * (0.16 + 0.16 * vR); o = vec4(l * 0.46, a); }
   else if (uFall.x < 1.5) { a *= smoothstep(1.0, 0.25, length(vQ)) * 0.92; o = vec4(l * 0.42, a); }
-  else { float r = abs(vQ.y) + vQ.x * vQ.x * 0.9; if (r > 0.9) discard; vec3 c = mix(vec3(0.42, 0.20, 0.03), vec3(0.33, 0.07, 0.02), vR); o = vec4(c * (uSunCol * 0.18 + uAmbUp * 0.3), a); }
+  else { // a leaf: broad near the stalk, pointed at the tip, with its ribs
+    float t = vQ.x * 0.5 + 0.5, y = abs(vQ.y), w = 1.42 * pow(t, 0.55) * (1.0 - t) * (1.0 + 0.07 * sin(t * 52.0)); if (y > max(w, 0.05 * step(t, 0.10))) discard;
+    vec3 c = mix(vec3(0.42, 0.22, 0.03), vec3(0.33, 0.09, 0.02), vR) * (0.72 + 0.5 * y / max(w, 0.05)); c *= 1.0 - 0.45 * smoothstep(0.07, 0.02, y) - 0.18 * smoothstep(0.55, 1.0, sin((t - y * 0.75) * 44.0));
+    o = vec4(c * (uSunCol * 0.18 + uAmbUp * 0.3), a); }
 }`;
 
 export class Fall {

@@ -25,7 +25,6 @@ export async function loadShared(engine, base = '') {
     loadArray(['rock_a', 'rock_b', 'rock_c', 'log', 'stump'].map((k) => base + 'assets/props/' + k + '_n.webp'), 512)
   ]);
   readNoise(noise.image);
-  engine.C.tNoise.value = noise;
   return (engine.shared = { noise, leaf, bark, kit, rc, rn });
 }
 
@@ -90,7 +89,7 @@ export class World {
     this.sky.domeU.uDrift.value.x += w.wx * w.speed * dt * 0.00006; this.sky.domeU.uDrift.value.y += w.wz * w.speed * dt * 0.00006;
     this.sky.update(this.hour, (this.S.noonEl * Math.PI) / 180, this.S.dayLen, n, this.S.ground);
     const goal = this.sky.targetExposure * (1 + 0.55 * this.shade); this.expo = this.expo ? this.expo + (goal - this.expo) * Math.min(1, dt * 1.4) : goal;
-    this.E.C.uExp.value = this.expo; this.E.C.uTime.value = this.time % 97;
+    this.E.C.uExp.value = this.expo;
     const wet = this.S.wet + n.rain * 0.7; this.terrain.TU.uSnowP.value.z += (wet - this.terrain.TU.uSnowP.value.z) * Math.min(1, dt * 0.05);
   }
 
@@ -123,7 +122,7 @@ export class World {
     this.farShadow -= 1;
     const moved = this.shC.distanceToSquared(c) > 64;
     const upd = this.farShadow <= 0 || moved; if (upd) { this.farShadow = 24; this.shC.copy(c); }
-    const any = this.water.update(this.terrain.frustum);
+    const any = this.water.update(this.terrain.frustum, cam.position);
     E.render({ shadow: { center: c, near, far, updateFar: upd }, water: any && !this.S.snow && z < 1.5, beforeMain: () => this.water.bind(E), ...opts });
   }
 

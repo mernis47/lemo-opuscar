@@ -6,9 +6,10 @@ import { LAYER } from './engine.js';
 import { CH } from './plants.js';
 
 const VERT = /* glsl */ `
-in vec4 iA; in vec4 iB; out vec3 vP; out vec3 vN; out vec2 vUv; out float vT;
+in vec4 iA; in vec4 iB; out vec3 vP; out vec3 vN; out vec2 vUv; out float vT; uniform highp vec3 uCam; uniform float uMax;
 void main(){
-  vec3 p = position * iA.w, n = normal; float c = iB.x, s = iB.y;
+  float lim = uMax * min(1.0, 0.35 + iA.w * 0.6); // far stones grow out of the ground instead of appearing at once
+  vec3 p = position * iA.w * (1.0 - smoothstep(0.80, 0.965, length(iA.xz - uCam.xz) / lim)), n = normal; float c = iB.x, s = iB.y;
   p.xz = vec2(c * p.x - s * p.z, s * p.x + c * p.z); n.xz = vec2(c * n.x - s * n.z, s * n.x + c * n.z);
   vP = p + iA.xyz; vN = n; vUv = uv; vT = iB.z; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
@@ -38,7 +39,7 @@ export class Rocks {
   constructor(engine, plants, kit, texC, texN, season) {
     this.E = engine; this.P = plants;
     this.group = new THREE.Group(); engine.scene.add(this.group);
-    const scale = [1, 3.4, 5.4, 1, 0.95], winter = season.snow > 0;
+    const scale = [1, 3.4, 5.4, 1, 0.95], winter = season.snow > 0; this.max = { value: 170 };
     this.sets = kit.map((k, i) => {
       const g = new THREE.InstancedBufferGeometry(), f = scale[i] / 1000;
       g.setAttribute('position', new THREE.Float32BufferAttribute(k.p.map((v) => v * f), 3));
@@ -48,9 +49,9 @@ export class Rocks {
       const cap = i < 3 ? 420 : 90, A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
       A.setUsage(THREE.DynamicDrawUsage); B.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('iA', A); g.setAttribute('iB', B); g.instanceCount = 0;
-      const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...engine.U, uC: { value: texC }, uN: { value: texN }, uLayer: { value: i }, uSnowT: { value: winter ? 1 : 0 }, uWetP: { value: 0 } } });
+      const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...engine.U, uC: { value: texC }, uN: { value: texN }, uLayer: { value: i }, uSnowT: { value: winter ? 1 : 0 }, uWetP: { value: 0 }, uMax: this.max } });
       const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 5; this.group.add(m);
-      const sm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: 'precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }' }); sm.colorWrite = false;
+      const sm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, uniforms: { uCam: engine.U.uCam, uMax: this.max }, fragmentShader: 'precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }' }); sm.colorWrite = false;
       const s = new THREE.Mesh(g, sm); s.frustumCulled = false; s.matrixAutoUpdate = false; s.layers.set(LAYER.SHADOW); this.group.add(s);
       return { g, A, B, cap, n: 0, m, s };
     });
@@ -62,7 +63,7 @@ export class Rocks {
     if (!force && eye.distanceToSquared(this.last) < 4 && Math.abs(zoom - this.lz) < 0.02 && this.d.dot(this.ld) > (zoom > 1.2 ? 1 - 0.0009 / zoom : 0.988) && this.stamp === this.P.ver) return;
     this.last.copy(eye); this.lz = zoom; this.ld.copy(this.d); this.stamp = this.P.ver;
     for (const s of this.sets) s.n = 0;
-    const max = 170 * Math.pow(zoom, 0.72), o = this.P.T.origin, span = Math.ceil(max / CH), ci = Math.floor(eye.x / CH), cj = Math.floor(eye.z / CH);
+    const max = this.max.value = 170 * Math.pow(zoom, 0.72), o = this.P.T.origin, span = Math.ceil(max / CH), ci = Math.floor(eye.x / CH), cj = Math.floor(eye.z / CH);
     const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)) + (zoom > 1.2 ? 0.05 / Math.sqrt(zoom) : 0.16);
     for (let j = cj - span; j <= cj + span; j++) for (let i = ci - span; i <= ci + span; i++) {
       const c = this.P.chunks.get(i + ':' + j); if (!c || !c.props) continue; const P = c.props;

@@ -274,7 +274,7 @@ export class Fauna {
   body(a) {
     if (a.body) return a.body; const s = a.sp, hide = this.kit(s.id); if (!hide) return null;
     if (s.bird) { a.body = new Bird(this.E, hide, s, a); return a.body; }
-    const look = { fur: s.fur, grain: s.grain, scale: a.scale, coat: s.coat?.[this.season], tone: (s.tone?.[this.season] || [1, 1, 1, 1]).slice() }; look.tone[0] *= a.tint; look.tone[1] *= a.tint; look.tone[2] *= a.tint; if (!a.male && s.horn) look.tone[3] *= 0.92;
+    const look = { fur: s.fur, grain: s.grain, scale: a.scale, deep: s.deep, hue: s.hue, tone: (s.tone[this.season] || s.tone.any).slice() }; look.tone[0] *= a.tint; look.tone[1] *= a.tint; look.tone[2] *= a.tint; if (!a.male && s.horn) look.tone[3] *= 0.92;
     if (s.horn && (a.male || s.horn.both)) { const q = hide.j.poll, lv = a.rack > 0.72 ? 2 : a.rack > 0.38 ? 1 : 0; look.horn = { geo: hornGeo(s.horn.kind, lv), size: mix(0.62, 1.12, a.rack) * (s.horn.scale || 1), at: [0, q[1] + s.horn.at[1] * s.h, q[2] + s.horn.at[2] * s.h], a: s.horn.a, b: s.horn.b }; }
     a.body = new Beast(this.E, hide, this.defs[s.id], look); a.body.rig.phase = a.seed; if (a.state === 'bed') a.body.rig.s.lie = 1; if (a.state === 'dead') a.want.dead = 1; for (const w of a.marks || []) a.body.wound(...w); return a.body;
   }
@@ -283,10 +283,11 @@ export class Fauna {
   draw(dt, H, zoom) {
     const O = this.W.origin, fr = this.W.terrain.frustum, V = [], snowy = this.W.weather.now.snow || 0, wet = this.W.weather.now.rain || 0;
     for (const a of this.list) { const eff = a.far / Math.max(1, zoom * 0.85), lim = a.sp.h * 520 + 160; this.sph.center.set(a.x - O.x, a.y + a.sp.h * 0.6, a.z - O.z); this.sph.radius = 1.2 + a.sp.h * 1.6; const see = eff < lim && a.far < 2100 && fr.intersectsSphere(this.sph); a.eff = eff; a.inView = see; if (see || a.far < 60) V.push(a); else if (a.body) { a.body.show(false); if (eff > lim * 1.35 && a.far > 200) this.drop(a); } if (eff < lim * 1.3) this.kit(a.sp.id); }
-    V.sort((p, q) => p.eff - q.eff);
+    V.sort((p, q) => p.eff - q.eff); const lying = []; for (const a of V) { if (lying.length > 5 || a.eff > 90) break; if (a.sp.bird ? a.state !== 'fly' && !a.onWater : !a.swim) lying.push([a.x, a.z, 0.45 + a.length * 0.62 * (a.big || 1)]); } this.W.grass?.around(lying); // the grass is trodden down where animals stand
     V.forEach((a, i) => {
       if (i >= this.maxBodies) { if (a.body) a.body.show(false); return; } const b = this.body(a); if (!b) return; b.show(true);
-      const n = b.node; n.position.set(a.x - O.x, a.y, a.z - O.z);
+      // a phone shows less than half of what an eye would make out at a distance: far animals are drawn a little larger, in a scope they have their true size
+      const n = b.node, big = a.big = 1 + 0.6 * cl((a.far - 18) / 100, 0, 1) * cl((2.4 - zoom) / 1.2, 0, 1); n.scale.setScalar(a.scale * big); n.position.set(a.x - O.x, a.y, a.z - O.z);
       if (a.sp.bird) { b.pose(dt, a, this.time); return; }
       // lean with the slope, put each foot on the ground
       if (!a.swim) { const L = a.sp.h * a.scale * 0.55, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), W = this.W, hf = W.heightAt(a.x + fx * L, a.z + fz * L), hb = W.heightAt(a.x - fx * L, a.z - fz * L), hl = W.heightAt(a.x + fz * L * 0.5, a.z - fx * L * 0.5), hr = W.heightAt(a.x - fz * L * 0.5, a.z + fx * L * 0.5); const p = Math.atan2(hf - hb, 2 * L), r = Math.atan2(hl - hr, L), k = Math.min(1, dt * 7), st = a.alive ? 0.8 : 1; a.pitch += (cl(p, -0.7, 0.7) * st - a.pitch) * k; a.rollG += (cl(r, -0.6, 0.6) * (a.alive ? 0.35 : 1) - a.rollG) * k;
@@ -294,7 +295,7 @@ export class Fauna {
       else { a.pitch *= 0.9; a.rollG *= 0.9; }
       n.rotation.set(-a.pitch, a.yaw, a.rollG, 'YXZ');
       const every = a.eff < 60 || !a.alive ? 1 : a.eff < 160 ? 2 : 3; a.acc = (a.acc || 0) + dt; if ((this.tick + a.id) % every === 0 && !(a.state === 'dead' && a.deadT > 1.5 && b.done)) { b.pose(Math.min(0.12, a.acc), a.want); a.acc = 0; if (a.state === 'dead' && a.deadT > 1) b.done = true; }
-      b.detail(a.eff, this.E.qName !== 'low'); b.u.uHeat.value = a.heat; b.u.uWetB.value = Math.min(1, wet * 0.8 + (a.swim ? 0.8 : 0)); b.u.uSnowB.value.x = this.season === 'winter' ? Math.min(0.4, 0.03 + snowy * 0.2 + (a.state === 'bed' ? 0.12 : 0)) : 0;
+      b.detail(a.eff, this.E.qName !== 'low', a.swim, a.far); b.u.uHeat.value = a.heat; b.u.uWetB.value = Math.min(1, wet * 0.8 + (a.swim ? 0.8 : 0)); b.u.uSnowB.value.x = this.season === 'winter' ? Math.min(0.4, 0.03 + snowy * 0.2 + (a.state === 'bed' ? 0.12 : 0)) : 0;
     });
   }
   // the first animal on the bullet's step (scene coordinates given as world x,y,z)

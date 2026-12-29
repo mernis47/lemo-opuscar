@@ -21,9 +21,9 @@ export class Player {
     // trunks and rocks are solid
     W.plants.near(nx, nz, 2.2, (T, i, tx, tz) => { if (T[i + 5] === 7) return; const r = 0.34 + T[i + 3] * 0.16, d = Math.hypot(tx, tz); if (d < r) { const q = (r - d) / Math.max(d, 1e-3); nx -= tx * q; nz -= tz * q; } });
     this.x = nx; this.z = nz; this.speed = Math.hypot(this.vx, this.vz); this.still = this.speed < 0.08 ? this.still + dt : 0;
-    this.eye += (S.eye - this.eye) * (1 - Math.exp(-dt * 6.5)); this.tall = this.eye; const ground = Math.max(W.heightAt(this.x, this.z), -1.15); this.y += (ground - this.y) * (1 - Math.exp(-dt * 16));
+    this.eye += (S.eye - this.eye) * (1 - Math.exp(-dt * 6.5)); this.tall = this.eye; const ground = Math.max(W.heightAt(this.x, this.z), -1.15); this.y += (ground - this.y) * (1 - Math.exp(-dt * 10));
     const st = this.speed * dt; this.walkT += st * (this.stance === 2 ? 2.2 : run ? 1.25 : 1.9); const step = Math.floor(this.walkT / Math.PI); if (step !== this.lastStep && this.speed > 0.2) { this.lastStep = step; if (this.onStep) this.onStep(run ? 1 : this.stance === 0 ? 0.6 : this.stance === 1 ? 0.32 : 0.2, depth > 0.1); }
-    this.bob = Math.abs(Math.sin(this.walkT)) * Math.min(1, this.speed / 2.5) * (run ? 0.065 : 0.03) * (this.stance === 2 ? 0.3 : 1);
+    this.bob = (0.5 - 0.5 * Math.cos(this.walkT * 2)) * Math.min(1, this.speed / 2.5) * (run ? 0.042 : 0.017) * (this.stance === 2 ? 0.3 : 1); // a soft rise and fall: a jolt at every step shakes the whole picture on a phone
     this.noise = stepNoise(this.speed, this.stance, { crunch: env.crunch, boots: this.boots }) * this.sneak;
     // heart and breath
     const work = run ? 1 : this.speed > 1.6 ? 0.38 : 0.12; this.pulse += (Math.max(work, this.hurtT > 0 ? 0.8 : 0) - this.pulse) * dt * (work > this.pulse ? 0.35 : 0.13); this.hurtT = Math.max(0, this.hurtT - dt);

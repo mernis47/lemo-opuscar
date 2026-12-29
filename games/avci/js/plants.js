@@ -21,7 +21,7 @@ vec3 sway(vec3 p, vec3 base, float leaf, float flex, float s){
 const T_VERT = /* glsl */ `
 in vec4 aInfo; in vec4 iA; in vec4 iB;
 ${COMMON}
-uniform float uEff; uniform vec2 uFadeR;
+uniform float uEff; uniform vec2 uFadeR; uniform vec3 uNear;
 out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vI; out vec2 vF;
 ${WIND}
 void main(){
@@ -31,8 +31,11 @@ void main(){
   vec3 n = normal; n.xz = vec2(c * n.x - s * n.z, s * n.x + c * n.z);
   vP = p + iA.xyz; vN = n; vUv = uv; vI = vec4(aInfo.x, aInfo.z, iB.z, aInfo.w);
   float d = distance(iA.xyz, uCam) * uEff; // closer than it looks when zoomed
-  vF = vec2(smoothstep(uFadeR.x, uFadeR.y, d), position.y);
-  gl_Position = aInfo.x > 0.5 && (aInfo.x - 1.0) * 100.0 * iA.w < iB.w ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vP, 1.0); // iB.w: bare trunk up to here
+  // from the near to the middle shape and on to the far picture: the new one comes in over the old one, then the old one goes, so that one of them is always whole
+  float on = 1.0 - smoothstep(mix(uFadeR.x, uFadeR.y, 0.5), uFadeR.y, d), g = clamp((length(iA.xz - uCam.xz) - uNear.x) / max(uNear.y - uNear.x, 0.01), 0.0, 1.0);
+  on *= uNear.z > 0.5 ? 1.0 - smoothstep(0.5, 1.0, g) : uNear.z < -0.5 ? smoothstep(0.0, 0.5, g) : 1.0;
+  vF = vec2(on, position.y);
+  gl_Position = on < 0.01 || aInfo.x > 0.5 && (aInfo.x - 1.0) * 100.0 * iA.w < iB.w ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vP, 1.0); // iB.w: bare trunk up to here
 }`;
 
 const LEAF = /* glsl */ `
@@ -48,12 +51,12 @@ vec3 leafColor(vec4 t, float tint, float cell){
   else if (cell > 0.5 && cell < 1.5) c *= vec3(0.74, 0.92, 0.96);
   if (!con && uAutumn > 0.0 && cell < 4.5) { // each tree turns at its own pace
     float l = dot(t.rgb, vec3(0.3, 0.6, 0.1));
-    vec3 a = cell < 2.5 ? mix(vec3(1.55, 1.10, 0.16), vec3(1.75, 0.80, 0.10), tint) : cell < 3.5 ? mix(vec3(2.00, 0.92, 0.22), vec3(1.45, 0.66, 0.24), tint) : mix(vec3(1.65, 0.50, 0.12), vec3(1.5, 0.85, 0.14), tint);
+    vec3 a = cell < 2.5 ? mix(vec3(1.55, 1.10, 0.16), vec3(1.75, 0.80, 0.10), tint) : cell < 3.5 ? mix(vec3(1.95, 1.05, 0.22), vec3(1.45, 0.78, 0.24), tint) : mix(vec3(1.55, 0.86, 0.17), vec3(1.42, 1.02, 0.20), tint);
     c = mix(c, a * l * 1.25, uAutumn * smoothstep(-0.25, 0.25, tint - 0.12));
   }
   if (cell > 4.5 && cell < 5.5) c = t.rgb * vec3(1.05, 0.92, 0.84) + vec3(0.020, 0.016, 0.014); // bare twigs
-  if (cell > 5.5) { float l = dot(t.rgb, vec3(0.30, 0.58, 0.12)), old = max(uAutumn, uSnowT); bool f = cell < 6.5; // ferns are a dull green and rust in autumn, reeds turn to straw
-    if (f) c = mix(vec3(l), c, 0.74) * vec3(0.52, 0.52, 0.42); c = mix(c, l * (f ? vec3(0.86, 0.46, 0.17) : vec3(1.05, 0.84, 0.48)), old * (f ? 0.75 + 0.25 * step(0.35, tint) : 0.65)); }
+  if (cell > 5.5) { float l = dot(t.rgb, vec3(0.30, 0.58, 0.12)), old = max(uAutumn, uSnowT); bool f = cell < 6.5; // ferns are a dull green, both turn to straw: rust is left to the deer
+    if (f) c = mix(vec3(l), c, 0.74) * vec3(0.52, 0.52, 0.42); c = mix(c, l * (f ? vec3(0.80, 0.60, 0.26) : vec3(1.05, 0.84, 0.48)), old * (f ? 0.75 + 0.25 * step(0.35, tint) : 0.65)); }
   return c * (0.80 + 0.42 * fract(tint * 7.31));
 }`;
 
@@ -65,7 +68,7 @@ ${SHADOW}
 ${LEAF}
 void main(){
   if (vP.y < uClip) discard;
-  if (vF.x > 0.001 && ign(gl_FragCoord.xy) < vF.x) discard;
+  float on = uCov > 0.5 ? vF.x : 1.0; if (on > vF.x && ign(gl_FragCoord.xy) > vF.x) discard;
   vec3 alb; float a = 1.0; vec3 N = normalize(vN); float leaf = step(0.5, vI.x);
   float nk = 1.0; if (leaf > 0.5) { float nd = distance(vP, uCam); nk = uCov > 0.5 ? smoothstep(0.9, 2.9, nd) : smoothstep(1.5, 2.0, nd); if (nk < 0.12 || (nk < 0.98 && uCov < 0.5 && ign(gl_FragCoord.xy + 31.0) >= nk)) discard; } // branches right in front of the face give way
   if (leaf > 0.5) {
@@ -95,8 +98,8 @@ void main(){
     float tr = pow(clamp(dot(-v, uSun), 0.0, 1.0), 3.0) * 0.9 + 0.22;
     col += alb * vec3(1.15, 1.2, 0.55) * uSunCol * sh * tr * ao * 0.32 * (1.0 - sn) * clamp(1.0 - wrap * 0.6, 0.0, 1.0) / PI * 1.6;
   }
-  if (uThermal > 0.5) { outColor = vec4(thermal(alb * 0.7, 0.0), a); return; }
-  outColor = vec4(haze(col, vP), uCov > 0.5 ? a * nk : a);
+  if (uThermal > 0.5) { outColor = vec4(thermal(alb * 0.7, 0.0), a * on); return; }
+  outColor = vec4(haze(col, vP), uCov > 0.5 ? a * nk * on : a);
 }`;
 
 const SH_FRAG = /* glsl */ `
@@ -130,7 +133,7 @@ void main(){
   vec3 b = iA.xyz + vec3(uChunk.x, 0.0, uChunk.y);
   vec3 to = uCam - b; float dh = length(to.xz);
   float d = length(to) * uEff;
-  float f = smoothstep(uFadeR.x, uFadeR.y, d);
+  float f = smoothstep(uFadeR.x, mix(uFadeR.x, uFadeR.y, 0.5), d);
   vec2 dir = to.xz / max(dh, 0.01);
   vec3 r = vec3(dir.y, 0.0, -dir.x);
   float s = iA.w * K.x * uChunk.z;
@@ -157,7 +160,7 @@ void main(){
   a = mix(a, min(1.0, t.a * 1.10), uCov * smoothstep(0.8, 2.2, lod));
   if (vB > 0.5) { a = min(1.0, t.a * (1.12 + lod * 0.05)); if (uCov < 0.5) a = step(ign(gl_FragCoord.xy + 17.0), a); } // bare crowns stay see-through
   if (a < 0.1) discard;
-  if (vR.w < 0.999 && ign(gl_FragCoord.xy) > vR.w) discard;
+  if (uCov > 0.5) a *= vR.w; else if (vR.w < 0.999 && ign(gl_FragCoord.xy) > vR.w) discard;
   vec3 alb = t.rgb / max(t.a, 0.02); alb *= alb; alb *= 0.82 + 0.4 * fract(vR.z * 7.31);
   vec3 n = texture(uImpN, vUv).rgb / max(t.a, 0.02) * 2.0 - 1.0; n = normalize(n + vec3(0.0, 0.0001, 0.0));
   vec3 N = vec3(vR.x * n.x - vR.y * n.z, n.y, vR.y * n.x + vR.x * n.z);
@@ -178,7 +181,7 @@ export class Plants {
     this.E = engine; this.T = terrain; this.S = season; this.tex = tex;
     this.chunks = new Map();
     this.kits = makeTrees(season.snow > 0);
-    this.radius = 2600; this.nearR = [30, 105];
+    this.radius = 2600; this.nearR = [26, 105];
     const U = engine.U;
     const winter = season.snow > 0;
     this.TU = {
@@ -190,9 +193,11 @@ export class Plants {
     this.fade3 = { value: new THREE.Vector2(92, 105) };
     this.group = new THREE.Group(); engine.scene.add(this.group);
     const a2c = engine.q.msaa > 0;
-    const mk = (fade) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: T_FRAG, side: THREE.DoubleSide, alphaToCoverage: a2c, uniforms: { ...U, ...this.TU, uFadeR: fade } });
-    this.mat0 = mk({ value: new THREE.Vector2(1e5, 1e6) }); this.mat1 = mk(this.fade3);
-    this.matS = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: SH_FRAG, side: THREE.DoubleSide, uniforms: { ...U, ...this.TU, uFadeR: { value: new THREE.Vector2(1e5, 1e6) } } });
+    const mk = (fade, near) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: T_FRAG, side: THREE.DoubleSide, alphaToCoverage: a2c, uniforms: { ...U, ...this.TU, uFadeR: fade, uNear: near } });
+    const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (z) => ({ value: new THREE.Vector3(0, 1, z) }), never = v2(1e5, 1e6);
+    this.bandT = [v3(1), v3(-1)]; this.bandF = [v3(1), v3(-1)]; // where trees, and where ferns and reeds, go from the near to the middle shape
+    const fern = v2(40, 60), reed = v2(80, 120); this.mats = { tree: [mk(never, this.bandT[0]), mk(this.fade3, this.bandT[1])], fern: [mk(never, this.bandF[0]), mk(fern, this.bandF[1])], reed: [mk(never, this.bandF[0]), mk(reed, this.bandF[1])] };
+    this.matS = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: SH_FRAG, side: THREE.DoubleSide, uniforms: { ...U, ...this.TU, uFadeR: never, uNear: v3(0) } });
     this.matS.colorWrite = false;
     this.matI = (chunk) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: I_VERT, fragmentShader: I_FRAG, alphaToCoverage: a2c, uniforms: { ...U, ...this.IU, uEff: this.TU.uEff, uFadeR: this.fade3, uChunk: { value: chunk } } });
     this.sets = [];
@@ -208,7 +213,7 @@ export class Plants {
         // shadows: the simpler shape, and only the trees that can reach the shadow map being drawn
         const gs = new THREE.InstancedBufferGeometry(), low = this.kits[k].lod[1]; for (const n of ['position', 'normal', 'uv', 'aInfo']) gs.setAttribute(n, low.attributes[n]);
         gs.setIndex(low.index); gs.setAttribute('iA', A); gs.setAttribute('iB', B); gs.instanceCount = 0;
-        const m = new THREE.Mesh(g, l ? this.mat1 : this.mat0); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = l ? 11 : 10;
+        const m = new THREE.Mesh(g, this.mats[k > 8 ? 'reed' : k > 7 ? 'fern' : 'tree'][l]); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = l ? 11 : 10;
         m.layers.set(LAYER.NOMIRROR);
         this.group.add(m);
         const s = new THREE.Mesh(gs, this.matS); s.frustumCulled = false; s.matrixAutoUpdate = false; s.layers.set(LAYER.SHADOW); this.group.add(s);
@@ -315,10 +320,13 @@ export class Plants {
     const moved = eye.distanceToSquared(this.lastPos) > 2.2 || Math.abs(zoom - this.lastZoom) > 0.02 || dir.dot(this.lastDir) < (zoom > 1.2 ? 1 - 0.0009 / zoom : 0.988);
     if (!moved) return;
     this.lastPos.copy(eye); this.lastZoom = zoom; this.lastDir.copy(dir);
-    const o = this.T.origin, r0 = this.nearR[0] * Math.pow(zoom, 0.6), r1 = this.nearR[1] * reach, max = r1 + 2, sx = focus ? focus.x + o.x : eye.x, sz = focus ? focus.z + o.z : eye.z;
+    const o = this.T.origin, z6 = Math.pow(zoom, 0.6), r0 = this.nearR[0] * z6, w0 = 3 * z6, f0 = 14 * reach, fw = 2 * reach, r1 = this.nearR[1] * reach, max = r1 + 2, sx = focus ? focus.x + o.x : eye.x, sz = focus ? focus.z + o.z : eye.z;
     const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)) + (zoom > 1.2 ? 0.05 / Math.sqrt(zoom) : 0.16), all = zoom > 1.5 ? 0 : 34;
     for (const p of this.sets) for (const s of p) { s.n = 0; s.L[0].length = s.L[1].length = s.L[2].length = 0; }
-    const put = (s, T, k) => { if (s.n >= s.cap) return; s.n++; const x = T[k] - sx, z = T[k + 2] - sz, d = x * x + z * z; s.L[d < 6400 ? 0 : d < 48400 ? 1 : 2].push(T, k); };
+    for (const m of this.bandT) { m.value.x = r0 - w0; m.value.y = r0 + w0; } for (const m of this.bandF) { m.value.x = f0 - fw; m.value.y = f0 + fw; }
+    const put = (s, T, k, twin) => { if (s.n >= s.cap) return; s.n++; const x = T[k] - sx, z = T[k + 2] - sz, d = x * x + z * z; s.L[twin ? 2 : d < 6400 ? 0 : d < 48400 ? 1 : 2].push(T, k); };
+    // both shapes where one goes over into the other, with some room for the steps until the next choice; only one of them throws the shadow
+    const both = (p, d, r, w, T, k) => { const a = d < r + w + 1.6; if (a) put(p[0], T, k); if (d > r - w - 1.6) put(p[1], T, k, a); };
     const out = (dx, dy, dz, l, r) => { const a = half + r / l; return a < 3.1 && (dx * dir.x + dy * dir.y + dz * dir.z) / l < Math.cos(a); };
     const span = Math.ceil(max / CH);
     for (let j = cj - span; j <= cj + span; j++) for (let i = ci - span; i <= ci + span; i++) {
@@ -329,7 +337,7 @@ export class Plants {
         if (d2 > max * max) continue;
         const d = Math.sqrt(d2);
         if (d > all) { const dy = T[k + 1] + 8 - eye.y; if (out(dx, dy, dz, Math.sqrt(d2 + dy * dy) + 0.01, 11)) continue; }
-        put(this.sets[T[k + 5]][d < r0 ? 0 : 1], T, k);
+        both(this.sets[T[k + 5]], d, r0, w0, T, k);
       }
       const P = c.props, lim = 62 * reach;
       for (let k = 0; k < P.length; k += 8) {
@@ -337,7 +345,7 @@ export class Plants {
         const dx = P[k] - eye.x, dz = P[k + 2] - eye.z, d2 = dx * dx + dz * dz, lm = kd === PROP.REED ? lim * 2 : lim;
         if (d2 > lm * lm) continue; const d = Math.sqrt(d2), dy = P[k + 1] - eye.y;
         if (d > 12 && out(dx, dy, dz, Math.sqrt(d2 + dy * dy), 2)) continue;
-        put(this.sets[kd === PROP.FERN ? 8 : 9][d < 16 * reach ? 0 : 1], P, k);
+        both(this.sets[kd === PROP.FERN ? 8 : 9], d, f0, fw, P, k);
       }
     }
     for (const p of this.sets) for (const s of p) {
@@ -365,7 +373,7 @@ export class Plants {
     for (const c of this.chunks.values()) { if (c.job) c.job.dead = true; if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.material.dispose(); } }
     this.chunks.clear(); this.E.scene.remove(this.group); this.bakeC.dispose(); this.bakeN.dispose();
     for (const p of this.sets) for (const s of p) { s.g.dispose(); s.gs.dispose(); }
-    [this.mat0, this.mat1, this.matS].forEach((m) => m.dispose());
+    [...Object.values(this.mats).flat(), this.matS].forEach((m) => m.dispose());
   }
 }
 export { CH };

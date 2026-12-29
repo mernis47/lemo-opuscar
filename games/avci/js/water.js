@@ -56,7 +56,7 @@ void main(){
   vec3 refl = skyLut(R);
   if (uHasMir > 0.5 && vM.w > 0.0) {
     vec2 m = vM.xy / vM.w * 0.5 + 0.5; m.x = 1.0 - m.x; m += Nr.xz * vec2(0.055, 0.085) * (0.35 + 0.65 * fade);
-    refl = texture(uMir, clamp(m, 0.002, 0.998)).rgb;
+    refl = mix(texture(uMir, clamp(m, 0.002, 0.998)).rgb, refl, smoothstep(900.0, 1400.0, dist));
   }
   // body colour: shallow water shows the bed, deep water swallows it
   vec3 absorb = exp(-max(depth, 0.0) * vec3(1.25, 0.62, 0.55) * 1.1);
@@ -97,13 +97,13 @@ export class Water {
     t.water = w; w.tile = t; this.group.add(w);
   }
 
-  // returns true when some water is in view
-  update(frustum) {
+  // returns true when water near enough to show reflections is in view
+  update(frustum, eye) {
     let any = false;
     for (const w of this.group.children) {
       const t = w.tile; let v = !!(t.next && t.mesh);
       if (v) { const s = t.mesh.geometry.boundingSphere; v = frustum.intersectsSphere(s); }
-      w.visible = v; if (v) any = true;
+      w.visible = v; if (v && !any) { const s = t.mesh.geometry.boundingSphere; any = s.center.distanceTo(eye) - s.radius < 1400; }
     }
     return any;
   }

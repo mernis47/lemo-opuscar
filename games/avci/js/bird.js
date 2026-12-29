@@ -6,7 +6,7 @@ import { buffer, loadTexture } from './assets.js';
 
 const LIGHT = /* glsl */ `
   vec3 v = normalize(uCam - vP); if (dot(N, v) < 0.0) N = -N; float nl = dot(N, uSun), sh = sunShadow(vP, N);
-  float wrap = clamp((nl + 0.25) / 1.25, 0.0, 1.0); vec3 col = alb * (uSunCol * wrap * sh + ambient(N) * 0.95) / PI + uSunCol * sh * pow(max(dot(N, normalize(v + uSun)), 0.0), 24.0) * 0.012;
+  float wrap = clamp((nl + 0.25) / 1.25, 0.0, 1.0); vec3 am = ambient(N) * 0.95 + uAmbSide * 0.2 * max(dot(N, v), 0.0); am = mix(am, vec3(dot(am, vec3(0.3, 0.59, 0.11))), 0.5); float gl = dot(alb, vec3(0.3, 0.59, 0.11)); alb = max(mix(vec3(gl), alb, 1.18), vec3(0.0)); vec3 col = alb * (uSunCol * wrap * sh + am) / PI + uSunCol * sh * pow(max(dot(N, normalize(v + uSun)), 0.0), 24.0) * 0.012;
   if (uThermal > 0.5) { outColor = vec4(thermal(alb, uHeat), 1.0); return; } outColor = vec4(haze(col, vP), 1.0); }`;
 const SV = /* glsl */ `
 in vec4 aN; in vec4 aC; in vec4 aB; uniform float uQ; uniform vec4 uUv; uniform vec4 uHead; uniform vec4 uNod;
@@ -77,12 +77,12 @@ export class Bird {
       const F = this.fu.uF.value, sp = this.sp, rate = sp.id === 'kaz' ? 4.6 : sp.id === 'ordek' ? 8.5 : 9.5, glide = sp.id === 'sulun' ? (Math.sin(this.k * 0.9) > 0.55 && a.t < -2 ? 1 : 0) : a.goal && a.alt < 7 ? 1 : 0, dead = a.state === 'dying'; this.g = (this.g || 0) + ((glide || dead ? 1 : 0) - (this.g || 0)) * Math.min(1, dt * 5);
       F.y += dt * rate * 6.283 * (1 - this.g * 0.96) * (a.vy > 2 ? 1.25 : 1); F.z = (sp.id === 'kaz' ? 0.62 : 0.72) * (1 - this.g); F.w = this.g * (dead ? 0.75 : -0.12) + 0.08; const p = Math.atan2(a.vy, Math.max(3, a.speed)); n.rotation.set(-p * 0.8 + (dead ? this.k * 3 : 0), a.yaw, (a.bank || 0) + (dead ? Math.sin(this.k * 5) * 1.2 : 0)); return;
     }
-    const lying = a.state === 'dying' || a.state === 'dead', q = this.kit.head; this.u.uFloat.value = a.onWater && !lying ? q.float : -9; const bob = a.onWater ? Math.sin(time * 1.6 + a.seed * 9) * 0.012 : 0; n.position.y += a.onWater ? -q.float * this.scale + bob : 0; if (lying) n.position.y += q.head * 0.18 * this.scale;
+    const lying = a.state === 'dying' || a.state === 'dead', q = this.kit.head; this.u.uFloat.value = a.onWater && !lying ? q.float : -9; const bob = a.onWater ? Math.sin(time * 1.6 + a.seed * 9) * 0.012 : 0; n.position.y += a.onWater ? -q.float * n.scale.x + bob : 0; if (lying) n.position.y += q.head * 0.18 * n.scale.x;
     const peck = a.peck && !a.onWater && a.state === 'graze' && a.aware < 0.28 && a.speed < 0.1; const N = this.u.uNod.value, want = lying ? 0.5 : peck ? 1.15 + Math.sin(this.k * 7) * 0.35 : a.aware > 0.28 ? -0.12 : Math.sin(this.k * 1.3) * 0.08 + (a.speed > 0.1 ? Math.sin(this.k * 9) * 0.10 : 0); N.x += (want - N.x) * Math.min(1, dt * 8); N.y += ((lying ? 0 : Math.sin(this.k * 0.7 + a.seed * 5) * 0.5) - N.y) * Math.min(1, dt * 3);
     n.rotation.set(0, a.yaw, lying ? 1.45 * a.roll : Math.sin(this.k * 8) * 0.04 * Math.min(1, a.speed * 2));
   }
   // simple body shape for bullets: a ball around the body, wider in flight
-  cast(a, b) { const c = this.node.position, h = this.kit.head, r = (this.w.visible ? h.head * 0.30 : h.head * 0.36) * this.scale, y = c.y + (this.w.visible ? 0 : h.head * 0.42 * this.scale), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; const t = Math.max(0, Math.min(1, ((c.x - a[0]) * d[0] + (y - a[1]) * d[1] + (c.z - a[2]) * d[2]) / L)), x = a[0] + d[0] * t, yy = a[1] + d[1] * t, z = a[2] + d[2] * t; return Math.hypot(x - c.x, yy - y, z - c.z) < r ? { t, point: [x, yy, z], organs: {}, legHit: -1, through: r } : null; }
+  cast(a, b) { const c = this.node.position, h = this.kit.head, z0 = this.node.scale.x, r = (this.w.visible ? h.head * 0.30 : h.head * 0.36) * z0, y = c.y + (this.w.visible ? 0 : h.head * 0.42 * z0), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; const t = Math.max(0, Math.min(1, ((c.x - a[0]) * d[0] + (y - a[1]) * d[1] + (c.z - a[2]) * d[2]) / L)), x = a[0] + d[0] * t, yy = a[1] + d[1] * t, z = a[2] + d[2] * t; return Math.hypot(x - c.x, yy - y, z - c.z) < r ? { t, point: [x, yy, z], organs: {}, legHit: -1, through: r } : null; }
   detail() {} show(v) { this.node.visible = v; } wound() {}
   dispose() { this.E.scene.remove(this.node); for (const m of [...this.m, this.w, this.ws, this.ss]) m.material.dispose(); }
 }

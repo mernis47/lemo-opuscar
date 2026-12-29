@@ -14,13 +14,14 @@ import { MapView } from './mapview.js';
 import { Studio } from './studio.js';
 import { LEVELS } from './senses.js';
 import { SEASONS } from './seasons.js';
+import { Pace } from './pace.js';
 import { _, use, guess, lang } from './i18n.js';
 
 const Q = new URLSearchParams(location.search), root = document.getElementById('root'), sleep = (t) => new Promise((k) => setTimeout(k, t));
 
 export class App {
   constructor() {
-    this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.state = 'camp'; this.hunting = false; this.ms = 16; this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.hud.show(false);
+    this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.hud.show(false);
     this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1]); }; this.hud.onZoom = (k) => { if (this.state === 'hunt') this.hunt.setZoom(k); };
     this.input.onKey = (c, d) => { const K = { Space: 'fire', KeyF: 'aim', KeyB: 'bino', KeyR: 'reload', KeyC: 'stance', KeyM: 'map', Escape: 'menu', ShiftRight: 'breath', KeyE: 'breath', KeyX: 'call', KeyH: 'med', Minus: 'zm', Equal: 'zp' }; if (K[c] && this.state === 'hunt') this.hunt.key(K[c], d); };
     // a phone tells the new size late, and sometimes twice, after it is turned: look again a few times
@@ -43,7 +44,7 @@ export class App {
     try { await use(id, this.base); } catch (e) { console.warn('lang', e); this.ui.words(); this.hud.words(); if (!quiet) this.ui.oops(_('Dil yüklenemedi'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam')); return; }
     if (!quiet) { this.save.s.set.lang = id; this.save.touch(); this.save.flush(true); } this.ui.words(); this.hud.words(); if (this.ui.open) this.ui.draw(true);
   }
-  quality() { const q = Q.get('q') || this.save.s.set.quality; if (q !== 'auto') return q; return this.save.s.set.slow ? 'low' : 'mid'; }
+  quality() { const q = Q.get('q') || this.save.s.set.quality; return q === 'auto' ? 'mid' : q; }
   applyAll() { this.sound.setVolume(this.save.s.set.sound); root.classList.toggle('left', !!this.save.s.set.left); this.input.left = !!this.save.s.set.left; }
   applySet(k) { const S = this.save.s.set; if (k === 'sound') this.sound.setVolume(S.sound); else if (k === 'left') { this.applyAll(); this.resize(true); } else if (k === 'wide' || k === 'flip') this.resize(); else if (k === 'level' && this.hunt?.fauna) this.hunt.fauna.level = LEVELS[S.level]; else if (k === 'quality') { if (this.engine) { this.engine.setQuality(this.quality()); this.engine.scale = 1; this.dirtyWorld = true; this.fit(); } } }
   // The game has its own screen: always lying on its side unless that is turned off, and drawn larger or smaller so that it fills the page whatever its size.
@@ -61,11 +62,13 @@ export class App {
   // ---- places
   async go() {
     if (this.busy) return; this.busy = true; const { season, time } = this.save.s.last; this.sound.start(); this.ui.load(season, _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
-    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k)); this.hunting = true; this.field(); }
+    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k)); await this.gauge(); this.hunting = true; this.field(); }
     catch (e) { console.error('av açılamadı', e && e.stack || e); this.ui.unload(); this.ui.show('camp'); this.ui.oops(_('Av açılamadı'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam'), () => { if (this.failed) location.reload(); }); }
     this.busy = false;
   }
-  field() { this.ui.unload(); this.ui.unsheet(); this.map.hide(); this.ui.hide(); this.hud.show(true); this.input.on = true; this.input.clear(); this.hunt.active = true; this.state = 'hunt'; this.last = 0; this.slowT = 0; this.awake(true); }
+  // how fast is this phone? asked once for every season, under the cover
+  async gauge() { if (Q.has('fix')) return; const W = this.hunt.world, k = W.S.id + this.quality(); if (this.gauged === k) return; try { await this.pace.measure(() => W.render({ viewModel: true }), this.save.s.set.quality === 'auto'); this.gauged = k; } catch (e) { console.warn('hız ölçülemedi', e); } }
+  field() { this.ui.unload(); this.ui.unsheet(); this.map.hide(); this.ui.hide(); this.hud.show(true); this.input.on = true; this.input.clear(); this.hunt.active = true; this.state = 'hunt'; this.last = 0; this.awake(true); }
   // the screen stays lit while the hunter lies in wait
   async awake(on) { try { if (on) { if (!this.wake || this.wake.released) this.wake = await navigator.wakeLock?.request('screen'); } else { const w = this.wake; this.wake = null; await w?.release(); } } catch { /* the phone may refuse */ } }
   leave(state) { this.state = state; if (state !== 'load' && state !== 'map') this.awake(false); this.input.on = false; this.input.clear(); if (this.hunt) { this.hunt.active = false; if (this.hunt.pl) this.hunt.pl.holding = false; } this.sound.hush(); }
@@ -84,13 +87,9 @@ export class App {
 
   // ---- every frame
   loop(t) {
-    requestAnimationFrame((q) => this.loop(q)); if (this.lost || this.hold) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
-    if (this.state === 'hunt' && !this.busy) { this.hunt.frame(dt); this.pace(raw * 1000); }
+    requestAnimationFrame((q) => this.loop(q)); if (this.lost || this.hold || (this.pace.half && this.state === 'hunt' && this.last && t - this.last < 28)) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
+    if (this.state === 'hunt' && !this.busy) { this.hunt.frame(dt); if (!Q.has('fix')) this.pace.step(raw * 1000); }
     else if (this.studioWant && this.studio && this.ui.open) { if (this.stageGun) { this.studio.show(this.stageGun.gun, this.stageGun.kit); const el = root.querySelector('.stage'); if (el) { let x = el.offsetLeft, y = el.offsetTop, p = el.offsetParent; while (p && p !== root) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } const top = this.w > this.h ? Math.min(46, el.offsetHeight * 0.34) : 0; this.studio.render(dt, { x, y: y + top, w: el.offsetWidth, h: el.offsetHeight - top }, this.w, this.h); } } }
-  }
-  // keep the picture smooth: draw fewer pixels when the phone falls behind, more when it has time to spare
-  pace(ms) {
-    if (ms > 250 || Q.has('fix')) return; this.ms += (ms - this.ms) * 0.05; this.slowT = (this.slowT || 0) + ms; if (this.slowT < 1500) return; const E = this.engine, top = this.topScale || 1.5; let k = E.scale; if (this.ms > 24) { this.topScale = Math.max(0.5, k * 0.94); k *= this.ms > 36 ? 0.72 : 0.85; } else if (this.ms < 17.6 && k < top) k = Math.min(top, k * 1.1); else return; k = Math.max(0.34, Math.min(1.5, k)); this.slowT = 0; if (Math.abs(k - E.scale) < 0.01) { if (k <= 0.35 && this.ms > 34 && E.qName !== 'low' && this.save.s.set.quality === 'auto') { this.save.s.set.slow = true; this.save.touch(); E.setQuality('low'); E.scale = 0.8; this.fit(); } return; } E.scale = k; this.fit();
   }
 }
 export { hourOf, THREE };
