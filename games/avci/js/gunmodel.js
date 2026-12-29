@@ -89,7 +89,7 @@ class Kit {
 function barrel(K, G, o) {
   const L = G.brl, c = o.c ?? 0.2, r0 = o.r0 ?? (G.d / 2000 + 0.0085), r1 = o.r1 ?? (G.d / 2000 + 0.0048), m = o.mat ?? M.BLUE, end = c + L;
   const pr = [[c - 0.03, 0], [c - 0.03, r0 * 1.12], [c + 0.04, r0 * 1.10], [c + 0.09, r0], [c + L * 0.5, (r0 + r1) / 2], [end - 0.001, r1], [end, r1 - 0.0015], [end, G.d / 2000], [end - 0.03, G.d / 2000]];
-  K.lathe(pr, m, { s: 20, flute: o.flute || 0 });
+  K.lathe(pr, m, { s: 20, flute: o.flute || 0 }); K.lathe([[end - 0.003, G.d / 1950], [end - 0.0028, 0]], M.RUBBER, { s: 14 }); // dark bore
   if (o.shroud) K.lathe([[c + 0.05, r0], [c + 0.06, o.shroud], [c + L * (o.shroudTo || 0.6), o.shroud], [c + L * (o.shroudTo || 0.6) + 0.008, r1]], m, { s: 20, hard: true });
   const b = o.brake, R = r1;
   if (b === 'hider') { K.cyl(end - 0.012, end + 0.045, R + 0.0035, R + 0.0035, m); for (let k = 0; k < 5; k++) { const a = k * 1.2566; K.rod([end + 0.008, Math.cos(a) * (R + 0.0036), Math.sin(a) * (R + 0.0036)], [end + 0.04, Math.cos(a) * (R + 0.0036), Math.sin(a) * (R + 0.0036)], 0.0013, M.RUBBER, 5); } }
@@ -262,7 +262,7 @@ const GLASSES = { pu: { l: 0.168, t: 0.013, o: 0.0135, e: 0.0140, tur: 1 }, s6: 
 export function addScope(K, id, x, y) {
   const s = GLASSES[id] || GLASSES.pu, h = y + s.o + 0.006 > y + s.t + 0.010 ? y + s.o + 0.006 : y + s.t + 0.010, L = s.l, x0 = x - L * 0.46, m = M.BLACK; K.part = 6;
   K.lathe([[x0, s.e * 0.9], [x0 + 0.002, s.e], [x0 + L * 0.16, s.e], [x0 + L * 0.21, s.e * 0.92], [x0 + L * 0.27, s.t], [x0 + L * 0.68, s.t], [x0 + L * 0.80, s.o], [x0 + L - 0.002, s.o], [x0 + L, s.o * 0.94], [x0 + L - 0.004, s.o * 0.86], [x0 + L - 0.03, s.o * 0.84]], m, { y: h, s: 26 });
-  K.lathe([[x0 + L - 0.030, s.o * 0.85], [x0 + L - 0.024, 0]], M.GLASS, { y: h, s: 26 }); K.lathe([[x0 + 0.010, 0], [x0 + 0.004, s.e * 0.90]], M.GLASS, { y: h, s: 26 }); K.lathe([[x0 + L * 0.165, s.e * 1.04], [x0 + L * 0.205, s.e * 1.04]], M.RUBBER, { y: h, s: 24 });
+  K.lathe([[x0 + L - 0.0045, s.o * 0.865], [x0 + L - 0.003, 0]], M.GLASS, { y: h, s: 26 }); K.lathe([[x0 - 0.0002, 0], [x0 + 0.0008, s.e * 0.91]], M.GLASS, { y: h, s: 26 }); K.lathe([[x0 + L * 0.165, s.e * 1.04], [x0 + L * 0.205, s.e * 1.04]], M.RUBBER, { y: h, s: 24 });
   const tx = x0 + L * 0.47; K.box(tx - 0.016, tx + 0.016, h - s.t * 1.05, h + s.t * 1.05, s.t * 1.06, s.t * 1.06, m); K.peg('y', tx, h + s.t, 0, 0.020, 0.0125, 0.0120, m, 22, 1); K.peg('z', tx, h, s.t, 0.018, 0.0120, 0.0115, m, 22, 1); if (id !== 'pu') K.peg('z', tx, h, -s.t, -0.015, 0.0125, 0.0120, m, 22, 1);
   if (s.box) K.box(x0 + L * 0.30, x0 + L * 0.70, h - 0.026, h + 0.026, 0.026, 0.026, m);
   for (const q of [0.33, 0.62]) { const rx = x0 + L * q; K.cyl(rx - 0.010, rx + 0.010, s.t + 0.0036, s.t + 0.0036, m, { y: h, s: 22 }); K.box(rx - 0.010, rx + 0.010, y - 0.001, h - s.t * 0.6, 0.0105, 0.0100, m); for (const z of [-1, 1]) K.peg('z', rx, y + 0.004, z * 0.0100, z * 0.0030, 0.0045, 0.0045, M.STEEL, 8); }

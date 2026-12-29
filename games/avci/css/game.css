@@ -167,3 +167,5 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 #hud .lb .plate { position: relative; }
 #hud .zero { left: calc(50% + 30px); } .left #hud .zero, #hud.left .zero { left: calc(50% - 30px); } #root.land #hud .zero { left: 50%; }
 #rng { left: 0; transform: translate(-50%, 0); padding: 2px 8px; border-radius: 6px; background: rgba(9, 13, 10, .38); font-size: 16px; } #rng:empty { display: none; }
+#root.land .sheet .box { width: min(92%, 620px); grid-template-columns: 1fr 1fr; } #root.land .sheet h2, #root.land .sheet p, #root.land .sheet [data-do="go"], #root.land .sheet [data-do="ok"] { grid-column: 1 / -1; } #root.land .sheet h2 { font-size: 30px; margin: 0; } #root.land .sheet .btn { min-height: 46px; }
+#root:has(.sheet) #note { visibility: hidden; }

@@ -64,7 +64,7 @@ export class Hunt {
   setZero(z) { const g = this.gun; z = ZEROS.filter((q) => q <= Math.max(200, g.range)).reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)); this.save.s.zero[g.id] = z; this.solveT = this.world.temperature(); this.wp.solve(z, this.solveT, Math.max(0, this.pl.y)); }
   zeroStep(d) { const L = ZEROS.filter((q) => q <= Math.max(200, this.gun.range)), i = L.indexOf(this.wp.zero); this.setZero(L[cl(i + d, 0, L.length - 1)]); this.snd.play('tick', { vol: 0.6 }); }
 
-  resize(w, h) { this.w = w; this.h = h; const p = w < h; this.baseFov = p ? 78 : 50; this.E.viewCam.fov = p ? 62 : 44; this.E.viewCam.updateProjectionMatrix(); if (this.wp) this.wp.portrait = p; const r = p ? w * 0.475 : h * 0.465; this.circle = { x: w / 2, y: h / 2, r }; this.hud.el.style.setProperty('--cb', Math.round(h / 2 + r) + 'px'); }
+  resize(w, h) { this.w = w; this.h = h; const p = w < h; this.baseFov = p ? 78 : 50; this.E.viewCam.fov = p ? 62 : 36; this.E.viewCam.updateProjectionMatrix(); if (this.wp) this.wp.portrait = p; const r = p ? w * 0.475 : h * 0.465; this.circle = { x: w / 2, y: h / 2, r }; this.hud.el.style.setProperty('--cb', Math.round(h / 2 + r) + 'px'); }
   get glass() { return this.aim || this.bino; }
   get mag() { return this.bino ? 10 : this.zoom; }
 

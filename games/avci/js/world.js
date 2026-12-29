@@ -97,7 +97,7 @@ export class World {
     this.shT = (this.shT || 0) - dt; if (this.shT <= 0) { this.shT = 0.6; const h = this.land.height(eye.x, eye.z); let n = 0; this.plants.near(eye.x, eye.z, 13, (T, k, dx, dz) => { if (T[k + 5] !== 7) n += 1 - 0.05 * Math.hypot(dx, dz); }); this.shadeTo = Math.min(1, Math.max(0, this.land.forest(eye.x, eye.z, h, 0.1) * 1.4 - 0.4) * 0.6 + n * 0.10) * (this.S.snow ? 0.35 : 1) * (1 - this.night); }
     this.shade += (this.shadeTo - this.shade) * Math.min(1, dt * 1.2);
     this.terrain.update(eye, cam, zoom, budget);
-    this.plants.update(eye, cam, zoom);
+    this.plants.update(eye, cam, zoom, this.focus && zoom > 1.5 ? this.focus : null);
     this.rocks.update(eye, cam, zoom);
     this.grass.update(eye, cam, zoom, budget + 1);
     this.fall.update(dt, this.weather, this.S.id === 'autumn', zoom);

@@ -62,15 +62,15 @@ export class Rocks {
     if (!force && eye.distanceToSquared(this.last) < 4 && Math.abs(zoom - this.lz) < 0.02 && this.d.dot(this.ld) > (zoom > 1.2 ? 1 - 0.0009 / zoom : 0.988) && this.stamp === this.P.ver) return;
     this.last.copy(eye); this.lz = zoom; this.ld.copy(this.d); this.stamp = this.P.ver;
     for (const s of this.sets) s.n = 0;
-    const max = 170 * zoom, o = this.P.T.origin, span = Math.ceil(max / CH), ci = Math.floor(eye.x / CH), cj = Math.floor(eye.z / CH);
-    const cosH = Math.cos(Math.min(1.5, Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)) + 0.1));
+    const max = 170 * Math.pow(zoom, 0.72), o = this.P.T.origin, span = Math.ceil(max / CH), ci = Math.floor(eye.x / CH), cj = Math.floor(eye.z / CH);
+    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)) + (zoom > 1.2 ? 0.05 / Math.sqrt(zoom) : 0.16);
     for (let j = cj - span; j <= cj + span; j++) for (let i = ci - span; i <= ci + span; i++) {
       const c = this.P.chunks.get(i + ':' + j); if (!c || !c.props) continue; const P = c.props;
       for (let k = 0; k < P.length; k += 8) {
         const kd = P[k + 5]; if (kd > PROP.STUMP) continue;
         const dx = P[k] - eye.x, dz = P[k + 2] - eye.z, d = Math.hypot(dx, dz), sz = P[k + 3];
         if (d > max * Math.min(1, 0.35 + sz * 0.6)) continue;
-        if (d > 25 && (dx * this.d.x + dz * this.d.z) / d < cosH - 6 / d - 0.05) continue;
+        if (d > (zoom > 1.5 ? 0.1 : 25)) { const dy = P[k + 1] - eye.y, l = Math.hypot(d, dy), a = half + 3 / l; if (a < 3.1 && (dx * this.d.x + dy * this.d.y + dz * this.d.z) / l < Math.cos(a)) continue; }
         const s = this.sets[kd]; if (s.n >= s.cap) continue; const q = s.n++ * 4;
         s.A.array[q] = P[k] - o.x; s.A.array[q + 1] = P[k + 1]; s.A.array[q + 2] = P[k + 2] - o.z; s.A.array[q + 3] = sz;
         s.B.array[q] = Math.cos(P[k + 4]); s.B.array[q + 1] = Math.sin(P[k + 4]); s.B.array[q + 2] = P[k + 6];

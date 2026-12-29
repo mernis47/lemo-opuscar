@@ -85,12 +85,12 @@ function trunk(B, h, r0, lean, sides, segs, bark, top = 0.04) {
 function spruce(seed, lod, o = {}) {
   const B = new Build(seed), H = o.h || 19, R = o.r || 3.1;
   const at = trunk(B, H, 0.21 * (H / 19), 0.008, lod ? 5 : 11, lod ? 2 : 6, BARK.SPRUCE);
-  const rows = lod ? 11 : 21, base = o.base ?? 0.07;
+  const rows = lod ? 18 : 26, base = o.base ?? 0.07;
   for (let k = 0; k < rows; k++) {
     const f = base + (0.985 - base) * Math.pow(k / (rows - 1), 0.93);
     const y = f, q = 1 - (f - base) / (1 - base);
     const L = R * (Math.pow(q, 0.82) * 0.93 + 0.07) * (0.86 + 0.28 * B.r()) * (f < 0.16 ? 0.62 + f * 2.4 : 1);
-    const n = Math.max(3, Math.round((lod ? 4.6 : 6.4) * (0.55 + 0.45 * q)));
+    const n = Math.max(3, Math.round((lod ? 5.2 : 6.4) * (0.55 + 0.45 * q)));
     const a0 = B.r() * 6.28;
     for (let i = 0; i < n; i++) {
       const a = a0 + (i / n) * 6.283 + (B.r() - 0.5) * 0.55, l = L * (0.78 + 0.4 * B.r());
@@ -112,60 +112,38 @@ function puff(B, c, size, n, cell, ctr, ao, flex, lod) {
   }
 }
 
-function pine(seed, lod) {
-  const B = new Build(seed), H = 20;
-  const at = trunk(B, H * 0.94, 0.27, 0.035, lod ? 5 : 11, lod ? 3 : 8, BARK.PINE);
-  const crown = V(0, H * 0.74, 0), nb = lod ? 10 : 20;
-  for (let k = 0; k < nb; k++) {
-    const f = 0.46 + 0.50 * (k / (nb - 1)), a = k * 2.4 + B.r() * 0.6, q = 1 - Math.pow(Math.abs(f - 0.64) / 0.40, 1.7) * 0.72;
-    const L = 3.3 * q * (0.72 + 0.5 * B.r()), p0 = at(f), p1 = p0.clone().add(pol(a, L * 0.55, L * 0.16)), p2 = p0.clone().add(pol(a + (B.r() - 0.5) * 0.5, L, L * (0.34 + 0.2 * B.r())));
-    if (!lod) B.tube([p0, p1, p2], [0.075 * q + 0.02, 0.045, 0.02], 3, BARK.PINE, 0.2, 0.6);
-    const m = lod ? 2 : 4;
-    puff(B, p2, 1.75, m, CELL.PINE, crown.clone().setY(p2.y - 1.8), 0.95, 0.6, lod); puff(B, p1.clone().lerp(p2, 0.35).add(V(0, 0.25, 0)), 1.6, m - 1, CELL.PINE, crown.clone().setY(p1.y - 1.6), 0.72, 0.5, lod);
-  }
-  puff(B, at(0.99), 1.7, lod ? 3 : 5, CELL.PINE, at(0.9), 1, 0.7, lod);
-  return B.geometry();
-}
+const envAt = (E, f) => { for (let k = 1; k < E.length; k++) if (f <= E[k][0]) { const a = E[k - 1], b = E[k]; return a[1] + ((b[1] - a[1]) * (f - a[0])) / (b[0] - a[0]); } return E[E.length - 1][1]; };
 
-function broad(seed, lod, o) {
-  const B = new Build(seed), H = o.h, ctr = V(0, H * o.cy, 0);
-  const at = trunk(B, H * o.trunk, o.r, o.lean, lod ? 5 : 11, lod ? 2 : 6, o.bark, 0.18);
-  const ends = [];
-  const limb = (p, d, L, r, depth, flex) => {
-    const m = p.clone().addScaledVector(d, L * 0.5).add(V((B.r() - 0.5) * L * 0.14, L * 0.05 * o.up, (B.r() - 0.5) * L * 0.14));
-    const e = p.clone().addScaledVector(d, L).add(V(0, L * 0.16 * o.up, 0));
-    if (!lod || depth === 0) B.tube([p, m, e], [r, r * 0.72, r * 0.42], lod ? 3 : depth ? 3 : 5, o.bark, flex, flex + 0.2);
-    ends.push([e, depth]); if (depth > 0) ends.push([m, depth]);
-    if (depth < o.depth) {
-      const n = o.fork;
-      for (let i = 0; i < n; i++) {
-        const q = d.clone().add(V((B.r() - 0.5) * 1.55, (B.r() - 0.35) * 0.95, (B.r() - 0.5) * 1.55)).normalize();
-        limb(i ? e : m.clone().lerp(e, 0.4), q, L * (0.52 + 0.24 * B.r()), r * 0.45, depth + 1, flex + 0.2);
-      }
-    }
-  };
-  const n0 = o.limbs;
-  for (let i = 0; i < n0; i++) {
-    const f = o.from + (0.985 - o.from) * (i / (n0 - 1)), a = i * 2.399 + B.r() * 0.7, k = 1 - (f - o.from) / (1 - o.from);
-    const d = V(Math.cos(a), o.rise + (1 - k) * 1.25, Math.sin(a)).normalize();
-    limb(at(f), d, o.reach * (0.42 + 0.58 * Math.pow(k, 0.7)) * (0.8 + 0.4 * B.r()), o.r * 0.42 * (0.5 + 0.5 * k), 0, 0.12);
+// A full crown: leaf clusters spread over an uneven envelope, each carried by a twig from the nearest limb.
+// Both levels of detail use the same cluster places, so a tree keeps its outline when it changes level.
+function crown(seed, lod, o) {
+  const B = new Build(seed), P = mulberry(seed + 977), H = o.h, y0 = H * o.from, span = H * (o.top || 0.985) - y0, ctr = V(0, y0 + span * o.cy, 0);
+  const at = trunk(B, H * o.trunk, o.r, o.lean, lod ? 5 : 11, lod ? 3 : 7, o.bark, o.tip || 0.12), axis = (y) => at(Math.min(0.99, y / (H * o.trunk)));
+  const lump = (a, f) => 1 + o.lump * (Math.sin(a * 2 + f * 5 + seed) * 0.5 + Math.sin(a * 3 - f * 7 + seed * 2) * 0.35 + Math.sin(a * 5 + f * 11) * 0.25), R = (a, f) => o.R * envAt(o.env, f) * lump(a, f);
+  // heights weighted by girth, so that clusters cover the crown evenly
+  const Q = [0]; for (let k = 1; k <= 60; k++) Q.push(Q[k - 1] + envAt(o.env, (k - 0.5) / 60) + 0.10); const pick = (u) => { const v = u * Q[60]; let k = 1; while (k < 60 && Q[k] < v) k++; return (k - 1 + (v - Q[k - 1]) / (Q[k] - Q[k - 1])) / 60; };
+  const cl = []; for (let i = 0; i < o.n0; i++) { const f = Math.min(0.99, Math.max(0.01, pick((i + 0.5) / o.n0) + (P() - 0.5) * 0.06)), a = i * 2.39996 + (P() - 0.5) * 0.7, inn = i % 4 === 3 ? 0.42 + 0.16 * P() : 0.80 + 0.18 * P(), r = R(a, f) * inn, c = axis(y0 + f * span); cl.push({ p: V(c.x + Math.cos(a) * r, y0 + f * span + (P() - 0.5) * 0.5, c.z + Math.sin(a) * r), f, a, inn }); }
+  // main limbs
+  const nodes = []; for (let k = 0; k <= 8; k++) { const y = y0 + (span * k) / 8 * 0.96; nodes.push(axis(y)); }
+  for (let i = 0; i < o.limbs; i++) {
+    const f = 0.06 + 0.80 * (i / Math.max(1, o.limbs - 1)), a = i * 2.39996 + 0.5 + P() * 0.5, L = R(a, f) * 0.70, e = axis(y0 + f * span).add(pol(a, L, 0)), s = axis(Math.max(H * o.from * 0.72, y0 + f * span - L * o.rise)), m = s.clone().lerp(e, 0.5).add(V((P() - 0.5) * L * 0.16, -L * 0.07 * o.rise, (P() - 0.5) * L * 0.16)), r = o.r * (0.44 - 0.26 * f);
+    B.tube([s, m, e], [r, r * 0.66, r * 0.34], lod ? 3 : 5, o.bark, 0.12, 0.32); for (const q of [0.4, 0.7, 1]) nodes.push(q < 0.5 ? m.clone() : q < 0.8 ? m.clone().lerp(e, 0.5) : e);
   }
-  const rad = Math.max(o.reach * 1.7, H * 0.32);
-  for (const [e, depth] of ends) {
-    if (depth === 0 && !o.inner) continue;
-    const out = Math.min(1, e.clone().sub(ctr).multiply(V(1, 0.8, 1)).length() / rad);
-    const c = lod ? (B.r() < o.keep ? 1 : 0) : o.cards;
-    for (let i = 0; i < c; i++) {
-      const d = e.clone().sub(ctr).normalize().multiplyScalar(0.8).add(V(B.r() - 0.5, (B.r() - 0.5) - o.droop, B.r() - 0.5).multiplyScalar(1.3)).normalize();
-      const s = V(B.r() - 0.5, B.r() - 0.5, B.r() - 0.5).normalize(), z = o.size * (0.8 + 0.45 * B.r()) * (lod ? 1.55 : 1);
-      B.card(e.clone().addScaledVector(d, -z * 0.3), d, s, z, z * 0.95, 0.10 + o.droop * 0.4, lod ? 0 : 0.14, o.droop > 0.3 && !lod ? 2 : 1, o.cell, 0.7, 0.34 + 0.66 * Math.pow(out, 1.3), ctr, B.r() < 0.5);
+  const keep = lod ? o.n1 : o.n0, order = cl.map((c, i) => [Math.imul(i + 1, 2654435761) >>> 0, c]).sort((x, y) => x[0] - y[0]).slice(0, keep), z0 = o.size * (lod ? o.grow || 1.5 : 1), n = lod ? o.c1 : o.c0;
+  for (const [, c] of order) {
+    const p = c.p; let s = nodes[0], bd = 1e9; for (const q of nodes) { const d = q.distanceTo(p) + 1.1 * Math.max(0, q.y - p.y); if (d < bd) { bd = d; s = q; } }
+    if (!lod || o.stems) { const l = s.distanceTo(p); if (l > 0.35) B.tube([s, p], [0.016 + 0.010 * l, 0.010], 3, o.bark, 0.3, 0.6); }
+    const out = p.clone().sub(ctr).multiply(V(1, 0.8, 1)).normalize(), local = p.clone().add(V(0, -1.1, 0)), nc = ctr.clone().lerp(local, o.local), ao = 0.30 + 0.70 * Math.pow(Math.min(1, c.inn * (0.86 + 0.16 * c.f)), 1.7);
+    for (let i = 0; i < n; i++) {
+      const d = out.clone().multiplyScalar(o.out).add(V(B.r() - 0.5, B.r() - 0.5, B.r() - 0.5).multiplyScalar(o.mess)).add(V(0, o.lift, 0)).normalize(), sd = V(B.r() - 0.5, B.r() - 0.5, B.r() - 0.5).normalize(), z = z0 * (0.78 + 0.44 * B.r());
+      B.card(p.clone().addScaledVector(d, -z * 0.36), d, sd, z, z * (o.wid || 1), o.droop, lod ? 0 : 0.13, 1, o.cell, 0.7, ao * (0.9 + 0.2 * B.r()), nc, B.r() < 0.5);
     }
   }
   return B.geometry();
 }
 
 function bush(seed, lod, cell) {
-  const B = new Build(seed), ctr = V(0, 0.25, 0), n = lod ? 9 : 24;
+  const B = new Build(seed), ctr = V(0, 0.25, 0), n = (lod ? 9 : 24) * (cell === CELL.TWIG ? 0.6 : 1);
   for (let i = 0; i < n; i++) {
     const a = B.r() * 6.283, d = V(Math.cos(a) * (0.35 + B.r()), 0.55 + B.r() * 1.1, Math.sin(a) * (0.35 + B.r())).normalize();
     const L = (lod ? 1.75 : 1.35) * (0.75 + 0.5 * B.r());
@@ -205,12 +183,14 @@ function reed(seed, lod) {
 // One entry per tree kind (see TREE in tile-build.js): [near shape, middle shape, size of the far picture]
 export function makeTrees(winter) {
   const leafB = winter ? CELL.TWIG : CELL.BIRCH, leafO = winter ? CELL.TWIG : CELL.OAK, leafS = winter ? CELL.TWIG : CELL.BEECH;
-  const birch = { h: 16, cy: 0.62, trunk: 0.93, r: 0.135, lean: 0.03, bark: BARK.BIRCH, limbs: 16, from: 0.25, reach: 2.0, rise: 0.75, up: 0.6, depth: 1, fork: 2, cards: 5, keep: 0.95, size: 1.05, droop: 0.62, cell: leafB, inner: true };
-  const birch2 = { ...birch, h: 12, limbs: 11, r: 0.10, lean: 0.07, reach: 1.7 };
-  const oak = { h: 15, cy: 0.62, trunk: 0.66, r: 0.34, lean: 0.03, bark: BARK.OAK, limbs: 10, from: 0.32, reach: 3.4, rise: 0.50, up: 1.1, depth: 2, fork: 2, cards: 5, keep: 0.9, size: 1.25, droop: 0.08, cell: leafO, inner: false };
+  const tw = winter ? { c0: 3, c1: 2, n1: 34, size: 1.75, grow: 1.3, lift: 0.35, mess: 0.8 } : {};
+  const birch = { h: 16, from: 0.20, trunk: 0.95, r: 0.135, lean: 0.03, bark: BARK.BIRCH, cell: leafB, env: [[0, 0.34], [0.18, 0.82], [0.40, 1], [0.66, 0.74], [0.86, 0.42], [1, 0.08]], R: 2.35, cy: 0.46, lump: 0.26, limbs: 9, rise: 0.95, n0: 52, n1: 46, c0: 7, c1: 5, size: 1.55, grow: 1.12, droop: 0.34, lift: -0.36, out: 0.8, mess: 1.9, local: 0.22, ...tw };
+  const birch2 = { ...birch, h: 12, R: 1.9, r: 0.10, lean: 0.07, n0: 38, n1: 34, limbs: 7, from: 0.16 };
+  const oak = { h: 15, from: 0.24, trunk: 0.72, r: 0.34, lean: 0.03, tip: 0.16, bark: BARK.OAK, cell: leafO, env: [[0, 0.46], [0.14, 0.86], [0.38, 1], [0.66, 0.88], [0.88, 0.55], [1, 0.16]], R: 4.9, cy: 0.42, lump: 0.24, limbs: 10, rise: 0.75, n0: 78, n1: 60, c0: 6, c1: 4, size: 1.95, grow: 1.18, droop: 0.10, lift: 0.05, out: 0.9, mess: 1.6, local: 0.35, ...tw, ...(winter ? { size: 2.3 } : {}) };
+  const pine = { h: 20, from: 0.50, trunk: 0.95, r: 0.27, lean: 0.035, tip: 0.08, bark: BARK.PINE, cell: CELL.PINE, env: [[0, 0.62], [0.16, 0.92], [0.42, 1], [0.72, 0.78], [0.92, 0.46], [1, 0.16]], R: 3.0, cy: 0.40, lump: 0.36, limbs: 10, rise: 0.42, n0: 66, n1: 40, c0: 4, c1: 2, size: 1.42, grow: 1.42, droop: 0.06, lift: 0.62, out: 0.75, mess: 1.25, local: 0.62, stems: 1 };
   const kinds = [
-    (l) => spruce(11, l), (l) => pine(23, l), (l) => broad(37, l, birch), (l) => broad(41, l, oak),
-    (l) => spruce(53, l, { h: 14, r: 2.9, base: 0.02 }), (l) => broad(61, l, birch2), (l) => dead(71, l), (l) => bush(83, l, leafS),
+    (l) => spruce(11, l), (l) => crown(23, l, pine), (l) => crown(37, l, birch), (l) => crown(41, l, oak),
+    (l) => spruce(53, l, { h: 14, r: 2.9, base: 0.02 }), (l) => crown(61, l, birch2), (l) => dead(71, l), (l) => bush(83, l, leafS),
     (l) => fern(91, l), (l) => reed(97, l)
   ];
   return kinds.map((f) => {

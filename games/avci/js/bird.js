@@ -26,17 +26,17 @@ const FV = /* glsl */ `
 uniform vec4 uF; uniform vec4 uG; uniform sampler2D uTex; in float aS; out vec3 vP; out vec3 vN; out vec2 vT; out float vS;
 void main(){ vec3 p = position; vT = uv; vS = aS; float a = abs(p.x), w0 = uG.x, k = max(0.0, a - w0), L = max(1e-3, uF.x - w0);
   float ph = uF.y, bend = sin(ph) * uF.z, tip = sin(ph - 0.9) * uF.z * 0.9 + uF.w; float t = k / L, y1 = min(t, 0.45) * L, y2 = max(t - 0.45, 0.0) * L; float ang = bend + uF.w * 0.5;
-  float sx = sign(p.x); float cx = w0 + cos(ang) * y1 + cos(ang + tip * 0.7) * y2, cy = sin(ang) * y1 + sin(ang + tip * 0.7) * y2; if (a > w0) { p.x = sx * cx; p.y += cy; p.z -= (max(0.0, -cos(ph)) * 0.22 * step(0.01, uF.z) + uG.y) * k; }
-  vec3 n = normalize(vec3(-sx * sin(ang + (t > 0.45 ? tip * 0.7 : 0.0)) * step(w0, a), 1.0, 0.0)) * aS; n = normalize(mix(n, normal, step(a, w0)));
+  if (abs(aS) > 1.5) a = 0.0; float sx = sign(p.x); float cx = w0 + cos(ang) * y1 + cos(ang + tip * 0.7) * y2, cy = sin(ang) * y1 + sin(ang + tip * 0.7) * y2; if (a > w0) { p.x = sx * cx; p.y += cy; p.z -= (max(0.0, -cos(ph)) * 0.22 * step(0.01, uF.z) + uG.y) * k; }
+  vec3 n = normalize(vec3(-sx * sin(ang + (t > 0.45 ? tip * 0.7 : 0.0)) * step(w0, a), 1.0, 0.0)) * aS; n = normalize(mix(n, normal, step(a, w0) * step(1.5, abs(aS))));
   vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FF = /* glsl */ `
 precision highp float; in vec3 vP; in vec3 vN; in vec2 vT; in float vS; out vec4 outColor;
 ${COMMON}
 ${SHADOW}
 uniform sampler2D uTex; uniform float uHeat; uniform vec3 uUnder;
-void main(){ if (vP.y < uClip) discard; vec4 t = texture(uTex, vT); if (t.a < 0.45) discard; vec3 N = normalize(vN), alb = t.rgb; if (vS < 0.0) alb = mix(vec3(dot(alb, vec3(0.33))), alb, 0.45) * uUnder + 0.03;
+void main(){ if (vP.y < uClip) discard; vec4 t = texture(uTex, vT); if (t.a < 0.45 && abs(vS) < 1.1) discard; vec3 N = normalize(vN), alb = t.rgb; if (vS < 0.0) alb = mix(vec3(dot(alb, vec3(0.33))), alb, 0.45) * uUnder + 0.03;
 ${LIGHT}`;
-const FS = 'precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void main(){ if (texture(uTex, vT).a < 0.45) discard; o = vec4(1.0); }';
+const FS = 'precision mediump float; in vec2 vT; in float vS; uniform sampler2D uTex; out vec4 o; void main(){ if (abs(vS) < 1.1 && texture(uTex, vT).a < 0.45) discard; o = vec4(1.0); }';
 
 export class BirdKit {
   static async load(id, base = '') {
@@ -47,10 +47,14 @@ export class BirdKit {
     this.id = id; this.head = head; this.tex = tex; this.fly = fly;
     this.lod = ['lod0', 'lod1'].map((k) => { const h = head[k], raw = b.slice(off + h.vo, off + h.vo + h.v * 24), i16 = new THREE.InterleavedBuffer(new Int16Array(raw), 12), i8 = new THREE.InterleavedBuffer(new Int8Array(raw), 24), u8 = new THREE.InterleavedBuffer(new Uint8Array(raw), 24), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.InterleavedBufferAttribute(i16, 3, 0)); g.setAttribute('aN', new THREE.InterleavedBufferAttribute(i8, 4, 8)); g.setAttribute('aC', new THREE.InterleavedBufferAttribute(u8, 4, 12)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(u8, 4, 16)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(off + h.io, off + h.io + h.i * 2)), 1)); return { g, q: h.q }; });
-    // the flying sheet: upper and lower skin, thick along the body
-    const f = head.fly, W = f.span / 2, L = f.len, P = [], N = [], U = [], S = [], I = [], nx = 22, nz = 10;
-    for (const s of [1, -1]) { const o = P.length / 3; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / nz, x = (u * 2 - 1) * W, z = (0.5 - v) * L, a = Math.abs(x) / f.body, prof = Math.sin(Math.PI * Math.min(1, Math.max(0, (v - 0.02) / 0.86))) ** 0.7, th = a < 1 ? Math.sqrt(1 - a * a) * f.thick * prof : 0; P.push(x, s * th * (s > 0 ? 0.75 : 1), z); const nn = a < 1 ? [Math.sign(x) * a, s * Math.sqrt(1 - a * a) + 0.05 * s, 0] : [0, s, 0], l = Math.hypot(...nn); N.push(nn[0] / l, nn[1] / l, 0); U.push(u, v); S.push(s); }
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = o + j * (nx + 1) + i, b2 = a + 1, c = a + nx + 1, d = c + 1; s > 0 ? I.push(a, c, b2, b2, c, d) : I.push(a, b2, c, b2, d, c); } }
+    // in flight: a round body lofted along the outline seen from above, and two thin wings hinged to it
+    const f = head.fly, W = f.span / 2, L = f.len, P = [], N = [], U = [], S = [], I = [], K = f.prof.length, sg = 14, [r0, r1] = f.rows, ss = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+    const V = (x, y, z, n, s) => { const l = Math.hypot(...n) || 1; P.push(x, y, z); N.push(n[0] / l, n[1] / l, n[2] / l); U.push(x / W * 0.90 * 0.5 + 0.5, 0.5 - z / L); S.push(s); return P.length / 3 - 1; };
+    const wd = (k) => (k < 0 || k >= K ? 0 : f.prof[k]), th = (k) => { const v = (k + 0.5) / K, w = wd(k), b = Math.min(w * 0.96, f.thick), t = (v - r1) / Math.max(0.05, 1 - r1); return b + (Math.min(b, 0.007) - b) * ss(t / 0.7); };
+    let prev = null; for (let k = -1; k <= K; k++) { const z = (0.5 - (Math.min(K, Math.max(0, k + 0.5)) / K)) * L, w = wd(k), h = w ? th(k) : 0, dz = (wd(k + 1) - wd(k - 1)) / (2 * L / K), row = []; for (let j = 0; j <= sg; j++) { const a = (j / sg) * 6.28319, c = Math.cos(a), d = Math.sin(a), y = d * h * (d > 0 ? 0.82 : 1); row.push(V(c * w, y, z, [c * Math.max(h, 0.004), d * Math.max(w, 0.004), dz * 0.02], d >= -0.05 ? 2 : -2)); } if (prev) for (let j = 0; j < sg; j++) I.push(prev[j], row[j], prev[j + 1], prev[j + 1], row[j], row[j + 1]); prev = row; }
+    const nx = 13, nz = 9, a0 = f.body * 0.5, z0 = Math.max(0, r0 - 0.02), z1 = Math.min(1, r1 + 0.02);
+    for (const s of [1, -1]) for (const q of [1, -1]) { const o = P.length / 3; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = q * (a0 + (W - a0) * (i / nx)), v = z0 + (z1 - z0) * (j / nz); V(x, 0.01, (0.5 - v) * L, [0, s, 0], s); U[U.length - 2] = x / W * 0.5 + 0.5; }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = o + j * (nx + 1) + i, b2 = a + 1, c = a + nx + 1, d = c + 1; s * q > 0 ? I.push(a, c, b2, b2, c, d) : I.push(a, b2, c, b2, d, c); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1)); g.setIndex(I); this.wing = g;
   }
 }

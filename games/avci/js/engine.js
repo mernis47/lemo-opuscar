@@ -112,12 +112,20 @@ export class Engine {
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     this.shCam = [0, 1].map(() => { const c = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900); c.layers.set(LAYER.SHADOW); return c; });
     this.shFocus = null;
-    this.scale = 1; this.frame = 0;
+    this.scale = 1; this.frame = 0; this.msaaOk = this.probe();
     this.setQuality(quality);
   }
 
+  // some phones cannot resolve a multisampled half-float picture: find out before relying on it
+  probe() {
+    const r = this.r, near = THREE.NearestFilter, o = { minFilter: near, magFilter: near }, a = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true, ...o }), b = new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false, ...o }), px = new Uint8Array(4);
+    const m = (f, u = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: 'precision highp float; out vec4 o; uniform sampler2D t; ' + f, uniforms: u, depthTest: false, depthWrite: false }), m1 = m('void main(){ o = vec4(2.0, 0.25, 0.5, 1.0); }'), m2 = m('void main(){ o = vec4(texelFetch(t, ivec2(3), 0).rgb * 0.25, 1.0); }', { t: { value: a.texture } });
+    let ok = false; try { this.pass(m1, a); this.pass(m2, b); r.readRenderTargetPixels(b, 4, 4, 1, 1, px); ok = Math.abs(px[0] - 128) < 8 && Math.abs(px[1] - 16) < 8 && Math.abs(px[2] - 32) < 8; } catch (e) { ok = false; }
+    r.setRenderTarget(null); a.dispose(); b.dispose(); m1.dispose(); m2.dispose(); return ok;
+  }
+
   setQuality(q) {
-    this.qName = q; this.q = { ...QUALITY[q] };
+    this.qName = q; this.q = { ...QUALITY[q] }; if (!this.msaaOk) this.q.msaa = 0;
     for (const t of this.sh || []) t.dispose();
     this.sh = this.q.sh.map((n) => {
       const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType);
