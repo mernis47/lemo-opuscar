@@ -25,7 +25,7 @@ export class Save {
   touch() { this.dirty = true; }
   flush(force) {
     if (!this.dirty && !force) return; this.dirty = false; const t = JSON.stringify(this.s); try { localStorage.setItem(KEY, t); } catch { this.noLocal = true; }
-    if (this.ref && !this.busy) { const now = Date.now(); if (!force && now - (this.sent || 0) < 20000) { this.dirty = true; return; } this.sent = now; this.busy = true; this.ref.set({ json: t, at: now }).catch((e) => console.warn('kayıt gönderilemedi', e)).finally(() => { this.busy = false; }); }
+    if (this.ref && !this.busy) { const now = Date.now(); if (!force && now - (this.sent || 0) < 20000) { this.dirty = true; return; } this.sent = now; this.busy = true; this.ref.set({ json: t, at: now }).then(() => { this.miss = 0; }, (e) => { console.warn('kayıt gönderilemedi', e?.code || e); if ((this.miss = (this.miss || 0) + 1) > 4) this.ref = null; /* a guest may not write here: the phone's own copy is enough */ }).finally(() => { this.busy = false; }); }
   }
   reset() { const { set, nick, no } = this.s; this.s = FRESH(); Object.assign(this.s, { set, nick, no }); this.dirty = true; this.flush(true); }
 }

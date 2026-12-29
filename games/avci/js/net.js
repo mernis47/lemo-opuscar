@@ -2,12 +2,14 @@
 // travels in it: who is here, where they stand, what they did, and from the phone that leads the hunt, where the animals are.
 // The link underneath can be exchanged. It only has to carry such an object to the others: the room of this page now, Game Center in an app later.
 export const V = 1, CREW = 4;
-const LOST = 7000, KEEP = 9000, ROOM = 3900; // ms without a sign of life, ms that a message is repeated, bytes in the object
+const LOST = 7000, LOAD = 22000, KEEP = 9000, ROOM = 3900; // ms without a sign of life (longer while a phone is loading the land), ms that a message is repeated, bytes in the object
 const now = () => performance.now();
 // what comes from other phones is never trusted: a number inside its limits, a short plain text, or nothing
 export const num = (v, a, b, d = 0) => (typeof v === 'number' && v >= a && v <= b ? v : d);
 export const word = (v, n) => (typeof v === 'string' ? [...v.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>&"]/g, '').trim()].slice(0, n).join('') : '');
 export const size = (o) => new TextEncoder().encode(JSON.stringify(o)).length;
+// names of phones and herds are never keys in what is sent, only values: a link may allow nothing but plain words as keys
+const heard = (m, me) => { const L = m.raw?.k; if (Array.isArray(L)) for (const q of L.slice(0, 8)) if (Array.isArray(q) && q[0] === me) return num(q[1], 0, 1e12); return 0; };
 
 // the page's own room: everybody who has the page open and may be here
 export class RoomLink {
@@ -53,7 +55,7 @@ export class Party {
   get online() { return !!this.link && this.link.ok; }
   get leads() { return !!this.id && this.host === this.me; }
   get together() { return !!this.id && this.crew.length > 1; }
-  awake(m) { return now() - m.at < LOST && !m.z; }
+  awake(m) { return now() - m.at < (m.s === 2 ? LOAD : LOST) && !m.z; }
   // everybody else who has the game open, and those of them who hunt with me
   get here() { return [...this.all.values()].filter((m) => m.v === V); }
   mates() { const L = []; for (const id of this.crew) { const m = id !== this.me && this.all.get(id); if (m && m.g === this.id) L.push(m); } return L; }
@@ -89,8 +91,8 @@ export class Party {
     if (c.crew.includes(this.me)) { this.out0 = 0; if (!this.in) { this.in = true; this.ask = null; this.due = true; this.on.joined?.(); } else for (const id of c.crew) if (!had.includes(id) && id !== this.me) { const q = this.all.get(id); if (q) this.on.came?.(q); } }
     else if (this.in) this.out0 = this.out0 || now(); else if (c.crew.length >= CREW) { this.over('full'); return; }
     if (!this.in) return; const d = p.d;
-    if (d && typeof d === 'object' && Number.isInteger(d.k) && d.s && typeof d.s === 'object') {
-      const N = { k: num(d.k, 0, 1e9), herd: word(d.z, 24), hx: num(d.x, -1e7, 1e7), hz: num(d.y, -1e7, 1e7), roles: {}, at: null }; for (const id of c.crew) { const q = d.s[id]; if (!Array.isArray(q)) continue; N.roles[id] = num(q[3], 0, 2); if (id === this.me) N.at = { x: num(q[0], -1e7, 1e7), z: num(q[1], -1e7, 1e7), yaw: num(q[2], -10, 10), role: N.roles[id] }; }
+    if (d && typeof d === 'object' && Number.isInteger(d.k) && Array.isArray(d.s)) {
+      const N = { k: num(d.k, 0, 1e9), herd: word(d.z, 24), hx: num(d.x, -1e7, 1e7), hz: num(d.y, -1e7, 1e7), roles: {}, at: null }; for (const id of c.crew) { const q = d.s.slice(0, 8).find((e) => Array.isArray(e) && e[0] === id); if (!q) continue; N.roles[id] = num(q[4], 0, 2); if (id === this.me) N.at = { x: num(q[1], -1e7, 1e7), z: num(q[2], -1e7, 1e7), yaw: num(q[3], -10, 10), role: N.roles[id] }; }
       const o = this.plan; this.plan = N; if (N.at && (!o || o.k !== N.k || !o.at)) this.on.plan?.(N);
     }
     if (c.on && !this.started) { this.started = true; this.on.start?.(this.set); } else if (!c.on && was?.on) this.started = false;
@@ -114,12 +116,13 @@ export class Party {
   over(why) { if (!this.id) return; this.reset(); this.due = true; this.on.over?.(why); this.on.change?.(); }
   tell(t, ...d) { if (!this.together) return; this.ev.push({ q: ++this.q, at: now(), d: [this.q, t, ...d] }); this.due = true; }
   // the leader's plan: { k, herd, hx, hz, s: { id: [x, z, yaw, role] } }
-  drive(D) { this.d = { k: D.k, z: D.herd, x: Math.round(D.hx), y: Math.round(D.hz), s: D.s }; const q = D.s[this.me]; this.plan = { k: D.k, herd: D.herd, hx: D.hx, hz: D.hz, roles: Object.fromEntries(Object.entries(D.s).map(([id, v]) => [id, v[3]])), at: q ? { x: q[0], z: q[1], yaw: q[2], role: q[3] } : null }; this.due = true; }
+  drive(D) { this.d = { k: D.k, z: D.herd, x: Math.round(D.hx), y: Math.round(D.hz), s: Object.entries(D.s).map(([id, v]) => [id, ...v]) }; const q = D.s[this.me]; this.plan = { k: D.k, herd: D.herd, hx: D.hx, hz: D.hz, roles: Object.fromEntries(Object.entries(D.s).map(([id, v]) => [id, v[3]])), at: q ? { x: q[0], z: q[1], yaw: q[2], role: q[3] } : null }; this.due = true; }
   sleep(on) { this.z = on ? 1 : 0; this.flush(true); }
 
   // every frame
   tick() {
-    const L = this.link, t = now(); if (!L || !this.me) return; if (this.ask && t - this.ask.at > 45000) { this.ask = null; this.due = true; this.on.change?.(); }
+    const L = this.link, t = now(), late = t - (this.tickAt || t) > 1200; this.tickAt = t; if (!L || !this.me) return; if (late) for (const m of this.all.values()) m.at = Math.max(m.at, t - 2500); // this phone itself stood still: the news of the others is still on its way
+    if (this.ask && t - this.ask.at > 45000) { this.ask = null; this.due = true; this.on.change?.(); }
     if (this.id) {
       if (!L.ok) { this.cut = this.cut || t; } else if (this.cut) { this.cut = 0; for (const m of this.all.values()) m.at = Math.max(m.at, t - 2500); } // after a gap everybody gets a moment to be heard again
       if (this.leads) {
@@ -136,8 +139,8 @@ export class Party {
     if (this.id) {
       const M = this.mates(); if (this.leads) { const S = this.set; o.c = { m: this.crew, e: S.season, t: S.time, r: S.seed, l: S.level, on: S.on ? 1 : 0 }; o.d = this.d; }
       // a message stays until everybody has heard it
-      this.ev = this.ev.filter((e) => t - e.at < KEEP && M.some((m) => !(num(m.raw?.k?.[this.me], 0, 1e12) >= e.q))); if (this.ev.length) { const E = []; let n = 0; for (const e of this.ev) { n += JSON.stringify(e.d).length + 1; if (n > 1100) break; E.push(e.d); } o.e = E; }
-      const K = {}; let kn = 0; for (const m of M) if (m.seq) { K[m.id] = m.seq; kn++; } if (kn) o.k = K; if (this.view && this.s > 1) Object.assign(o, this.view(ROOM - size(o) - 40, live));
+      this.ev = this.ev.filter((e) => t - e.at < KEEP && M.some((m) => heard(m, this.me) < e.q)); if (this.ev.length) { const E = []; let n = 0; for (const e of this.ev) { n += JSON.stringify(e.d).length + 1; if (n > 1100 || E.length > 40) break; E.push(e.d); } o.e = E; }
+      const K = []; for (const m of M) if (m.seq) K.push([m.id, m.seq]); if (K.length) o.k = K; if (this.view && this.s > 1) Object.assign(o, this.view(ROOM - size(o) - 40, live));
     }
     if (size(o) > 4050) { o.a = null; console.warn('oda: çok büyük', size(o)); }
     const out = {}; for (const k in o) { const j = o[k] === null || o[k] === undefined ? '' : JSON.stringify(o[k]); if ((this.was[k] ?? '') !== j) { this.was[k] = j; out[k] = o[k] ?? null; } } L.set(out);

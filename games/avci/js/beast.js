@@ -5,7 +5,7 @@ import { LAYER } from './engine.js';
 import { Rig, BONES } from './rig.js';
 import { buffer, loadTexture } from './assets.js';
 
-const SKIN = /* glsl */ `
+export const SKIN = /* glsl */ `
 in vec4 aB; in vec4 aW; uniform vec4 uB[${BONES * 3}];
 void skin(inout vec3 p, inout vec3 n){
   ivec4 b = ivec4(aB + 0.5) * 3; vec4 w = aW / 255.0;
@@ -71,7 +71,7 @@ void main(){
   if (uThermal > 0.5) { outColor = vec4(thermal(alb, uHeat * (0.72 + 0.28 * max(dot(N, v), 0.0))), 1.0); return; }
   outColor = vec4(mix(haze(col, vP), col, uClear * exp(-uFog.z * 400.0)), 1.0); // falling snow and rain hide an animal less than the land behind it
 }`;
-const SHV = /* glsl */ `${SKIN}
+export const SHV = /* glsl */ `${SKIN}
 uniform float uQ; void main(){ vec3 p = position * uQ, n = vec3(0.0, 1.0, 0.0); skin(p, n); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`;
 const HORN_V = /* glsl */ `
 in float aG; uniform vec4 uB[${BONES * 3}]; uniform vec4 uHorn; uniform float uHq; out vec3 vP; out vec3 vN; out vec3 vR; out float vG;
@@ -91,14 +91,14 @@ void main(){ if (vP.y < uClip) discard; vec3 N = normalize(vN); float n = textur
   outColor = vec4(haze(col, vP), 1.0); }`;
 const HSV = /* glsl */ `uniform vec4 uB[${BONES * 3}]; uniform vec4 uHorn; void main(){ vec3 p = position * uHorn.x + uHorn.yzw; p = vec3(dot(uB[15], vec4(p, 1.0)), dot(uB[16], vec4(p, 1.0)), dot(uB[17], vec4(p, 1.0))); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`;
 // the dark place under a body: without it an animal seems to float when the sun is hidden
-const UNDER_V = /* glsl */ `
+export const UNDER_V = /* glsl */ `
 uniform vec2 uSz; uniform vec3 uCam; out vec2 vU; out vec3 vP;
 void main(){ vU = position.xy; vec4 w = modelMatrix * vec4(position.x * uSz.x, 0.0, position.y * uSz.y, 1.0); w.y += 0.03 + distance(w.xyz, uCam) * 0.0012; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z -= 0.012; }`;
-const UNDER_F = /* glsl */ `
+export const UNDER_F = /* glsl */ `
 precision highp float; in vec2 vU; in vec3 vP; out vec4 outColor;
 ${COMMON}
 void main(){ float r = length(vU); if (r > 1.0 || uThermal > 0.5) discard; float a = 1.0 - r; outColor = vec4(haze(vec3(0.0), vP), a * a * (1.6 - 0.6 * a) * 0.62); }`;
-const SHF = 'precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }';
+export const SHF = 'precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }';
 
 // One species' shape, shared by all its animals
 export class Hide {
@@ -126,7 +126,7 @@ export class Hide {
   }
 }
 
-const FLAT = new THREE.PlaneGeometry(2, 2);
+export const FLAT = new THREE.PlaneGeometry(2, 2);
 export class Beast {
   // look: { tone:[r,g,b,sat], hue:[r,g,b,strength], deep, scale, horn:{geo, size, at, a, b}, fur, grain }
   constructor(engine, hide, def, look) {

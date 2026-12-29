@@ -9,7 +9,7 @@ import { clear, LEVELS } from './senses.js';
 import { SEASONS } from './seasons.js';
 import { PART } from './anatomy.js';
 import { payout, addXp, scoreJobs, fillJobs } from './economy.js';
-import { _, U } from './i18n.js';
+import { _, U, tl } from './i18n.js';
 import { Human } from './human.js';
 
 const TAU = Math.PI * 2, cl = (x, a, b) => (x < a ? a : x > b ? b : x), now = () => performance.now(), sleep = (t) => new Promise((k) => setTimeout(k, t)), r1 = (x) => Math.round(x * 10) / 10;
@@ -38,8 +38,8 @@ export class Coop {
     P.on = {
       change: () => { for (const id of this.mates.keys()) if (!P.crew.includes(id) || !P.all.has(id)) this.drop(id); this.app.ui.team(); },
       asked: (m, kind) => this.asked(m, kind), joined: () => this.app.ui.team(), over: (why) => this.over(why), lead: (on) => this.lead(on),
-      came: (m) => { this.app.sound.play('tick', { vol: 0.5, rate: 1.4 }); this.say(_('{0} ava katıldı', this.nameOf(m.id)), 3); if (P.leads && this.live) this.seat(m); },
-      left: (m) => { this.say(_('{0} avdan ayrıldı', this.nameOf(m.id)), 3.5); this.drop(m.id); this.app.ui.team(); },
+      came: (m) => { this.app.sound.play('tick', { vol: 0.5, rate: 1.4 }); this.say(_(this.gone?.has(m.id) ? '{0} geri döndü' : '{0} ava katıldı', this.nameOf(m.id)), 3); if (P.leads && this.live && m.s !== 3) this.seat(m); }, // somebody whose phone had slept is still in their place
+      left: (m) => { (this.gone = this.gone || new Set()).add(m.id); this.say(_('{0} avdan ayrıldı', this.nameOf(m.id)), 3.5); this.drop(m.id); this.app.ui.team(); },
       event: (m, t, a) => { try { this.event(m, t, a); } catch (e) { console.warn('olay', t, e); } }, news: (m, p) => this.news(m, p)
     };
   }
@@ -81,12 +81,12 @@ export class Coop {
     const H = this.hunt, W = H?.world, o = {}; if (!W || H.co !== this) return o; const w = W.weather; if (this.party.leads && this.ready) o.w = [Math.round(W.hour * 1000), w.id, Math.round(((w.dir % TAU) + TAU) % TAU * 1000), Math.round(w.t * 10)]; if (this.party.s !== 3 || !H.pl || !H.gun) return o;
     const P = H.pl, A = this.app, f = P.stance | (H.aim ? 4 : 0) | (H.bino ? 8 : 0) | (P.running ? 16 : 0) | (A.state !== 'hunt' ? 32 : 0) | (P.alive ? 0 : 64) | (H.wp?.kit?.supp ? 128 : 0);
     o.p = [Math.round(P.x * 10), Math.round(P.z * 10), Math.round((P.yaw % TAU) * 1000), Math.round(P.pitch * 1000), f, Math.round(P.vx * 10), Math.round(P.vz * 10), Math.round(P.hp), Math.round(P.noise), Math.round(P.camo * 100), H.scentT > 0 ? 33 : 100, Math.min(20, Math.floor(P.still)), H.gun.id];
-    if (this.party.leads && live && this.live) { const near = []; for (const q of this.party.mates()) { const m = this.mates.get(q.id); if (q.s === 3 && m?.here) near.push(m); } o.x = H.fauna.taken(); const left = room - 130 - (o.x ? JSON.stringify(o.x).length : 0); if (near.length && left > 200) o.a = H.fauna.report(near, Math.min(40, Math.floor((left - 40) / 13.4))); }
+    if (this.party.leads && live && this.live) { const near = []; for (const q of this.party.mates()) { const m = this.mates.get(q.id); if (q.s === 3 && m?.here) near.push(m); } const gone = H.fauna.taken(); if (gone) o.x = Object.entries(gone).map(([k, v]) => [k, ...v]); const left = room - 130 - (o.x ? JSON.stringify(o.x).length : 0); if (near.length && left > 200) o.a = H.fauna.report(near, Math.min(40, Math.floor((left - 40) / 13.4))); }
     return o;
   }
   news(q, p) {
     const m = this.mate(q.id); m.told(p.p); if (q.s === 3 && m.was !== 3 && m.was !== undefined) this.say(_('{0} yerini aldı', this.nameOf(q.id)), 3); m.was = q.s; if (q.id !== this.party.host) return; if (p.w) { this.sky = p.w; if (this.live) this.weather(false); }
-    if (!this.live) return; const F = this.hunt.fauna; if (p.x && typeof p.x === 'object') { const j = JSON.stringify(p.x); if (j !== this.lastX && j.length < 3000) { this.lastX = j; F.taken(p.x); } } if (p.a && p.a !== this.lastA) { this.lastA = p.a; F.news(p.a); }
+    if (!this.live) return; const F = this.hunt.fauna; if (Array.isArray(p.x)) { const j = JSON.stringify(p.x); if (j !== this.lastX && j.length < 3000) { this.lastX = j; const X = {}; for (const e of p.x.slice(0, 40)) if (Array.isArray(e) && HERD.test(e[0])) X[e[0]] = e.slice(1, 17); F.taken(X); } } if (p.a && p.a !== this.lastA) { this.lastA = p.a; F.news(p.a); }
   }
   // the same hour, weather and wind for everybody
   weather(force) {
@@ -136,7 +136,7 @@ export class Coop {
     const H = this.hunt, F = H?.fauna, W = H?.world, s = this.app.save.s, key = d[0], i = num(d[1], 0, 15, -1); if (!F || H.co !== this || !HERD.test(key) || i < 0) return; const [ci, cj] = key.split(':')[0].split(',').map(Number); let a = F.who(key, i); const list = !!a; if (!a && !(F.gone(key) || []).includes(i)) a = F.fill(ci, cj).find((h) => h.key === key)?.all.find((b) => b.i === i); if (!a || a.claimed) return; a.claimed = true; if (H.track === a) H.track = null;
     const o = { dist: num(d[2], 0, 4200), part: PART[d[3]] ? d[3] : 'flesh', shots: num(d[4], 1, 30, 1), pelt: num(d[5], 20, 100, 100) / 100, unseen: !!d[6], dog: !!d[7], level: this.set.level, drive: true }, r = payout(a, o, s); s.money += r.total; s.stats.earned += r.total; const up = addXp(s, r.xp), jobs = scoreJobs(s, { sp: a.sp.id, dist: o.dist, part: o.part, medal: r.medal.id, unseen: o.unseen, night: W.night > 0.6, season: W.S.id, shots: o.shots }); for (const j of jobs) s.stats.earned += j.pay; fillJobs(s, W.S.id); this.app.save.touch(); this.app.save.flush(true);
     if (list) { if (a.alive) a.fell(0.85); H.claimed.push({ a, t: W.time }); } else { const g = F.save.dead[key] || (F.save.dead[key] = { day: F.save.day, idx: [] }); if (!g.idx.includes(i)) g.idx.push(i); }
-    H.snd.play('coin', { vol: 0.6 }); H.hud.card({ name: _(a.sp.name), medal: r.medal, total: r.total, rows: r.rows, meta: `${_('{0} vurdu, para ikinizin', this.nameOf(q.id))} · ${U.kg(a.weight)} · ${U.m(o.dist)}`, best: '', jobs }); if (up) setTimeout(() => this.say(_('Seviye {0}: yeni yetenek puanın var', s.level), 4), 1200);
+    H.snd.play('coin', { vol: 0.6 }); H.hud.card({ name: _(a.sp.name), medal: r.medal, total: r.total, rows: r.rows, meta: `${_('{0} vurdu, para ortak', this.nameOf(q.id))} · ${U.kg(a.weight)} · ${U.m(o.dist)}`, best: '', jobs }); if (up) setTimeout(() => this.say(_('Seviye {0}: yeni yetenek puanın var', s.level), 4), 1200);
   }
 
   // ---- animals against hunters
@@ -144,16 +144,16 @@ export class Coop {
   bitten(id, dmg, sp) { this.tell('hurt', id, Math.round(dmg), sp); }
   // this hunter is down: a friend helps them up
   fallen(sp) {
-    const A = this.app, H = this.hunt, s = A.save.s, lost = Math.round(s.money * 0.1); s.money -= lost; this.tell('down'); A.save.flush(true);
-    A.cover(_('{0} seni yaraladı', _(sp.name)), async (p) => { await sleep(700); let to = null; for (const m of this.mates.values()) if (m.here && m.on) to = m; const P = H.pl, a = to ? to.yaw + Math.PI : 0, x = to ? to.x + Math.sin(a) * 7 : P.x, z = to ? to.z + Math.cos(a) * 7 : P.z; await H.travel(x, z, to ? to.yaw : P.yaw, p, false); P.hp = 100; P.alive = true; P.hurtT = 0; H.pain = 0; }).then(() => this.say(_('Arkadaşın seni iyileştirdi. Bakım {0} tuttu.', U.tl ? U.tl(lost) : lost), 4.5));
+    const A = this.app, H = this.hunt, s = A.save.s, lost = Math.round(s.money * 0.1), up = () => { const P = H.pl; P.hp = 100; P.alive = true; P.hurtT = 0; H.pain = 0; }; s.money -= lost; this.tell('down'); A.save.flush(true); if (A.busy) { up(); return; }
+    A.cover(_('{0} seni yaraladı', _(sp.name)), async (p) => { await sleep(700); let to = null; for (const m of this.mates.values()) if (m.here && m.on) to = m; const P = H.pl, a = to ? to.yaw + Math.PI : 0, x = to ? to.x + Math.sin(a) * 7 : P.x, z = to ? to.z + Math.cos(a) * 7 : P.z; await H.travel(x, z, to ? to.yaw : P.yaw, p, false); up(); }).then(() => this.say(_('Arkadaşın seni iyileştirdi. Bakım {0} tuttu.', tl(lost)), 4.5));
   }
 
   // ---- voice and signs
   shout() {
-    const H = this.hunt, P = H.pl, t = now(); if (!P.alive || t < this.shoutT) return; this.shoutT = t + 2300; this.vo = 1 - (this.vo || 0); this.app.sound.play(this.vo ? 'bagir0' : 'bagir1', { vol: 0.85, rate: 0.96 + Math.random() * 0.08 }); this.tell('shout', r1(P.x), r1(P.z)); if (this.party.leads) H.fauna.shout(H.H);
+    const H = this.hunt, P = H.pl, t = now(); if (!P.alive || t < this.shoutT) return; this.shoutT = t + 2300; this.vo = ((this.vo ?? 2) + 1) % 3; this.app.sound.play('bagir' + this.vo, { vol: 0.85, rate: 0.96 + Math.random() * 0.08 }); this.tell('shout', r1(P.x), r1(P.z)); if (this.party.leads) H.fauna.shout(H.H);
     const n = H.fauna.nearest(P, (a) => !a.sp.bird && a.sp.h > 0.5); if (!n || n.d > 250) setTimeout(() => this.say(_('Sesin sürüye ulaşmadı. Biraz daha yaklaş.')), 900);
   }
-  voice(m, x, z) { this.app.sound.at(((m.vo = 1 - (m.vo || 0)) ? 'bagir0' : 'bagir1'), x, z, this.hunt.ear || this.hunt.pl, { ref: 22, vol: 1, fall: 0.85, rate: 0.9 }); m.fig?.shout(); m.shoutT = now(); }
+  voice(m, x, z) { this.app.sound.at('bagir' + (m.vo = ((m.vo ?? 0) + 1) % 3), x, z, this.hunt.ear || this.hunt.pl, { ref: 22, vol: 1, fall: 0.85, rate: 0.9 }); m.fig?.shout(); m.shoutT = now(); }
   // the herd of this drive sets off
   moved(h) { if (h.key !== this.party.plan?.herd || now() - (h.movedT || -1e9) < 25000) return; h.movedT = now(); this.say(this.role === 1 ? _('Sürü yola çıktı, arkasından git!') : _('Sürü hareketlendi, hazır ol!'), 3.5); }
   signals() { this.hunt.hud.signals([...SIGNS, 'Buraya bak'].map((k) => _(k)), (n) => { if (n < SIGNS.length) { this.tell('sig', n); this.say(_('Gönderildi: {0}', _(SIGNS[n])), 1.8); } else { const H = this.hunt, d = H.reach() || 60, e = H.eyeA, f = H.fw, x = e[0] + f.x * d, z = e[2] + f.z * d; this.pings.push({ x, z, t: now(), name: '' }); this.tell('mark', Math.round(x), Math.round(z)); this.say(_('Yer işaretlendi'), 1.8); } }); }
@@ -173,7 +173,7 @@ export class Coop {
   // ------------------------------------------------------------------ the drive
   // where this hunter begins. The leader's phone makes the plan, the others wait for it
   async place(first) {
-    const P = this.party, F = this.hunt.fauna; F.mirror = !P.leads; this.ready = false; const t0 = now(); if (P.leads && !P.plan) await this.scheme(first);
+    const P = this.party, F = this.hunt.fauna; F.mirror = !P.leads; this.ready = false; Human.load(this.hunt.base); const t0 = now(); if (P.leads && !P.plan) await this.scheme(first);
     while (P.id && !(P.plan?.at && (P.leads || this.sky)) && now() - t0 < 25000) { if (P.leads) { F.mirror = false; if (!P.plan?.at) await this.scheme(first); } await sleep(50); } this.ready = true; if (!P.leads) this.weather(true); this.hunt.world.tick(0);
     const D = P.plan, q = D?.at; this.doneK = D?.k; if (!q) { const [x, z] = this.hunt.start(this.hunt.world.S.id); return this.hunt.seek([x, z], true); } return { x: q.x, z: q.z, yaw: q.yaw, low: q.role !== 1, ahead: q.role !== 1 ? D.herd : null };
   }
@@ -195,7 +195,7 @@ export class Coop {
         }
       }
     }
-    const s = {}; if (!best) { const q = alone(P.me), g = q.herd; if (!g) return; const S = { ...P.d.s }; who.filter((id) => id !== P.me).forEach((id, i) => { const [x, z, yaw] = this.behind(g, q, i); S[id] = [x, z, yaw, 1]; }); P.drive({ k, herd: g.key, hx: g.x, hz: g.z, s: S }); this.seen.push(g.key); return; }
+    const s = {}; if (!best) { const q = alone(P.me), g = q.herd; if (!g) return; const S = { [P.me]: [r1(q.x), r1(q.z), +q.yaw.toFixed(2), 0] }; who.filter((id) => id !== P.me).forEach((id, i) => { const [x, z, yaw] = this.behind(g, q, i); S[id] = [x, z, yaw, 1]; }); P.drive({ k, herd: g.key, hx: g.x, hz: g.z, s: S }); this.seen.push(g.key); return; }
     const { h, a, way, j, nx, nz, off } = best, nd = Math.floor(n / 2), drive = new Set(); for (let i = 0; i < nd; i++) drive.add(P.crew.filter((id) => who.includes(id))[(k + i) % n]); let d = 0, w = 0; // the friend drives first, then the parts are exchanged
     for (const id of who) {
       if (drive.has(id)) { let x, z; for (const t of [0, 0.25, -0.25, 0.5, -0.5]) { const b = a + (nd > 1 ? (d - (nd - 1) / 2) * 0.7 : 0) + t; x = h.x + Math.sin(b) * 275; z = h.z + Math.cos(b) * 275; if (dry(x, z)) break; } d++; s[id] = [r1(x), r1(z), +Math.atan2(h.x - x, h.z - z).toFixed(2), 1]; }
@@ -207,7 +207,7 @@ export class Coop {
   behind(h, p, i = 0) { const L = this.hunt.world.land, a0 = Math.atan2(h.x - p.x, h.z - p.z); for (const D of [270, 330, 210, 160]) for (const t of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]) { const a = a0 + t + i * 0.3, x = h.x + Math.sin(a) * D, z = h.z + Math.cos(a) * D, y = L.height(x, z); if (y > 0.6 && Math.hypot(L.height(x + 4, z) - y, L.height(x, z + 4) - y) / 4 < 0.6) return [r1(x), r1(z), +Math.atan2(h.x - x, h.z - z).toFixed(2)]; } return [r1(p.x - 8), r1(p.z - 8), 0]; }
   // somebody comes later: on the far side of the nearest game, or beside the leader when there is none
   seat(m) {
-    const P = this.party, H = this.hunt, me = H.pl, D = P.d, S = { ...(D?.s || { [P.me]: [r1(me.x), r1(me.z), +(me.yaw % TAU).toFixed(2), 0] }) }, n = H.fauna.nearest(me, (a) => !a.sp.bird && !a.sp.hunter && a.sp.h > 0.6), h = n && n.d < 420 ? n.a.herd : null; if (h) S[m.id] = [...this.behind({ x: n.a.x, z: n.a.z }, me), 1]; else S[m.id] = [r1(me.x - Math.sin(me.yaw) * 9), r1(me.z - Math.cos(me.yaw) * 9), +(me.yaw % TAU).toFixed(2), 0];
+    const P = this.party, H = this.hunt, me = H.pl, S = { [P.me]: [r1(me.x), r1(me.z), +(me.yaw % TAU).toFixed(2), this.role] }; for (const q of this.mates.values()) if (q.here && q.id !== m.id) S[q.id] = [r1(q.x), r1(q.z), +(q.yaw % TAU).toFixed(2), P.plan?.roles[q.id] ?? 0]; const n = H.fauna.nearest(me, (a) => !a.sp.bird && !a.sp.hunter && a.sp.h > 0.6), h = n && n.d < 420 ? n.a.herd : null; if (h && S[P.me][3] === 1 && Object.values(S).every((q) => q[3] === 1)) S[P.me][3] = 0; if (h) S[m.id] = [...this.behind({ x: n.a.x, z: n.a.z }, me), 1]; else S[m.id] = [r1(me.x - Math.sin(me.yaw) * 9), r1(me.z - Math.cos(me.yaw) * 9), +(me.yaw % TAU).toFixed(2), 0];
     P.drive({ k: P.plan?.k || (this.k = 1), herd: h?.key || P.plan?.herd || '', hx: h ? h.x : P.plan?.hx ?? me.x, hz: h ? h.z : P.plan?.hz ?? me.z, s: S });
   }
   // the parts of this drive in words
@@ -225,7 +225,7 @@ export class Coop {
 
   // ------------------------------------------------------------------ coming and going
   lead(on) { if (!this.live) { if (this.hunt?.fauna && this.hunt.co === this) this.hunt.fauna.mirror = !on; return; } const W = this.hunt.world; this.hunt.fauna.lead(on); this.lastX = this.lastA = null; if (on) W.weather.left = 160; }
-  over(why) { const H = this.hunt; this.soon = 0; this.invite = null; if (H?.co === this && H.fauna && !this.app.busy) this.alone(); const t = why === 'full' ? _('Bu av dolu.') : why === 'late' ? _('Ava bağlanılamadı. Yeniden dene.') : _('Bağlantı koptu. Ava tek başına devam ediyorsun.'); if (this.app.state === 'hunt') H.hud.note(t, 5); else this.app.ui.ask(t, _('Tamam')); }
+  over(why) { const H = this.hunt; this.soon = 0; this.invite = null; if (H?.co === this && H.fauna && !this.app.busy) this.alone(); const t = why === 'full' ? _('Bu av dolu.') : why === 'late' ? _('Ava bağlanılamadı. Yeniden dene.') : this.app.hunting ? _('Bağlantı koptu. Ava tek başına devam ediyorsun.') : _('Bu av kapandı.'); if (this.app.state === 'hunt') H.hud.note(t, 5); else this.app.ui.ask(t, _('Tamam')); }
   // the friends are gone: the hunt goes on as one's own
   alone() { const H = this.hunt; for (const id of [...this.mates.keys()]) this.drop(id); H.fauna.hunters.length = 0; H.fauna.lead(true); H.world.weather.left = 160; H.co = null; H.hud.unhint(); }
   leave() { this.invite = null; this.soon = 0; this.party.leave(); const H = this.hunt; if (H?.co === this && H.fauna) this.alone(); for (const id of [...this.mates.keys()]) this.drop(id); this.sky = null; this.lastX = this.lastA = null; this.seen.length = 0; }
@@ -236,7 +236,7 @@ export class Coop {
   // somebody asks for this hunter's company: they come into the hunt that is running, or into the lobby
   accept(m) {
     this.invite = null; const P = this.party, A = this.app, H = this.hunt, s = A.save.s; if (P.id) { P.take(m); return; } if (!A.hunting || !H.world) { this.make(); P.take(m); A.ui.show('crew'); return; }
-    this.sky = null; this.seen.length = 0; P.make({ season: H.world.S.id, time: s.last.time, seed: s.seed, level: s.set.level, on: 1 }); this.last = { ...P.set }; this.boxId = P.id; this.box = H.fauna.save = { dead: JSON.parse(JSON.stringify(s.dead || {})), day: s.day }; this.ready = true; this.begun = now(); H.co = this; H.fauna.mirror = false; const n = H.fauna.nearest(H.pl, (a) => !a.sp.bird && !a.sp.hunter && a.sp.h > 0.6), h = n && n.d < 420 ? n.a.herd : null;
+    this.sky = null; this.seen.length = 0; P.make({ season: H.world.S.id, time: s.last.time, seed: s.seed, level: s.set.level, on: 1 }); this.last = { ...P.set }; this.boxId = P.id; this.box = H.fauna.save = { dead: JSON.parse(JSON.stringify(s.dead || {})), day: s.day }; this.ready = true; this.begun = now(); H.co = this; H.fauna.mirror = false; Human.load(H.base); const n = H.fauna.nearest(H.pl, (a) => !a.sp.bird && !a.sp.hunter && a.sp.h > 0.6), h = n && n.d < 420 ? n.a.herd : null;
     P.drive({ k: this.k = this.doneK = 1, herd: h?.key || '', hx: h?.x ?? H.pl.x, hz: h?.z ?? H.pl.z, s: { [P.me]: [r1(H.pl.x), r1(H.pl.z), 0, 0] } }); P.s = 3; P.take(m); if (A.state !== 'hunt') A.resume();
   }
   asked(m, kind) { this.invite = { id: m.id, kind, t: now(), open: false }; this.app.sound.play('tick', { vol: 0.6, rate: 1.4 }); this.app.sound.play('tick', { vol: 0.6, rate: 1.8, delay: 0.14 }); }
