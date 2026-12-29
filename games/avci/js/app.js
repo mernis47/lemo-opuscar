@@ -15,18 +15,19 @@ import { Studio } from './studio.js';
 import { LEVELS } from './senses.js';
 import { SEASONS } from './seasons.js';
 import { Pace } from './pace.js';
+import { Coop } from './coop.js';
 import { _, use, guess, lang } from './i18n.js';
 
 const Q = new URLSearchParams(location.search), root = document.getElementById('root'), sleep = (t) => new Promise((k) => setTimeout(k, t));
 
 export class App {
   constructor() {
-    this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.hud.show(false);
+    this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.coop = new Coop(this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.hud.show(false);
     this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1]); }; this.hud.onZoom = (k) => { if (this.state === 'hunt') this.hunt.setZoom(k); };
-    this.input.onKey = (c, d) => { const K = { Space: 'fire', KeyF: 'aim', KeyB: 'bino', KeyR: 'reload', KeyC: 'stance', KeyM: 'map', Escape: 'menu', ShiftRight: 'breath', KeyE: 'breath', KeyX: 'call', KeyH: 'med', Minus: 'zm', Equal: 'zp' }; if (K[c] && this.state === 'hunt') this.hunt.key(K[c], d); };
+    this.input.onKey = (c, d) => { const K = { Space: 'fire', KeyF: 'aim', KeyB: 'bino', KeyR: 'reload', KeyC: 'stance', KeyM: 'map', Escape: 'menu', ShiftRight: 'breath', KeyE: 'breath', KeyX: 'call', KeyH: 'med', KeyG: 'shout', KeyT: 'sig', Minus: 'zm', Equal: 'zp' }; if (K[c] && this.state === 'hunt') this.hunt.key(K[c], d); };
     // a phone tells the new size late, and sometimes twice, after it is turned: look again a few times
     const soon = () => { this.resize(); for (const t of [80, 250, 600, 1200]) setTimeout(() => this.resize(), t); }; addEventListener('resize', soon); addEventListener('orientationchange', soon); globalThis.visualViewport?.addEventListener('resize', soon); if (globalThis.ResizeObserver) new ResizeObserver(() => this.resize()).observe(this.box); turnedLists(root, this.input);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.save.flush(true); this.sound.suspend(); if (this.state === 'hunt') this.pause(); } else this.sound.resume(); }); addEventListener('pagehide', () => this.save.flush(true));
+    document.addEventListener('visibilitychange', () => { this.coop.party.sleep(document.hidden); if (document.hidden) { this.save.flush(true); this.sound.suspend(); if (this.state === 'hunt') this.pause(); } else this.sound.resume(); }); addEventListener('pagehide', () => { this.save.flush(true); this.coop.party.sleep(true); }); addEventListener('pageshow', () => this.coop.party.sleep(false));
     document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault()); root.addEventListener('touchmove', (e) => { if (!e.target.closest('.scroll,input') && e.cancelable) e.preventDefault(); }, { passive: false });
     this.save.on = () => { this.applyAll(); this.resize(); this.setLang(this.save.s.set.lang || lang(), true); };
   }
@@ -34,9 +35,9 @@ export class App {
   async boot() {
     const s = this.save.s; this.applyAll(); this.resize(true); await this.setLang(s.set.lang || guess(), true); this.ui.show('camp');
     try { this.engine = new Engine(document.getElementById('gl'), this.quality()); } catch (e) { console.warn(e); this.ui.oops(_('Oyun açılamadı'), _('Bu tarayıcı 3B görüntüyü desteklemiyor. iPhone’unu en yeni iOS sürümüne güncelleyip tekrar dene.'), '', null); return; }
-    this.engine.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.save.flush(true); this.ui.oops(_('Görüntü durdu'), _('Telefon oyunun belleğini geri aldı. Oyun kayıtlı, yeniden açman yeterli.'), _('Yeniden aç'), () => location.reload()); });
+    this.engine.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.coop.party.sleep(true); this.save.flush(true); this.ui.oops(_('Görüntü durdu'), _('Telefon oyunun belleğini geri aldı. Oyun kayıtlı, yeniden açman yeterli.'), _('Yeniden aç'), () => location.reload()); });
     this.fit(); this.hunt = new Hunt(this); this.hunt.resize(this.w, this.h); this.shared = loadShared(this.engine, this.base).then(async (sh) => { if (!this.engine.sky) { this.engine.sky = new Sky(this.engine.r, this.engine.U, sh.noise); this.engine.scene.add(this.engine.sky.dome); } this.hunt.wood = await loadTexture(this.base + 'assets/walnut.webp', { srgb: true, repeat: true, aniso: 2 }); this.studio = new Studio(this.engine, this.hunt.wood); if (this.studioWant) this.studioOn(true, true); return sh; }); this.shared.catch((e) => { console.warn('dosyalar yüklenemedi', e); this.failed = true; });
-    requestAnimationFrame((t) => this.loop(t)); this.save.link(); void s; window.__booted = true;
+    requestAnimationFrame((t) => this.loop(t)); this.save.link(); this.coop.party.open(); void s; window.__booted = true;
   }
 
   // quiet: at start, before anything is on the screen
@@ -46,7 +47,7 @@ export class App {
   }
   quality() { const q = Q.get('q') || this.save.s.set.quality; return q === 'auto' ? 'mid' : q; }
   applyAll() { this.sound.setVolume(this.save.s.set.sound); root.classList.toggle('left', !!this.save.s.set.left); this.input.left = !!this.save.s.set.left; }
-  applySet(k) { const S = this.save.s.set; if (k === 'sound') this.sound.setVolume(S.sound); else if (k === 'left') { this.applyAll(); this.resize(true); } else if (k === 'wide' || k === 'flip') this.resize(); else if (k === 'level' && this.hunt?.fauna) this.hunt.fauna.level = LEVELS[S.level]; else if (k === 'quality') { if (this.engine) { this.engine.setQuality(this.quality()); this.engine.scale = 1; this.dirtyWorld = true; this.fit(); } } }
+  applySet(k) { const S = this.save.s.set; if (k === 'sound') this.sound.setVolume(S.sound); else if (k === 'left') { this.applyAll(); this.resize(true); } else if (k === 'wide' || k === 'flip') this.resize(); else if (k === 'level' && this.hunt?.fauna && !this.hunt.co) this.hunt.fauna.level = LEVELS[S.level]; else if (k === 'quality') { if (this.engine) { this.engine.setQuality(this.quality()); this.engine.scale = 1; this.dirtyWorld = true; this.fit(); } } }
   // The game has its own screen: always lying on its side unless that is turned off, and drawn larger or smaller so that it fills the page whatever its size.
   resize(force) {
     const box = this.box, W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight, c = getComputedStyle(box), pad = (q) => parseFloat(c['padding' + q]) || 0, wide = !!this.save.s.set.wide, key = [W, H, pad('Top'), pad('Right'), pad('Bottom'), pad('Left'), devicePixelRatio, wide, this.save.s.set.flip, this.input.left].join(); if (!W || !H || (key === this.sizeKey && !force)) return; this.sizeKey = key;
@@ -60,10 +61,11 @@ export class App {
   fit() { if (this.engine) this.engine.resize(this.w, this.h, Math.min(3, devicePixelRatio || 1) * this.k); }
 
   // ---- places
-  async go() {
-    if (this.busy) return; this.busy = true; const { season, time } = this.save.s.last; this.sound.start(); this.ui.load(season, _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
-    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k)); await this.gauge(); this.hunting = true; this.field(); }
-    catch (e) { console.error('av açılamadı', e && e.stack || e); this.ui.unload(); this.ui.show('camp'); this.ui.oops(_('Av açılamadı'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam'), () => { if (this.failed) location.reload(); }); }
+  // team: with the friends (coop.js)
+  async go(team) {
+    if (this.busy) return; const C = this.coop; if (!team && C.party.id) C.leave(); this.busy = true; const { season, time } = team ? C.set : this.save.s.last; this.sound.start(); this.ui.load(season, _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
+    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k), team ? C : null); await this.gauge(); this.hunting = true; this.field(); if (team) C.begin(); }
+    catch (e) { console.error('av açılamadı', e && e.stack || e); if (team) C.leave(); this.hunting = false; this.ui.unload(); this.ui.show('camp'); this.ui.oops(_('Av açılamadı'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam'), () => { if (this.failed) location.reload(); }); }
     this.busy = false;
   }
   // how fast is this phone? asked once for every season, under the cover
@@ -73,23 +75,25 @@ export class App {
   async awake(on) { try { if (on) { if (!this.wake || this.wake.released) this.wake = await navigator.wakeLock?.request('screen'); } else { const w = this.wake; this.wake = null; await w?.release(); } } catch { /* the phone may refuse */ } }
   leave(state) { this.state = state; if (state !== 'load' && state !== 'map') this.awake(false); this.input.on = false; this.input.clear(); if (this.hunt) { this.hunt.active = false; if (this.hunt.pl) this.hunt.pl.holding = false; } this.sound.hush(); }
   pause() { if (this.state !== 'hunt') return; this.leave('pause'); this.ui.pause(); this.save.flush(true); }
-  async resume() { if (!this.hunting) return this.go(); if (this.dirtyWorld) { this.save.s.spot[this.hunt.world.S.id] = { x: Math.round(this.hunt.pl.x), z: Math.round(this.hunt.pl.z), yaw: this.hunt.pl.yaw, stay: 1 }; this.save.s.last.season = this.hunt.world.S.id; return this.go(); } this.field(); }
+  async resume() { const co = !!this.hunt?.co; if (!this.hunting || (this.dirtyWorld && co)) return this.go(co); if (this.dirtyWorld) { this.save.s.spot[this.hunt.world.S.id] = { x: Math.round(this.hunt.pl.x), z: Math.round(this.hunt.pl.z), yaw: this.hunt.pl.yaw, stay: 1 }; this.save.s.last.season = this.hunt.world.S.id; return this.go(); } this.field(); }
   openMap() { if (this.state !== 'hunt') return; this.leave('map'); this.map.show(); }
   camp(tab = 'camp', end) { this.leave('camp'); this.hud.show(false); if (end) this.hunting = false; this.save.flush(true); this.ui.show(tab); }
-  async cover(title, fn) { if (this.busy) return; this.busy = true; this.map.hide(); this.leave('load'); this.ui.load(this.hunt.world.S.id, title); await sleep(30); try { await fn((k) => this.ui.progress(k)); } catch (e) { console.error(e && e.stack || e); } this.busy = false; this.field(); }
+  async cover(title, fn) { if (this.busy) return; this.busy = true; this.map.hide(); this.ui.unsheet(); this.ui.hide(); this.hud.unsign(); this.leave('load'); this.ui.load(this.hunt.world.S.id, title); await sleep(30); try { await fn((k) => this.ui.progress(k)); } catch (e) { console.error(e && e.stack || e); } this.busy = false; this.field(); }
   travel(x, z, yaw, low) { return this.cover(_('Yoldasın'), (p) => this.hunt.travel(x, z, yaw, p, low)); }
   near() { const H = this.hunt; if (H.alarmed) { this.resume(); H.hud.note(_('Yakındaki hayvanlar tetikteyken yola çıkılmaz.')); return; } const at = H.seek([H.pl.x, H.pl.z], false); return this.travel(at.x, at.z, at.yaw, at.low); }
   rest(time) { const T = { dawn: 'Şafak söküyor', noon: 'Güneş tepede', dusk: 'Akşam oluyor', night: 'Gece çöktü' }; return this.cover(_(T[time]), (p) => this.hunt.rest(time, p)); }
-  rescued(a) { const s = this.save.s, lost = Math.round(s.money * 0.1); s.money -= lost; this.leave('down'); this.hunt.fauna.clearAll(); s.spot = {}; this.save.flush(true); this.hunt.newDay(); this.ui.rescue(_(a.sp.name), lost); }
+  rescued(sp) { if (this.hunt.co) return this.coop.fallen(sp); const s = this.save.s, lost = Math.round(s.money * 0.1); s.money -= lost; this.leave('down'); this.hunt.fauna.clearAll(); s.spot = {}; this.save.flush(true); this.hunt.newDay(); this.ui.rescue(_(sp.name), lost); }
   kitChanged() { if (this.hunting && this.hunt?.world) this.hunt.outfit(); }
-  wipe() { this.save.reset(); this.hunting = false; this.hunt?.close(); this.applyAll(); this.ui.show('camp'); }
+  wipe() { this.coop.leave(); this.save.reset(); this.hunting = false; this.hunt?.close(); this.applyAll(); this.ui.show('camp'); }
   studioOn(v, force) { if (v === this.studioWant && !force) return; this.studioWant = v; if (!this.studio) return; if (v) this.studio.light(); else this.studio.done(); }
 
   // ---- every frame
   loop(t) {
-    requestAnimationFrame((q) => this.loop(q)); if (this.lost || this.hold || (this.pace.half && this.state === 'hunt' && this.last && t - this.last < 28)) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
-    if (this.state === 'hunt' && !this.busy) { this.hunt.frame(dt); if (!Q.has('fix')) this.pace.step(raw * 1000); }
-    else if (this.studioWant && this.studio && this.ui.open) { if (this.stageGun) { this.studio.show(this.stageGun.gun, this.stageGun.kit); const el = root.querySelector('.stage'); if (el) { let x = el.offsetLeft, y = el.offsetTop, p = el.offsetParent; while (p && p !== root) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } const top = this.w > this.h ? Math.min(46, el.offsetHeight * 0.34) : 0; this.studio.render(dt, { x, y: y + top, w: el.offsetWidth, h: el.offsetHeight - top }, this.w, this.h); } } }
+    requestAnimationFrame((q) => this.loop(q)); if (!this.lost) this.coop.tick(); if (this.lost || this.hold || (this.pace.half && this.state === 'hunt' && this.last && t - this.last < 28)) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
+    if (this.state === 'hunt' && !this.busy) { this.hunt.frame(dt); if (!Q.has('fix')) this.pace.step(raw * 1000); return; }
+    // the friends hunt on while this hunter looks at the map or the shop
+    if (this.hunting && this.hunt.co && !this.busy) this.hunt.frame(dt, true, this.state !== 'pause');
+    if (this.studioWant && this.studio && this.ui.open) { if (this.stageGun) { this.studio.show(this.stageGun.gun, this.stageGun.kit); const el = root.querySelector('.stage'); if (el) { let x = el.offsetLeft, y = el.offsetTop, p = el.offsetParent; while (p && p !== root) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } const top = this.w > this.h ? Math.min(46, el.offsetHeight * 0.34) : 0; this.studio.render(dt, { x, y: y + top, w: el.offsetWidth, h: el.offsetHeight - top }, this.w, this.h); } } }
   }
 }
 export { hourOf, THREE };

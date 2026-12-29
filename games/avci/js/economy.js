@@ -20,7 +20,7 @@ export function payout(a, o, s) {
   const sp = a.sp, medal = medalOf(a.score), base = sp.pay * Math.pow(a.weight / midWeight(sp), 0.75), rows = []; let v = base; rows.push([U.kg(a.weight), base]);
   const put = (name, k) => { if (Math.abs(k - 1) < 0.005) return; const d = v * (k - 1); rows.push([name, d]); v += d; };
   put(_(medal.name + ' madalya'), medal.x); put(o.part === 'guts' || o.part === 'leg' || o.part === 'flesh' ? _('Kötü isabet') : _('Temiz isabet'), CLEAN[o.part] ?? 1); if (o.dist > 150) put(_('Uzun atış'), 1 + Math.min(0.40, (o.dist - 150) / 1600)); if (o.shots > 1) put(_('Fazla mermi'), Math.max(0.7, 1 - 0.06 * (o.shots - 1))); if (o.pelt < 0.99) put(_('Zarar gören post'), o.pelt); if (o.unseen) put(_('Fark edilmeden'), 1.10);
-  put(_('Zorluk: {0}', _(LEVELS[o.level].name)), LEVELS[o.level].pay); if (s.perks.deal) put(_('Pazarlık'), 1 + 0.05 * s.perks.deal); if (o.dog) put(_('Köpek payı'), 0.85);
+  put(_('Zorluk: {0}', _(LEVELS[o.level].name)), LEVELS[o.level].pay); if (s.perks.deal) put(_('Pazarlık'), 1 + 0.05 * s.perks.deal); if (o.dog) put(_('Köpek payı'), 0.85); if (o.drive) put(_('Sürek primi'), 1.15);
   return { total: Math.max(5, Math.round(v / 5) * 5), rows, medal, xp: Math.round(14 + Math.sqrt(sp.pay) * 1.9 * medal.x + (o.dist > 250 ? 12 : 0)) };
 }
 export function addXp(s, xp) { let up = 0; s.xp += xp; while (s.xp >= needXp(s.level)) { s.xp -= needXp(s.level); s.level++; s.points++; up++; } return up; }
