@@ -17,7 +17,7 @@ export class Studio {
     this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.position.set(-(info.end + info.butt) / 2, 0.03, 0); this.pivot.add(this.mesh); this.len = info.end - info.butt + 0.08; this.t = 0;
   }
   light() {
-    const E = this.E, C = E.C; this.old = { sat: C.uSat.value, grade: C.uGrade.value.clone() }; E.sky.update(14, 1.0, 14, { cover: 0.2, thick: 0.6, high: 0.3, fog: 0.05, dim: 1 }, [0.1, 0.11, 0.05], true); this.exp = E.sky.targetExposure;
+    const E = this.E, C = E.C; this.old = { sat: C.uSat.value, grade: C.uGrade.value.clone() }; E.sky.update(14, 1.0, 14, { cover: 0.2, thick: 0.6, high: 0.3, fog: 0.05, dim: 1, mist: 0 }, [0.1, 0.11, 0.05], true); this.exp = E.sky.targetExposure;
     this.sun = new THREE.Vector3(0.35, 0.75, 0.62).normalize(); C.uSat.value = 1.08; C.uGrade.value.set(1, 1, 1);
   }
   done() { if (this.old) { this.E.C.uSat.value = this.old.sat; this.E.C.uGrade.value.copy(this.old.grade); this.old = null; } }

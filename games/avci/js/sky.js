@@ -151,7 +151,6 @@ export class Sky {
     this.lastKey = '';
     this.sunDir = new THREE.Vector3();
     this.moonDir = new THREE.Vector3();
-    this.night = 0;
   }
 
   // Light reaching a ground point from direction s: transmittance through the air
@@ -209,23 +208,22 @@ export class Sky {
     return [L[0] * power, L[1] * power, L[2] * power];
   }
 
-  // hour 0..24, noon height of the sun by season, weather { cover, thick, high, fog, dim }
-  update(hour, maxEl, dayLen, w, groundCol, force) {
+  // how high the sun stands at an hour, and how dark it is then (0 day, 1 night)
+  static height(hour, maxEl, dayLen) {
     const half = dayLen / 2, t = (hour - 12.5) / half; // -1 sunrise, 1 sunset
-    const nightT = Math.abs(hour - 12.5) > half;
-    let el;
-    if (!nightT) el = Math.cos((t * Math.PI) / 2) * maxEl;
-    else {
-      let h2 = hour - 0.5; if (h2 > 12) h2 -= 24;
-      el = -Math.cos((h2 / (12 - half)) * Math.PI / 2) * 0.6;
-    }
+    if (Math.abs(t) <= 1) return Math.cos((t * Math.PI) / 2) * maxEl;
+    let h2 = hour - 0.5; if (h2 > 12) h2 -= 24; return -Math.cos((h2 / (12 - half)) * Math.PI / 2) * 0.6;
+  }
+  static dark(hour, maxEl, dayLen) { return 1 - Math.min(1, Math.max(0, (Math.sin(Sky.height(hour, maxEl, dayLen)) + 0.07) / 0.14)); }
+
+  // hour 0..24, noon height of the sun by season, weather { cover, thick, high, fog, dim, mist }
+  update(hour, maxEl, dayLen, w, groundCol, force) {
+    const el = Sky.height(hour, maxEl, dayLen);
     const az = ((hour - 12.5) / 24) * Math.PI * 2 + Math.PI; // south at noon (+z is south)
     const S = this.sunDir.set(-Math.sin(az) * -Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
     const maz = az + Math.PI * 0.82;
     const mel = 0.75 * Math.cos(((((hour + 12) % 24) - 12.5) / 24) * Math.PI * 2) + 0.12;
     this.moonDir.set(Math.sin(maz) * Math.cos(mel), Math.sin(mel), -Math.cos(maz) * Math.cos(mel)).normalize();
-    const day = Math.min(1, Math.max(0, (S.y + 0.07) / 0.14));
-    this.night = 1 - day;
     const key = hour.toFixed(2) + '|' + maxEl + '|' + [w.cover, w.thick, w.fog, w.dim, w.mist * 0.2].map(v => v.toFixed(2)).join();
     if (!force && key === this.lastKey) return;
     this.lastKey = key;

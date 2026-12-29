@@ -70,16 +70,16 @@ export class World {
     return true;
   }
 
-  get night() { return this.sky.night; }
+  get night() { return Sky.dark(this.hour, (this.S.noonEl * Math.PI) / 180, this.S.dayLen); }
   temperature() { const t = this.S.temp, k = Math.max(0, Math.sin(((this.hour - 8) / 24) * Math.PI * 2)); return t[0] + (t[1] - t[0]) * k - this.weather.now.cover * 2; }
   heightAt(x, z) { return this.terrain.heightAt(x, z); }
   snowAt(x, z) { const S = this.S; if (S.snow) return 1; const h = this.heightAt(x, z); if (h < S.snowLine - 235) return 0; return snowAt(S, x, z, h, (h - this.heightAt(x + 0.6, z)) / 0.6, (h - this.heightAt(x, z + 0.6)) / 0.6); }
 
   // advance clock, weather and light
-  tick(dt) {
+  tick(dt, blind) {
     this.time += dt;
     this.hour += (dt * this.speed) / 3600; if (this.hour >= 24) { this.hour -= 24; this.day++; }
-    const w = this.weather; w.update(dt, this.hour);
+    const w = this.weather; w.update(dt, this.hour); if (blind) return; // time goes on, the light on the screen belongs to the shop
     const U = this.E.U, n = w.now;
     U.uTime.value = this.time % 3600; U.uWind.value.set(w.wx, w.wz, Math.min(1.25, w.speed / 8), w.gust);
     const above = (this.eye ? this.eye.y : 0) - this.mistBase; this.mist = n.mist * 1e-3 * Math.exp(above > 0 ? -above / 16 : above / 45); U.uFog.value.set(n.haze * 1e-5, Math.max(0.1, 1 - n.fog), n.mist * 1e-3, this.mistBase);
