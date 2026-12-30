@@ -144,7 +144,7 @@ export class Engine {
     this.C.tShaft.value = this.black; this.rays = 0; this.cut = new THREE.Plane(); this.cutV = new THREE.Vector4(); this.cutQ = new THREE.Vector4(); this.at = new THREE.Vector4();
     this.shCam = [0, 1].map(() => { const c = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900); c.layers.set(LAYER.SHADOW); return c; });
     this.shFocus = null;
-    this.scale = 1; this.frame = 0; this.msaaOk = this.probe();
+    this.scale = 1; this.lean = 0; /* 1: a phone that is slow for other reasons than the size of the picture */ this.fresh = []; this.frame = 0; this.msaaOk = this.probe();
     this.setQuality(quality);
   }
 
@@ -176,7 +176,7 @@ export class Engine {
     let cap = Math.min(1, Math.sqrt(Math.max(this.q.px * this.scale, LEAST) / full)); if (cap > 0.96) cap = 1;
     const outScale = Math.min(1, Math.sqrt(4.2e6 / full)); // the phone's own pixels: nothing is stretched a second time
     const W = Math.max(2, Math.round(w * dpr * outScale)), H = Math.max(2, Math.round(h * dpr * outScale));
-    this.r.setSize(W, H, false);
+    if (this.canvas.width !== W || this.canvas.height !== H) this.r.setSize(W, H, false); // setting the same size again would wipe the picture
     const rw = Math.max(2, Math.round(w * dpr * cap)), rh = Math.max(2, Math.round(h * dpr * cap));
     if (this.rt && this.rt.width === rw && this.rt.height === rh) return;
     this.rt?.dispose(); this.ldr?.dispose(); this.b1?.dispose(); this.b2?.dispose(); this.b3?.dispose(); this.s1?.dispose(); this.s2?.dispose(); this.mir?.dispose();
@@ -217,8 +217,20 @@ export class Engine {
     this.shNew = false;
   }
 
+  // one picture with all there is, also what is hidden or behind the hunter. Drawn under the loading cover: after it nothing here is new to the graphics chip any more, and the first turn is as smooth as the second
+  prime(draw) {
+    const back = []; this.scene.traverse((o) => { if (o === this.scene) return; const g = o.isMesh && o.geometry, n = g && g.isInstancedBufferGeometry ? g.instanceCount : null; back.push([o, o.visible, o.frustumCulled, n]); o.visible = true; o.frustumCulled = false; if (n !== null && !(n > 0)) g.instanceCount = 1; });
+    this.all = true; try { draw(); } finally { this.all = false; for (const [o, v, f, n] of back) { o.visible = v; o.frustumCulled = f; if (n !== null) o.geometry.instanceCount = n; } this.fresh.length = 0; }
+  }
+  // what arrives during the hunt is handed over piece by piece, one for each picture, and not all together when the hunter turns to it
+  serve() {
+    let m = null; while (this.fresh.length && !m) { m = this.fresh.shift(); if (!m.parent) m = null; } if (!m) return; const T = this.tiny || (this.tiny = { s: new THREE.Scene(), t: new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.q.msaa, depthBuffer: true, resolveDepthBuffer: false }) });
+    const v = m.visible, f = m.frustumCulled, g = m.geometry, n = g.instanceCount; m.visible = true; m.frustumCulled = false; if (g.isInstancedBufferGeometry && !(n > 0)) g.instanceCount = 1; T.s.children.length = 0; T.s.children.push(m); T.s.matrixWorldAutoUpdate = false;
+    try { this.r.setRenderTarget(T.t); this.r.render(T.s, this.cam); } finally { T.s.children.length = 0; m.visible = v; m.frustumCulled = f; g.instanceCount = n; }
+  }
+
   mirror(waterY) {
-    if (!this.mir || (this.mirVP && this.mirAt > this.frame - 2)) return; // every other frame is enough: ripples hide the rest
+    if (!this.mir || (this.mirVP && this.mirAt > this.frame - 2 - this.lean)) return; // every other frame is enough: ripples hide the rest
     this.mirAt = this.frame;
     const c = this.cam, m = this.mirCam;
     m.fov = c.fov; m.near = c.near; m.far = c.far; m.updateProjectionMatrix();
@@ -239,7 +251,7 @@ export class Engine {
 
   render(opts) {
     const r = this.r; this.frame++;
-    r.info.reset();
+    r.info.reset(); if (this.fresh.length) this.serve();
     this.U.uCam.value.copy(opts.lod || this.cam.position);
     this.U.uExposure.value = this.C.uExp.value;
     if (opts.shadow) this.shadows(opts.shadow.center, opts.shadow.near, opts.shadow.far, opts.shadow.updateFar);
@@ -265,7 +277,7 @@ export class Engine {
 
   // rays of the sun, while it stands in front of the hunter. rays: how much the air shows them (world.js)
   shafts() {
-    const s = this.U.uSun.value, a = this.at.set(s.x, s.y, s.z, 0).applyMatrix4(this.cam.matrixWorldInverse), f = -a.z, C = this.C.uShaft.value; if (!(this.rays > 0) || f < 0.12) { C.set(0, 0, 0); return; }
+    const s = this.U.uSun.value, a = this.at.set(s.x, s.y, s.z, 0).applyMatrix4(this.cam.matrixWorldInverse), f = -a.z, C = this.C.uShaft.value; if (this.all) for (const t of [this.s1, this.s2]) this.pass(this.mShaft, t); if (!(this.rays > 0) || f < 0.12) { C.set(0, 0, 0); return; }
     const e = this.cam.projectionMatrix.elements, x = 0.5 + 0.5 * (a.x * e[0]) / f, y = 0.5 + 0.5 * (a.y * e[5]) / f, off = Math.max(0, -x, x - 1, -y, y - 1), k = this.rays * Math.min(1, (f - 0.12) / 0.4) * Math.max(0, 1 - off / 0.6); if (k <= 0.002) { C.set(0, 0, 0); return; }
     const u = this.mShaft.uniforms; u.uAt.value.set(x, y); u.tSrc.value = this.b1.texture; u.uK.value.set(0.92, 1, this.C.uAspect.value); this.pass(this.mShaft, this.s1); u.tSrc.value = this.s1.texture; u.uK.value.set(0.92 / 12, 0, 1); this.pass(this.mShaft, this.s2);
     this.C.tShaft.value = this.s2.texture; C.copy(this.U.uSunCol.value).multiplyScalar(k);

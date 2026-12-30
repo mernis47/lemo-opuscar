@@ -5,6 +5,7 @@ import { _, U, tl, dec, dir } from './i18n.js';
 
 const $ = (s, r = document) => r.querySelector(s), cl = (x, a, b) => (x < a ? a : x > b ? b : x);
 const DIRS = 'K,KB,B,GB,G,GD,D,KD'; // from north by way of west; yaw 0 looks along +z, which is south in this land
+const HALF = 115, SPAN = 1.9, PER = HALF * 2 / SPAN, EDGE = Math.PI + SPAN / 2, wrap = (a) => a - Math.PI * 2 * Math.floor((a + Math.PI) / (Math.PI * 2)); // the compass: half its width, the angle it shows, points for each radian
 export const compassName = (yaw) => _(DIRS).split(',')[((Math.round(((yaw + Math.PI) / (Math.PI * 2)) * 8) % 8) + 8) % 8];
 const WORD = { menu: 'Duraklat', map: 'Harita', call: 'Çağrı', med: 'İlk yardım', bino: 'Dürbün', stance: 'Duruş', breath: 'Nefes tut', reload: 'Doldur', aim: 'Nişan al', fire: 'Ateş et', zm: 'Sıfırı azalt', zp: 'Sıfırı artır', shout: 'Bağır', sig: 'İşaret ver' };
 // a touch counts even while another finger walks
@@ -15,7 +16,7 @@ export class Hud {
     this.root = root; this.el = document.createElement('div'); this.el.id = 'hud'; this.el.hidden = true; root.append(this.el);
     this.el.innerHTML = `<div id="tags"></div><svg id="reticle" hidden></svg><div id="stick"><i></i></div>
       <div class="tl"><button data-a="menu">${icon('pause')}</button><button data-a="map">${icon('map')}</button></div>
-      <canvas id="compass" width="460" height="92"></canvas><div class="tr"><b class="cash"></b><span class="clock"></span><div class="duel" hidden><b></b><p><span></span><i></i></p><p><span></span><i></i></p></div></div>
+      <div id="compass"><div class="win"><canvas></canvas></div><div class="mk"></div><div class="wind"><svg viewBox="-8 -9 16 18"><path d="M0 7V-4M-3.8 -2.2L0 -8L3.8 -2.2Z"/></svg><b></b></div></div><div class="tr"><b class="cash"></b><span class="clock"></span><div class="duel" hidden><b></b><p><span></span><i></i></p><p><span></span><i></i></p></div></div>
       <div class="sense">${['eye', 'ear', 'nose'].map((k) => `<span data-s="${k}">${icon(k, 20)}<div class="meter"><i></i></div></span>`).join('')}</div>
       <div class="info" id="rng"></div><div id="note" role="status"></div>
       <div class="lb"><button class="plate sh" data-a="shout">${icon('shout', 30)}</button><button class="plate" data-a="sig">${icon('sign')}</button><button class="plate" data-a="call">${icon('call')}</button><button class="plate" data-a="med">${icon('med')}<small></small></button><button class="plate" data-a="bino">${icon('bino')}</button><button class="plate" data-a="stance">${icon('stand')}</button></div>
@@ -24,16 +25,16 @@ export class Hud {
       <div class="zero"><button data-a="zm">−</button><span></span><button data-a="zp">+</button></div>
       <div class="ammo"><b></b><span></span></div><div class="vit"><div class="bar hp"><i></i></div><div class="bar stm"><i></i></div></div><div class="zoom" hidden><b></b><i></i></div><div id="hurt"></div>`;
     this.q = {}; for (const k of ['tags', 'reticle', 'stick', 'compass', 'rng', 'note', 'hurt']) this.q[k] = $('#' + k, this.el); for (const k of ['cash', 'clock', 'sense', 'ammo', 'zoom', 'zero', 'vit', 'brt', 'aim', 'fire', 'rel', 'lb', 'duel']) this.q[k] = $('.' + k, this.el);
-    this.ring = $('.ring circle', this.el); this.len = 2 * Math.PI * 29; this.ring.style.strokeDasharray = this.len; this.c = this.q.compass.getContext('2d'); this.cz = 0; this.t = 0; this.cache = {}; this.tagEl = []; this.on = null; this.btn = {};
+    this.ring = $('.ring circle', this.el); this.len = 2 * Math.PI * 29; this.ring.style.strokeDasharray = this.len; this.t = 0; this.cache = {}; this.tagEl = []; this.on = null; this.btn = {};
     for (const b of this.el.querySelectorAll('[data-a]')) { const a = b.dataset.a; this.btn[a] = b; const hold = a === 'breath' || a === 'fire';
       const down = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.classList.add('on'); this.on && this.on(a, true); }, up = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); if (hold) this.on && this.on(a, false); };
       b.addEventListener('touchstart', down, { passive: false }); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false }); b.addEventListener('mousedown', down); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', () => { if (hold && b.classList.contains('on')) { b.classList.remove('on'); this.on && this.on(a, false); } }); }
     // the finger on the trigger may keep moving the sight
-    let last = null; const f = this.btn.fire; f.addEventListener('touchstart', (e) => { last = this.at(e.changedTouches[0]); }, { passive: true }); f.addEventListener('touchmove', (e) => { e.preventDefault(); const t = this.at(e.changedTouches[0]); if (last && this.onDrag) this.onDrag(last, t); last = t; }, { passive: false });
+    let last = null; const f = this.btn.fire; f.addEventListener('touchstart', (e) => { last = this.at(e.changedTouches[0]); }, { passive: true }); f.addEventListener('touchmove', (e) => { e.preventDefault(); const t = this.at(e.changedTouches[0]); if (last && this.onDrag) this.onDrag(last, t, e.timeStamp); last = t; }, { passive: false });
     const z = this.q.zoom, zm = (e) => { e.preventDefault(); e.stopPropagation(); const t = e.touches ? e.touches[0] : e; const p = this.inp.pt(t), r = this.inp.rect(z), k = (p[1] - r[1]) / (r[3] - r[1]); if (this.onZoom) this.onZoom(cl((1 - k - 0.045) / 0.91, 0, 1)); }; z.addEventListener('touchstart', zm, { passive: false }); z.addEventListener('touchmove', zm, { passive: false }); z.addEventListener('mousedown', (e) => { zm(e); const m = (q) => zm(q); addEventListener('mousemove', m); addEventListener('mouseup', () => removeEventListener('mousemove', m), { once: true }); });
   }
   at(t) { return { clientX: t.clientX, clientY: t.clientY }; }
-  words() { for (const a in WORD) this.btn[a].setAttribute('aria-label', _(WORD[a])); this.q.sense.setAttribute('aria-label', _('Hayvanların seni fark etmesi')); this.q.note.dir = dir(); this.q.tags.dir = dir(); this.cache = {}; this.k = this.cz = 0; }
+  words() { for (const a in WORD) this.btn[a].setAttribute('aria-label', _(WORD[a])); this.q.sense.setAttribute('aria-label', _('Hayvanların seni fark etmesi')); this.q.note.dir = dir(); this.q.tags.dir = dir(); this.cache = {}; this.k = 0; this.banded = false; }
   set(k, el, prop, v) { if (this.cache[k] !== v) { this.cache[k] = v; if (prop === 'text') el.textContent = v; else if (prop === 'html') el.innerHTML = v; else if (prop === 'hidden') el.hidden = v; else el.style[prop] = v; } }
   show(v) { this.el.hidden = !v; if (!v) { this.unsign(); for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); } }
 
@@ -41,7 +42,7 @@ export class Hud {
 
   // s: everything there is to show
   update(dt, s) {
-    this.t += dt; this.cz -= dt; if (this.cz <= 0) { this.cz = 0.05; this.compass(s); }
+    this.t += dt; this.compass(s);
     this.k = (this.k || 0) - dt; if (this.k > 0) return; this.k = 0.1; const q = this.q, B = this.btn;
     this.set('cash', q.cash, 'text', tl(s.money)); const hh = Math.floor(s.hour), mm = Math.floor((s.hour - hh) * 60 / 5) * 5; this.set('clock', q.clock, 'text', `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${Math.round(s.temp)}°`);
     const D = q.duel, R = s.race; this.set('duh', D, 'hidden', !R); this.set('csh', q.cash, 'hidden', !!R); this.set('clh', q.clock, 'hidden', !!R); if (R) { const [b, u, t] = D.children; this.set('dut', b, 'text', R.time); b.className = R.hot ? 'hot' : ''; this.set('dua', u.children[0], 'text', _('Sen')); this.set('dub', u.children[1], 'text', R.me); this.set('duc', t.children[0], 'text', R.name); this.set('dud', t.children[1], 'text', R.them); u.className = R.ahead > 0 ? 'fore' : ''; t.className = R.ahead < 0 ? 'fore' : ''; }
@@ -54,14 +55,17 @@ export class Hud {
     this.set('rng', q.rng, 'text', s.range || ''); if (s.glass && s.circle) { this.set('rngy', q.rng, 'top', Math.round(s.circle.y + s.circle.r * 0.52) + 'px'); this.set('rngx', q.rng, 'left', Math.round(s.circle.x + s.circle.r * 0.44) + 'px'); }
   }
 
+  // The band with the directions is drawn once, longer than a full turn. After that it is only moved, in every picture: that is as smooth as the world behind it and costs next to nothing.
+  band() {
+    const K = 2, c = this.q.compass.querySelector('canvas'), g = c.getContext('2d'), W = Math.ceil((Math.PI * 2 + SPAN) * PER); c.width = W * K; c.height = 34 * K; c.style.width = W + 'px'; g.setTransform(K, 0, 0, K, 0, 0); g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 5; g.lineWidth = 1;
+    for (let k = -6; k <= 30; k++) { const a = (k / 24) * Math.PI * 2 - Math.PI, x = (EDGE - a) * PER, q = ((k % 24) + 24) % 24; if (x < -20 || x > W + 20) continue; if (q % 3 === 0) { g.font = `700 ${q % 6 === 0 ? 15 : 11.5}px BC, sans-serif`; g.fillStyle = q === 0 ? '#ff8a4a' : '#f2f4ea'; g.fillText(compassName(a), x, 14); } else { g.strokeStyle = '#f2f4ea'; g.beginPath(); g.moveTo(x, 7); g.lineTo(x, 12.5); g.stroke(); } }
+  }
   compass(s) {
-    const c = this.c, W = 460, H = 92; c.clearRect(0, 0, W, H); c.save(); const span = 1.9, X = (a) => W / 2 - a * (W / span) * 1.0; const rel = (a) => { let d = a - s.yaw; d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return d; };
-    c.shadowColor = 'rgba(0,0,0,.85)'; c.shadowBlur = 5; c.textAlign = 'center'; c.fillStyle = '#f2f4ea'; c.strokeStyle = '#f2f4ea';
-    const fade = (x) => cl(Math.min(x, W - x) / 60, 0, 1);
-    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2 - Math.PI, d = rel(a); if (Math.abs(d) > span / 2) continue; const x = X(d); c.globalAlpha = fade(x); if (k % 3 === 0) { const n = compassName(a); c.font = `700 ${k % 6 === 0 ? 30 : 23}px BC, sans-serif`; c.fillStyle = k === 0 ? '#ff8a4a' : '#f2f4ea'; c.fillText(n, x, 28); } else { c.lineWidth = 2; c.beginPath(); c.moveTo(x, 14); c.lineTo(x, 25); c.stroke(); } }
-    for (const m of s.marks) { const d = rel(m.a); let x = X(d); const out = Math.abs(d) > span / 2 - 0.08; if (out) x = d > 0 ? 14 : W - 14; c.globalAlpha = out ? 0.75 : 1; c.fillStyle = m.c; c.beginPath(); if (m.k === 'drop') { c.arc(x, 46, 6, 0, 7); } else if (m.k === 'flag') { c.rect(x - 5, 40, 10, 12); } else if (m.k === 'mate') { c.arc(x, 45, 8, 0, 7); } else if (m.k === 'goal') { c.moveTo(x, 35); c.lineTo(x + 9, 45); c.lineTo(x, 55); c.lineTo(x - 9, 45); c.closePath(); } else { c.moveTo(x - 8, 38); c.lineTo(x + 8, 38); c.lineTo(x, 52); } c.fill(); }
-    // wind: the arrow shows where it blows, as seen from the hunter
-    c.globalAlpha = 1; const wa = Math.atan2(s.wx, s.wz) - s.yaw; c.translate(W / 2 - 34, 72); c.save(); c.rotate(-wa); c.strokeStyle = '#a7d6ea'; c.fillStyle = '#a7d6ea'; c.lineWidth = 3.6; c.beginPath(); c.moveTo(0, 13); c.lineTo(0, -9); c.stroke(); c.beginPath(); c.moveTo(-7.500, -5); c.lineTo(0, -16); c.lineTo(7.500, -5); c.fill(); c.restore(); c.textAlign = 'left'; c.font = '700 23px BC, sans-serif'; c.fillStyle = '#c9e7f3'; c.fillText(U.ms(s.wind, 1), 22, 8); c.restore();
+    const C = this.q.compass, y = wrap(s.yaw), M = this.marks || (this.marks = []), put = (e, t) => { if (e._t !== t) e.style.transform = e._t = t; }; if (!this.banded) { this.banded = true; this.band(); }
+    put(C.firstElementChild.firstElementChild, `translate3d(${(HALF - (EDGE - y) * PER).toFixed(2)}px,0,0)`);
+    s.marks.forEach((m, i) => { let e = M[i]; if (!e) { e = M[i] = document.createElement('i'); C.children[1].append(e); } const d = wrap(m.a - y), out = Math.abs(d) > SPAN / 2 - 0.08, x = out ? (d > 0 ? 7 : HALF * 2 - 7) : HALF - d * PER, k = (m.k || 'at') + (out ? ' out' : ''); if (e.className !== k) e.className = k; if (e._c !== m.c) e.style.background = e._c = m.c; if (e.hidden) e.hidden = false; put(e, `translate3d(${x.toFixed(2)}px,0,0)`); });
+    for (let i = s.marks.length; i < M.length; i++) if (!M[i].hidden) M[i].hidden = true;
+    const w = C.lastElementChild; put(w.firstElementChild, `rotate(${(-(Math.atan2(s.wx, s.wz) - y) * 57.29578).toFixed(1)}deg)`); this.set('wnd', w.lastElementChild, 'text', U.ms(s.wind, 1)); // the arrow shows where the wind blows, as seen from the hunter
   }
 
   // labels that follow marked animals. L: [{ x, y, text, cls }]

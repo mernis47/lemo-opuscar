@@ -2,6 +2,7 @@
 // Few and broad: no blade is ever thinner than the picture can show, so nothing flickers while the hunter walks,
 // and each tuft grows and sinks at its own distance, so no patch ever jumps.
 import * as THREE from '../lib/three.module.js';
+import { wear } from './share.js';
 import { COMMON, SHADOW } from './glsl.js';
 import { mulberry, hash2 } from './noise.js';
 import { LAYER } from './engine.js';
@@ -131,10 +132,10 @@ export class Grass {
 
   make() {
     const n = this.N, A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), C = new THREE.InstancedBufferAttribute(new Int8Array(n * 4), 4, true), D = new THREE.InstancedBufferAttribute(new Uint8Array(n * 4), 4, true);
-    const blk = new THREE.Vector4(), ball = new THREE.Sphere(new THREE.Vector3(), 9), mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...this.E.U, ...this.gu, uBlk: { value: blk } } });
+    const blk = new THREE.Vector4(), ball = new THREE.Sphere(new THREE.Vector3(), 9), mat = this.mat || (this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...this.E.U, ...this.gu, uBlk: { value: blk } } }));
     const m = this.geo.map((s) => {
       const g = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'aB', 'aC']) g.setAttribute(k, s[k]); g.setIndex(s.ix); g.setAttribute('iA', A); g.setAttribute('iB', C); g.setAttribute('iC', D); g.boundingSphere = ball; g.instanceCount = 0;
-      const o = new THREE.Mesh(g, mat); o.matrixAutoUpdate = false; o.renderOrder = 8; o.layers.set(LAYER.NOMIRROR); o.visible = false; this.group.add(o); return o;
+      const o = wear(new THREE.Mesh(g), mat, { uBlk: { value: blk } }); o.matrixAutoUpdate = false; o.renderOrder = 8; o.layers.set(LAYER.NOMIRROR); o.visible = false; this.group.add(o); return o;
     });
     return { A, C, D, m, blk, ball, cum: new Uint16Array(n + 1), done: 0, q: 0, y0: 1e9, y1: -1e9, at: null };
   }
@@ -180,7 +181,7 @@ export class Grass {
   update(eye, camera, zoom, budget = 5) {
     const E = this.E, gs = this.gu.uGs.value, scoped = zoom >= 1.3; this.gu.uEff.value = 1 / zoom; this.gu.uNearCut.value = scoped ? 2.2 * Math.sqrt(zoom) : 0.9; gs.z = 1.3 * 2 * Math.tan(camera.fov * Math.PI / 360) / (E.rt ? E.rt.height : 700);
     // through a scope the ground is seen almost flat and blades hide each other: a third of them looks the same
-    const thin = scoped ? 0.66 : 1, far = this.far * thin, d0 = this.d0 * (scoped ? zoom ** -0.25 : 1), gr = this.gu.uGr.value, near = scoped ? 9 : this.near; gs.x = d0; gs.w = near; gr.x = this.far * (this.white ? 0.47 : 0.70) * thin; gr.y = far;
+    const thin = (scoped ? 0.66 : 1) * (E.lean ? 0.7 : 1), far = this.far * thin, d0 = this.d0 * (scoped ? zoom ** -0.25 : 1), gr = this.gu.uGr.value, near = scoped ? 9 : this.near; gs.x = d0; gs.w = near; gr.x = this.far * (this.white ? 0.47 : 0.70) * thin; gr.y = far;
     const want = [], seen = new Set(), gap = (i, j) => Math.hypot(Math.max(i * B - eye.x, 0, eye.x - (i + 1) * B), Math.max(j * B - eye.z, 0, eye.z - (j + 1) * B));
     const add = (i, j) => { const k = i + ':' + j; if (seen.has(k)) return; seen.add(k); const d = gap(i, j) / zoom; if (d < far) want.push([k, i, j, d]); };
     if (!scoped) { const c = Math.ceil(far / B), ci = Math.floor(eye.x / B), cj = Math.floor(eye.z / B); for (let j = cj - c; j <= cj + c; j++) for (let i = ci - c; i <= ci + c; i++) add(i, j); }
@@ -204,5 +205,5 @@ export class Grass {
     this.left = left;
   }
 
-  dispose() { this.E.scene.remove(this.group); for (const b of [...this.live.values(), ...this.pool]) { for (const m of b.m) m.geometry.dispose(); b.m[0].material.dispose(); } }
+  dispose() { this.E.scene.remove(this.group); for (const b of [...this.live.values(), ...this.pool]) { for (const m of b.m) m.geometry.dispose(); } this.mat?.dispose(); }
 }

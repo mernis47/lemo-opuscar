@@ -1,5 +1,6 @@
 // Rocks, logs and stumps from photo scans, placed by the land and drawn in instances.
 import * as THREE from '../lib/three.module.js';
+import { Near } from './near.js';
 import { COMMON, SHADOW } from './glsl.js';
 import { PROP } from './tile-build.js';
 import { LAYER } from './engine.js';
@@ -54,29 +55,25 @@ export class Rocks {
       const s = new THREE.Mesh(g, sm); s.frustumCulled = false; s.matrixAutoUpdate = false; s.layers.set(LAYER.SHADOW); this.group.add(s);
       return { g, A, B, cap, n: 0, m, s };
     });
-    this.last = new THREE.Vector3(1e9, 0, 0); this.lz = 0; this.d = new THREE.Vector3(); this.ld = new THREE.Vector3();
+    this.near = new Near(this.sets, (L, eye, z, half) => this.walk(L, eye, z, half), (z) => { this.max.value = 170 * Math.pow(z, 0.72); });
   }
 
-  update(eye, camera, zoom, force) {
-    camera.getWorldDirection(this.d);
-    if (!force && eye.distanceToSquared(this.last) < 4 && Math.abs(zoom - this.lz) < 0.02 && this.d.dot(this.ld) > (zoom > 1.2 ? 1 - 0.0009 / zoom : 0.988) && this.stamp === this.P.ver) return;
-    this.last.copy(eye); this.lz = zoom; this.ld.copy(this.d); this.stamp = this.P.ver;
-    for (const s of this.sets) s.n = 0;
-    const max = this.max.value = 170 * Math.pow(zoom, 0.72), o = this.P.T.origin, span = Math.ceil(max / CH), ci = Math.floor(eye.x / CH), cj = Math.floor(eye.z / CH);
-    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)) + (zoom > 1.2 ? 0.05 / Math.sqrt(zoom) : 0.16);
+  update(eye, camera, zoom, whole) {
+    const N = this.near; if (this.stamp !== this.P.ver) { this.stamp = this.P.ver; if (this.o !== this.P.T.origin) { this.o = this.P.T.origin; N.force = true; } else N.stale = true; }
+    N.update(eye, camera, zoom, null, whole);
+  }
+
+  // every stone and log close enough to be seen, all around the hunter
+  *walk(L, eye, z, half) {
+    const max = 170 * Math.pow(z, 0.72), o = this.P.T.origin, span = Math.ceil(max / CH), ex = eye.x, ey = eye.y, ez = eye.z, ci = Math.floor(ex / CH), cj = Math.floor(ez / CH), all = z > 1.5 ? 0.1 : 25;
     for (let j = cj - span; j <= cj + span; j++) for (let i = ci - span; i <= ci + span; i++) {
-      const c = this.P.chunks.get(i + ':' + j); if (!c || !c.props) continue; const P = c.props;
+      const c = this.P.chunks.get(i + ':' + j); if (!c || !c.props || Math.hypot(Math.max(c.x - ex, 0, ex - c.x - CH), Math.max(c.z - ez, 0, ez - c.z - CH)) > max) continue; const P = c.props;
       for (let k = 0; k < P.length; k += 8) {
-        const kd = P[k + 5]; if (kd > PROP.STUMP) continue;
-        const dx = P[k] - eye.x, dz = P[k + 2] - eye.z, d = Math.hypot(dx, dz), sz = P[k + 3];
-        if (d > max * Math.min(1, 0.35 + sz * 0.6)) continue;
-        if (d > (zoom > 1.5 ? 0.1 : 25)) { const dy = P[k + 1] - eye.y, l = Math.hypot(d, dy), a = half + 3 / l; if (a < 3.1 && (dx * this.d.x + dy * this.d.y + dz * this.d.z) / l < Math.cos(a)) continue; }
-        const s = this.sets[kd]; if (s.n >= s.cap) continue; const q = s.n++ * 4;
-        s.A.array[q] = P[k] - o.x; s.A.array[q + 1] = P[k + 1]; s.A.array[q + 2] = P[k + 2] - o.z; s.A.array[q + 3] = sz;
-        s.B.array[q] = Math.cos(P[k + 4]); s.B.array[q + 1] = Math.sin(P[k + 4]); s.B.array[q + 2] = P[k + 6];
+        const kd = P[k + 5]; if (kd > PROP.STUMP) continue; const dx = P[k] - ex, dz = P[k + 2] - ez, d = Math.hypot(dx, dz), sz = P[k + 3]; if (d > max * Math.min(1, 0.35 + sz * 0.6)) continue;
+        const dy = P[k + 1] - ey, l = Math.hypot(d, dy) + 0.01, a = half + 3 / l; L.add(kd * 3, dx / l, dy / l, dz / l, d < all || a > 3.1 ? -2 : Math.cos(a), P[k] - o.x, P[k + 1], P[k + 2] - o.z, sz, Math.cos(P[k + 4]), Math.sin(P[k + 4]), P[k + 6], 0);
       }
+      yield;
     }
-    for (const s of this.sets) { s.g.instanceCount = s.n; s.m.visible = s.s.visible = s.n > 0; if (s.n) { s.A.needsUpdate = true; s.B.needsUpdate = true; } }
   }
 
   dispose() { this.E.scene.remove(this.group); for (const s of this.sets) { s.g.dispose(); s.m.material.dispose(); s.s.material.dispose(); } }

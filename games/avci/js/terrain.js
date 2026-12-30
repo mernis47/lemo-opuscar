@@ -1,5 +1,6 @@
 // Endless ground: a quadtree of tiles around the player, finer when near (or when a scope looks at them).
 import * as THREE from '../lib/three.module.js';
+import { wear } from './share.js';
 import { COMMON, SHADOW } from './glsl.js';
 import { QUADS } from './tile-build.js';
 
@@ -202,12 +203,10 @@ export class Terrain {
     this.nv = g.length / 3;
   }
 
-  material(tile) {
-    const m = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG,
-      uniforms: { ...this.U, ...this.TU, uTile: { value: new THREE.Vector4() }, uMap: { value: tile.map }, uMapN: { value: new THREE.Vector2(tile.n, 0) } }
-    });
-    return m;
+  // one material for all pieces of the ground
+  dress(mesh, tile) {
+    const u = tile.u = { uTile: { value: new THREE.Vector4() }, uMap: { value: tile.map }, uMapN: { value: new THREE.Vector2(tile.n, 0) } };
+    this.mat = this.mat || new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.U, ...this.TU, ...u } }); return wear(mesh, this.mat, u);
   }
 
   post(job) {
@@ -263,7 +262,7 @@ export class Terrain {
     const g = new THREE.BufferGeometry();
     g.setAttribute('aGrid', this.grid); g.setAttribute('aH', new THREE.BufferAttribute(h, 2));
     g.setIndex(this.index);
-    const mesh = new THREE.Mesh(g, this.material(t));
+    const mesh = this.dress(new THREE.Mesh(g), t);
     const cy = (m.min + m.max) / 2, hy = (m.max - m.min) / 2 + t.size * 0.05;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(t.size * 0.7072, hy));
     t.cy = cy; t.hy = hy;
@@ -277,7 +276,7 @@ export class Terrain {
   place(t) {
     if (!t.mesh) return;
     const o = this.origin, x = t.x - o.x, z = t.z - o.z;
-    t.mesh.material.uniforms.uTile.value.set(x, z, t.size, t.size * this.K * 2);
+    t.u.uTile.value.set(x, z, t.size, t.size * this.K * 2);
     t.mesh.geometry.boundingSphere.center.set(x + t.size / 2, t.cy, z + t.size / 2);
   }
 
@@ -355,10 +354,10 @@ export class Terrain {
   drop(t) {
     this.tiles.delete(t.k);
     if (t.job) { t.job.dead = true; return; }
-    if (t.mesh) { this.group.remove(t.mesh); t.mesh.geometry.deleteAttribute('aGrid'); t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.mesh.material.dispose(); t.map.dispose(); }
+    if (t.mesh) { this.group.remove(t.mesh); t.mesh.geometry.deleteAttribute('aGrid'); t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.map.dispose(); }
   }
 
-  dispose() { for (const t of [...this.tiles.values()]) this.drop(t); this.workers.forEach(w => w.terminate()); this.scene.remove(this.group); }
+  dispose() { for (const t of [...this.tiles.values()]) this.drop(t); this.mat?.dispose(); this.workers.forEach(w => w.terminate()); this.scene.remove(this.group); }
 
   // Height of the ground as drawn near the player; exact land shape elsewhere
   heightAt(x, z) {

@@ -23,7 +23,7 @@ const Q = new URLSearchParams(location.search), root = document.getElementById('
 export class App {
   constructor() {
     this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.coop = new Coop(this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.hud.show(false);
-    this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1]); }; this.hud.onZoom = (k) => { if (this.state === 'hunt') this.hunt.setZoom(k); };
+    this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b, t) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1], t); }; this.hud.onZoom = (k) => { if (this.state === 'hunt') this.hunt.setZoom(k); };
     this.input.onKey = (c, d) => { const K = { Space: 'fire', KeyF: 'aim', KeyB: 'bino', KeyR: 'reload', KeyC: 'stance', KeyM: 'map', Escape: 'menu', ShiftRight: 'breath', KeyE: 'breath', KeyX: 'call', KeyH: 'med', KeyG: 'shout', KeyT: 'sig', Minus: 'zm', Equal: 'zp' }; if (K[c] && this.state === 'hunt') this.hunt.key(K[c], d); };
     // a phone tells the new size late, and sometimes twice, after it is turned: look again a few times
     const soon = () => { this.resize(); for (const t of [80, 250, 600, 1200]) setTimeout(() => this.resize(), t); }; addEventListener('resize', soon); addEventListener('orientationchange', soon); globalThis.visualViewport?.addEventListener('resize', soon); if (globalThis.ResizeObserver) new ResizeObserver(() => this.resize()).observe(this.box); turnedLists(root, this.input);
@@ -47,7 +47,7 @@ export class App {
   }
   quality() { const q = Q.get('q') || this.save.s.set.quality; return q === 'auto' ? 'mid' : q; }
   applyAll() { this.sound.setVolume(this.save.s.set.sound); root.classList.toggle('left', !!this.save.s.set.left); this.input.left = !!this.save.s.set.left; }
-  applySet(k) { const S = this.save.s.set; if (k === 'sound') this.sound.setVolume(S.sound); else if (k === 'left') { this.applyAll(); this.resize(true); } else if (k === 'wide' || k === 'flip') this.resize(); else if (k === 'level' && this.hunt?.fauna && !this.hunt.co) this.hunt.fauna.level = LEVELS[S.level]; else if (k === 'quality') { if (this.engine) { this.engine.setQuality(this.quality()); this.engine.scale = 1; this.dirtyWorld = true; this.fit(); } } }
+  applySet(k) { const S = this.save.s.set; if (k === 'sound') this.sound.setVolume(S.sound); else if (k === 'left') { this.applyAll(); this.resize(true); } else if (k === 'wide' || k === 'flip') this.resize(); else if (k === 'level' && this.hunt?.fauna && !this.hunt.co) this.hunt.fauna.level = LEVELS[S.level]; else if (k === 'quality') { if (this.engine) { this.engine.setQuality(this.quality()); this.engine.scale = 1; this.dirtyWorld = true; this.gauged = null; this.pace.thin(false); this.fit(); } } }
   // The game has its own screen: always lying on its side unless that is turned off, and drawn larger or smaller so that it fills the page whatever its size.
   resize(force) {
     const box = this.box, W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight, c = getComputedStyle(box), pad = (q) => parseFloat(c['padding' + q]) || 0, wide = !!this.save.s.set.wide, key = [W, H, pad('Top'), pad('Right'), pad('Bottom'), pad('Left'), devicePixelRatio, wide, this.save.s.set.flip, this.input.left].join(); if (!W || !H || (key === this.sizeKey && !force)) return; this.sizeKey = key;
@@ -68,9 +68,9 @@ export class App {
     catch (e) { console.error('av açılamadı', e && e.stack || e); if (team) C.leave(); this.hunting = false; this.ui.unload(); this.ui.show('camp'); this.ui.oops(_('Av açılamadı'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam'), () => { if (this.failed) location.reload(); }); }
     this.busy = false;
   }
-  // how fast is this phone? asked once for every season, under the cover
-  async gauge() { if (Q.has('fix')) return; const W = this.hunt.world, k = W.S.id + this.quality(); if (this.gauged === k) return; try { await this.pace.measure(() => W.render({ viewModel: true }), this.save.s.set.quality === 'auto'); this.gauged = k; } catch (e) { console.warn('hız ölçülemedi', e); } }
-  field() { this.ui.unload(); this.ui.unsheet(); this.map.hide(); this.ui.hide(); this.hud.show(true); this.input.on = true; this.input.clear(); this.hunt.active = true; this.state = 'hunt'; this.last = 0; this.awake(true); }
+  // how fast is this phone? asked once, under the cover; what it managed in a hunt is remembered
+  async gauge() { if (Q.has('fix')) return; const W = this.hunt.world, k = this.quality(); if (this.gauged === k) { this.pace.fresh(); return; } if (this.pace.recall(this.save.s.set.quality === 'auto')) { this.gauged = this.quality(); return; } try { await this.pace.measure(() => W.render({ viewModel: true }), this.save.s.set.quality === 'auto'); this.gauged = k; } catch (e) { console.warn('hız ölçülemedi', e); } }
+  field() { this.ui.unload(); this.ui.unsheet(); this.map.hide(); this.ui.hide(); this.hud.show(true); this.input.on = true; this.input.clear(); this.hunt.active = true; this.state = 'hunt'; this.last = 0; this.pace.begin(); this.awake(true); }
   // the screen stays lit while the hunter lies in wait
   async awake(on) { try { if (on) { if (!this.wake || this.wake.released) this.wake = await navigator.wakeLock?.request('screen'); } else { const w = this.wake; this.wake = null; await w?.release(); } } catch { /* the phone may refuse */ } }
   leave(state) { this.state = state; if (state !== 'load' && state !== 'map') this.awake(false); this.input.on = false; this.input.clear(); if (this.hunt) { this.hunt.active = false; if (this.hunt.pl) this.hunt.pl.holding = false; } this.sound.hush(); }
@@ -92,8 +92,11 @@ export class App {
 
   // ---- every frame
   loop(t) {
-    requestAnimationFrame((q) => this.loop(q)); if (!this.lost) this.coop.tick(); if (this.lost || this.hold || (this.pace.half && this.state === 'hunt' && this.last && t - this.last < 28)) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
-    if (this.state === 'hunt' && !this.busy) { const a = performance.now(); this.hunt.frame(dt); if (!Q.has('fix')) this.pace.step(raw * 1000, performance.now() - a); return; }
+    requestAnimationFrame((q) => this.loop(q)); if (!this.lost) this.coop.tick(); const hunt = this.state === 'hunt' && !this.busy, B = this.pace.beat; B.hear(t, !hunt && !this.busy && !this.stageGun); if (this.lost || this.hold) return;
+    if (hunt) { // every picture stands for one even beat of the screen, however late the call for it came
+      const ms = B.due(t, this.pace.T); if (!ms) return; this.last = t; const a = performance.now(); this.hunt.frame(Math.min(0.05, ms / 1000), false, false, B.at); if (!Q.has('fix')) this.pace.step(ms, performance.now() - a); if (t > (this.sizeT || 0)) { this.sizeT = t + 2500; this.resize(); } return;
+    }
+    const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
     // the others hunt on while this hunter looks at the map or the shop; the computer waits
     if (this.hunting && this.hunt.co && !this.busy) { const bot = this.coop.bot; if (!bot) this.hunt.frame(dt, true, this.state !== 'pause' && this.state !== 'end'); else if (this.state === 'end') this.hunt.frame(dt, true); }
     if (this.studioWant && this.studio && this.ui.open) { if (this.stageGun) { this.studio.show(this.stageGun.gun, this.stageGun.kit); const el = root.querySelector('.stage'); if (el) { let x = el.offsetLeft, y = el.offsetTop, p = el.offsetParent; while (p && p !== root) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } const top = this.w > this.h ? Math.min(46, el.offsetHeight * 0.34) : 0; this.studio.render(dt, { x, y: y + top, w: el.offsetWidth, h: el.offsetHeight - top }, this.w, this.h); } } }

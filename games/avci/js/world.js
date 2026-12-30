@@ -45,8 +45,8 @@ export class World {
     const T = this.terrain.TU;
     T.uTintGrass.value.fromArray(S.grass); T.uTintDry.value.fromArray(S.dry); T.uTintForest.value.fromArray(S.forest); T.uCanopy.value.fromArray(S.canopy); T.uBlade0.value.fromArray(S.blade); T.uBlade1.value.fromArray(S.bladeTip); T.uTufts.value = S.snow ? 0 : 1;
     T.uSnowP.value.set(S.snowLine, S.snow, S.wet, S.litter);
-    this.water = new Water(E.scene, E.U, this.terrain, S.snow > 0);
-    this.plants = new Plants(E, this.terrain, S, sh);
+    this.water = new Water(E.scene, E.U, this.terrain, S.snow > 0); const tile = this.terrain.onTile; this.terrain.onTile = (t) => { tile(t); E.fresh.push(t.mesh); };
+    this.plants = new Plants(E, this.terrain, S, sh); this.plants.onChunk = (c) => { if (c.mesh) E.fresh.push(c.mesh); };
     this.rocks = new Rocks(E, this.plants, sh.kit, sh.rc, sh.rn, S);
     this.grass = new Grass(E, this.terrain, this.land, S);
     this.weather = new Weather(seasonId);
@@ -109,8 +109,8 @@ export class World {
     this.shT = (this.shT || 0) - dt; if (this.shT <= 0) { this.shT = 0.6; const h = this.land.height(eye.x, eye.z); let n = 0; this.plants.near(eye.x, eye.z, 13, (T, k, dx, dz) => { if (T[k + 5] !== 7) n += 1 - 0.05 * Math.hypot(dx, dz); }); this.shadeTo = Math.min(1, Math.max(0, this.land.forest(eye.x, eye.z, h, 0.1) * 1.4 - 0.4) * 0.6 + n * 0.10) * (this.S.snow ? 0.35 : 1) * (1 - this.night); }
     this.shade += (this.shadeTo - this.shade) * Math.min(1, dt * 1.2);
     this.terrain.update(eye, cam, zoom, budget);
-    this.plants.update(eye, cam, zoom, this.focus && zoom > 1.5 ? this.focus : null);
-    this.rocks.update(eye, cam, zoom);
+    this.plants.update(eye, cam, zoom, this.focus && zoom > 1.5 ? this.focus : null, budget > 10);
+    this.rocks.update(eye, cam, zoom, budget > 10);
     this.grass.update(eye, cam, zoom, budget + 1);
     this.fall.update(dt, this.weather, this.S.id === 'autumn', zoom);
   }
@@ -128,7 +128,7 @@ export class World {
     const near = z > 1.5 ? 26 : 26, far = z > 1.5 ? 130 : 150;
     this.farShadow -= 1;
     const moved = this.shC.distanceToSquared(c) > 64;
-    const upd = this.farShadow <= 0 || moved; if (upd) { this.farShadow = 24; this.shC.copy(c); }
+    const upd = this.farShadow <= 0 || moved; if (upd) { this.farShadow = 24 * (1 + E.lean); this.shC.copy(c); }
     const any = this.water.update(this.terrain.frustum, cam.position);
     E.render({ shadow: { center: c, near, far, updateFar: upd }, water: any && !this.S.snow && z < 1.5, beforeMain: () => this.water.bind(E), ...opts });
   }
@@ -143,7 +143,7 @@ export class World {
 
   dispose() {
     this.grass.dispose(); this.rocks.dispose(); this.plants.dispose(); this.fall.dispose();
-    this.E.scene.remove(this.water.group); this.water.geo.dispose();
+    this.E.scene.remove(this.water.group); this.water.geo.dispose(); this.water.mat?.dispose(); this.E.fresh.length = 0;
     this.terrain.dispose(); this.ground.albedo.dispose(); this.ground.normal.dispose();
   }
 }

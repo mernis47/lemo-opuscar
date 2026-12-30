@@ -307,7 +307,7 @@ export class Fauna {
     this.time += dt; this.tick++; if (this.hunters[0] !== H) this.hunters = [H, ...this.hunters.filter((T) => T !== H && T.id)]; const ci = Math.floor(H.x / CELL), cj = Math.floor(H.z / CELL), at = [[ci, cj, REACH]]; if (!this.mirror) for (const T of this.hunters) if (T !== H) at.push([Math.floor(T.x / CELL), Math.floor(T.z / CELL), 2]); const sig = at.length > 1 ? at.join(';') : '';
     if (ci !== this.ci || cj !== this.cj || sig !== this.sig || this.cells.size < 1 || this.todo) { this.ci = ci; this.cj = cj; this.sig = sig; this.todo = false; let n = 0;
       for (const [k, c] of this.cells) if (at.every(([i, j, R]) => Math.abs(c.i - i) > R + 1 || Math.abs(c.j - j) > R + 1)) { for (const h of c.herds) for (const a of h.all) this.drop(a); this.cells.delete(k); }
-      for (const [ci, cj, R] of at) for (let r = 0; r <= R; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const k = (ci + i) + ',' + (cj + j); if (this.cells.has(k)) continue; if (n > 2 && this.cells.size > 8) { this.todo = true; continue; } n++; this.cells.set(k, { i: ci + i, j: cj + j, herds: this.fill(ci + i, cj + j) }); }
+      for (const [ci, cj, R] of at) for (let r = 0; r <= R; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const k = (ci + i) + ',' + (cj + j); if (this.cells.has(k)) continue; if (n > 0 && !this.eager && this.cells.size > 8) { this.todo = true; continue; } n++; this.cells.set(k, { i: ci + i, j: cj + j, herds: this.fill(ci + i, cj + j) }); }
       this.herds = []; for (const c of this.cells.values()) this.herds.push(...c.herds); }
     this.list.length = 0; for (const h of this.herds) { h.update(dt); for (const a of h.all) { a.think(dt, H, env); if (!a.alive) this.dying(a, dt); this.list.push(a); } }
     this.draw(dt, H, zoom);
@@ -367,12 +367,25 @@ export class Fauna {
   }
   drop(a) { if (a.body) { a.body.dispose(); a.body = null; } }
 
+  // eager: under the loading cover
+  // one body of every kind that is there, all its parts to be seen, for the picture drawn under the loading cover
+  samples(x, y, z) {
+    const L = []; for (const id in this.hides) { const h = this.hides[id], s = SPECIES[id]; if (!h) continue; const b = this.body({ sp: s, male: true, tint: 1, scale: 1, rack: 0.8, seed: 0, state: 'feed', want: {}, marks: [] }); if (!b) continue; b.node.position.set(x, y, z); L.push(b); }
+    if (!this.horned) { this.horned = true; for (const id of this.ids) { const q = SPECIES[id].horn; if (q) for (let k = 0; k < 3; k++) hornGeo(q.kind, k); } } return L;
+  }
+  // a kind that may turn up later in this season: fetched beforehand, one after the other
+  learn() { const id = this.ids.find((k) => this.hides[k] === undefined); if (id) { this.kit(id); return; } for (const k in this.hides) { const h = this.hides[k]; if (h && !h.up) { this.hand(h); return; } } }
+  hand(h) { h.up = true; for (const t of [h.tex, h.fly]) if (t) this.E.r.initTexture(t); }
+
   draw(dt, H, zoom) {
     const O = this.W.origin, fr = this.W.terrain.frustum, V = [], snowy = this.W.weather.now.snow || 0, wet = this.W.weather.now.rain || 0;
-    for (const a of this.list) { const eff = a.far / Math.max(1.2, zoom * 1.02), lim = a.sp.h * 433 + 133; this.sph.center.set(a.x - O.x, a.y + a.sp.h * 0.6, a.z - O.z); this.sph.radius = 1.2 + a.sp.h * 1.6; const see = eff < lim && a.far < 2100 && fr.intersectsSphere(this.sph); a.eff = eff; a.inView = see; if (see || a.far < 60) V.push(a); else if (a.body) { a.body.show(false); if (eff > lim * 1.35 && a.far > 200) this.drop(a); } if (eff < lim * 1.3) this.kit(a.sp.id); }
+    for (const a of this.list) { const eff = a.far / Math.max(1.2, zoom * 1.02), lim = a.sp.h * 433 + 133; this.sph.center.set(a.x - O.x, a.y + a.sp.h * 0.6, a.z - O.z); this.sph.radius = 1.2 + a.sp.h * 1.6; const see = eff < lim && a.far < 2100 && fr.intersectsSphere(this.sph); a.eff = eff; a.lim = lim; a.inView = see; if (see || a.far < 60) V.push(a); else if (a.body) { a.body.show(false); if (eff > lim * 1.35 && a.far > 200) this.drop(a); } if (eff < lim * 1.3) this.kit(a.sp.id); }
     V.sort((p, q) => p.eff - q.eff); const lying = []; for (const a of V) { if (lying.length > 5 || a.eff > 90) break; if (a.sp.bird ? a.state !== 'fly' && !a.onWater : !a.swim) lying.push([a.x, a.z, 0.45 + a.length * 0.62 * (a.big || 1)]); } this.W.grass?.around(lying); // the grass is trodden down where animals stand
+    // bodies are made one by one, the nearest first, and those close by before they come into view: a whole herd at once would stop the picture
+    const most = this.E.lean ? 15 : this.maxBodies; let made = this.eager ? 99 : 1; const make = (a) => { if (a.body || made <= 0) return; const h = this.kit(a.sp.id); if (!h) return; made--; if (!h.up) { this.hand(h); if (!this.eager) return; } this.body(a); };
+    for (let i = 0; i < V.length && i < most; i++) make(V[i]); if (made > 0) for (const a of this.list) if (!a.body && a.eff < a.lim * 0.8 && a.far < 600) { make(a); if (!this.eager) break; }
     V.forEach((a, i) => {
-      if (i >= this.maxBodies) { if (a.body) a.body.show(false); return; } const b = this.body(a); if (!b) return; b.show(true);
+      if (i >= most) { if (a.body) a.body.show(false); return; } const b = a.body; if (!b) return; b.show(true);
       // a phone shows less than half of what an eye would make out at a distance: far animals are drawn a little larger, in a scope they have their true size
       const n = b.node, big = a.big = 1 + 0.75 * cl((a.far - 15) / 70, 0, 1) * cl((2.4 - zoom) / 1.2, 0, 1); n.scale.setScalar(a.scale * big); n.position.set(a.x - O.x, a.y, a.z - O.z);
       if (a.sp.bird) { b.pose(dt, a, this.time); return; }
@@ -382,7 +395,7 @@ export class Fauna {
       else { a.pitch *= 0.9; a.rollG *= 0.9; }
       n.rotation.set(-a.pitch, a.yaw, a.rollG, 'YXZ');
       const every = a.eff < 85 || !a.alive ? 1 : a.eff < 190 ? 2 : 3; a.acc = (a.acc || 0) + dt; if ((this.tick + a.id) % every === 0 && !(a.state === 'dead' && a.deadT > 1.5 && b.done)) { b.pose(Math.min(0.12, a.acc), a.want); a.acc = 0; if (a.state === 'dead' && a.deadT > 1) b.done = true; }
-      b.detail(a.eff, this.E.qName !== 'low', a.swim, a.far); b.u.uHeat.value = a.heat; b.u.uWetB.value = Math.min(1, wet * 0.8 + (a.swim ? 0.8 : 0)); b.u.uSnowB.value.x = this.season === 'winter' ? Math.min(0.4, 0.03 + snowy * 0.2 + (a.state === 'bed' ? 0.12 : 0)) : 0;
+      b.detail(a.eff, this.E.qName !== 'low' && !this.E.lean, a.swim, a.far); b.u.uHeat.value = a.heat; b.u.uWetB.value = Math.min(1, wet * 0.8 + (a.swim ? 0.8 : 0)); b.u.uSnowB.value.x = this.season === 'winter' ? Math.min(0.4, 0.03 + snowy * 0.2 + (a.state === 'bed' ? 0.12 : 0)) : 0;
     });
   }
   // the first animal on the bullet's step (scene coordinates given as world x,y,z)

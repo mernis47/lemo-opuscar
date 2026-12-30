@@ -1,5 +1,6 @@
 // Lakes and rivers: one flat surface per ground tile that dips below the waterline. Frozen in winter.
 import * as THREE from '../lib/three.module.js';
+import { wear } from './share.js';
 import { COMMON, SHADOW } from './glsl.js';
 
 const VERT = /* glsl */ `
@@ -84,16 +85,15 @@ export class Water {
     this.group = new THREE.Group(); scene.add(this.group); // no order for the group itself: it would put the water over rain, splashes and everything else
     terrain.onTile = (t) => this.add(t);
     const drop = terrain.drop.bind(terrain);
-    terrain.drop = (t) => { if (t.water) { this.group.remove(t.water); t.water.material.dispose(); t.water = null; } drop(t); };
+    terrain.drop = (t) => { if (t.water) { this.group.remove(t.water); t.water = null; } drop(t); };
   }
 
   add(t) {
     if (t.min > (this.WU.uIce.value ? 0.12 : 0)) return;
-    const m = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: true, side: THREE.DoubleSide,
-      uniforms: { ...this.U, ...this.WU, uTile: { value: t.mesh.material.uniforms.uTile.value }, uMap: { value: t.map }, uMapN: { value: new THREE.Vector2(t.n, 0) } }
-    });
-    const w = new THREE.Mesh(this.geo, m); w.matrixAutoUpdate = false; w.frustumCulled = false; w.renderOrder = 60; w.visible = false; w.layers.set(3);
+    const m = this.mat || (this.mat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: true, side: THREE.DoubleSide, uniforms: { ...this.U, ...this.WU, ...t.u }
+    }));
+    const w = wear(new THREE.Mesh(this.geo), m, t.u); w.matrixAutoUpdate = false; w.frustumCulled = false; w.renderOrder = 60; w.visible = false; w.layers.set(3);
     t.water = w; w.tile = t; this.group.add(w);
   }
 

@@ -1,6 +1,7 @@
 // Birds: a shaped body for standing and swimming, and a flat, bulged one with beating wings for the air.
 import * as THREE from '../lib/three.module.js';
 import { COMMON, SHADOW } from './glsl.js';
+import { shared, wear } from './share.js';
 import { LAYER } from './engine.js';
 import { buffer, loadTexture } from './assets.js';
 
@@ -65,10 +66,10 @@ export class Bird {
     const v4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w), H = kit.head;
     this.u = { uTex: { value: kit.tex }, uUv: { value: v4(...H.uv) }, uHead: { value: v4(...H.neck, 0) }, uNod: { value: v4() }, uHeat: { value: 0.95 }, uFloat: { value: -9 } };
     this.fu = { uTex: { value: kit.fly }, uF: { value: v4(H.fly.span / 2, 0, 0.6, 0) }, uG: { value: v4(H.fly.body * 0.9, H.fly.sweep || 0, 0, 0) }, uHeat: this.u.uHeat, uUnder: { value: new THREE.Vector3(...(H.fly.under || [0.9, 0.86, 0.8])) } };
-    const mk = (g, v, f, u) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...engine.U, ...u } })); m.frustumCulled = false; m.renderOrder = 4; this.node.add(m); return m; };
-    this.m = kit.lod.map((l) => mk(l.g, SV, SF, { ...this.u, uQ: { value: l.q } })); this.w = mk(kit.wing, FV, FF, this.fu); this.w.material.side = THREE.FrontSide;
-    this.ws = new THREE.Mesh(kit.wing, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FV, fragmentShader: FS, uniforms: { ...engine.U, ...this.fu } })); this.ws.layers.set(LAYER.SHADOW); this.ws.frustumCulled = false; this.ws.material.side = THREE.DoubleSide; this.ws.material.colorWrite = false; this.node.add(this.ws);
-    this.ss = new THREE.Mesh(kit.lod[1].g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SV, fragmentShader: 'precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }', uniforms: { ...engine.U, ...this.u, uQ: { value: kit.lod[1].q } } })); this.ss.layers.set(LAYER.SHADOW); this.ss.frustumCulled = false; this.ss.material.colorWrite = false; this.node.add(this.ss);
+    const mk = (g, name, v, f, u, o) => { const m = wear(new THREE.Mesh(g), shared(engine, name, () => { const q = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...engine.U, ...u } }); Object.assign(q, o); return q; }), u); m.frustumCulled = false; m.renderOrder = 4; this.node.add(m); return m; }, cast = (m) => { m.renderOrder = 0; m.layers.set(LAYER.SHADOW); return m; };
+    this.m = kit.lod.map((l) => mk(l.g, 'bird', SV, SF, { ...this.u, uQ: { value: l.q } })); this.w = mk(kit.wing, 'wing', FV, FF, this.fu, { side: THREE.FrontSide });
+    this.ws = cast(mk(kit.wing, 'wingcast', FV, FS, this.fu, { side: THREE.DoubleSide, colorWrite: false }));
+    this.ss = cast(mk(kit.lod[1].g, 'birdcast', SV, 'precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }', { ...this.u, uQ: { value: kit.lod[1].q } }, { colorWrite: false }));
     this.k = Math.random() * 6; engine.scene.add(this.node);
   }
   pose(dt, a, time) {
@@ -84,5 +85,5 @@ export class Bird {
   // simple body shape for bullets: a ball around the body, wider in flight
   cast(a, b) { const c = this.node.position, h = this.kit.head, z0 = this.node.scale.x, r = (this.w.visible ? h.head * 0.30 : h.head * 0.36) * z0, y = c.y + (this.w.visible ? 0 : h.head * 0.42 * z0), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; const t = Math.max(0, Math.min(1, ((c.x - a[0]) * d[0] + (y - a[1]) * d[1] + (c.z - a[2]) * d[2]) / L)), x = a[0] + d[0] * t, yy = a[1] + d[1] * t, z = a[2] + d[2] * t; return Math.hypot(x - c.x, yy - y, z - c.z) < r ? { t, point: [x, yy, z], organs: {}, legHit: -1, through: r } : null; }
   detail() {} show(v) { this.node.visible = v; } wound() {}
-  dispose() { this.E.scene.remove(this.node); for (const m of [...this.m, this.w, this.ws, this.ss]) m.material.dispose(); }
+  dispose() { this.E.scene.remove(this.node); }
 }

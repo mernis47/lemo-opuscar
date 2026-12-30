@@ -4,6 +4,7 @@ import { COMMON, SHADOW } from './glsl.js';
 import { LAYER } from './engine.js';
 import { Rig, BONES } from './rig.js';
 import { buffer, loadTexture } from './assets.js';
+import { shared, wear } from './share.js';
 
 export const SKIN = /* glsl */ `
 in vec4 aB; in vec4 aW; uniform vec4 uB[${BONES * 3}];
@@ -151,19 +152,18 @@ export class Beast {
       uB: { value: this.bones }, uQ: { value: 1 }, uFur: { value: look.fur || 0.012 }, uShells: { value: 0 }, uUv: { value: v4().fromArray(hide.head.uv) }, uTex: { value: hide.tex },
       uDeep: { value: look.deep || 1 }, uFar: { value: 0 }, uClear: { value: 0 }, uTone: { value: v4().fromArray(look.tone || [1, 1, 1, 1]) }, uHue: { value: v4().fromArray(look.hue || [0, 0, 0, 0]) }, uW0: { value: v4() }, uW1: { value: v4() }, uW2: { value: v4() }, uHeat: { value: 0.95 }, uGrain: { value: look.grain || 7 }, uWetB: { value: 0 }, uSnowB: { value: v4() }, uWindB: { value: new THREE.Vector3() }, uEyeP: { value: v4().fromArray(EYES[hide.id] || [0, 0, 0, 0]) }, uNose: { value: v4().set(hide.j.muz[0], hide.j.muz[1], hide.j.muz[2], hide.head.size[1] * 0.045) }, uEven: { value: new THREE.Vector2().fromArray(look.even || [0, 0.05]) }
     };
-    const mat = (o) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...engine.U, ...this.u, ...o } });
-    this.m = hide.lod.map((l, i) => { const m = new THREE.Mesh(l.g, mat({ uQ: { value: l.q } })); m.frustumCulled = false; m.visible = !i; m.renderOrder = 4; this.node.add(m); return m; });
-    this.shell = new THREE.Mesh(hide.shell, mat({ uQ: { value: hide.lod[0].q }, uShells: { value: 7 } })); this.shell.material.alphaToCoverage = engine.q.msaa > 0; this.shell.frustumCulled = false; this.shell.visible = false; this.shell.renderOrder = 4; this.shell.layers.set(LAYER.NOMIRROR); this.node.add(this.shell);
-    const sm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SHV, fragmentShader: SHF, uniforms: { uB: this.u.uB, uQ: { value: hide.lod[1].q } } }); sm.colorWrite = false; sm.side = THREE.DoubleSide;
-    this.sh = new THREE.Mesh(hide.lod[1].g, sm); this.sh.frustumCulled = false; this.sh.layers.set(LAYER.SHADOW); this.node.add(this.sh);
+    // lit: a part that is seen; the others only throw shadows
+    const put = (g, name, u, v, f, lit, o) => wear(new THREE.Mesh(g), shared(engine, name, () => { const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...(lit ? engine.U : {}), ...u }, ...o }); m.colorWrite = lit; return m; }), u), a2c = engine.q.msaa > 0;
+    this.m = hide.lod.map((l, i) => { const m = put(l.g, 'fur', { ...this.u, uQ: { value: l.q } }, VERT, FRAG, true); m.frustumCulled = false; m.visible = !i; m.renderOrder = 4; this.node.add(m); return m; });
+    this.shell = put(hide.shell, 'hair', { ...this.u, uQ: { value: hide.lod[0].q }, uShells: { value: 7 } }, VERT, FRAG, true, { alphaToCoverage: a2c }); this.shell.frustumCulled = false; this.shell.visible = false; this.shell.renderOrder = 4; this.shell.layers.set(LAYER.NOMIRROR); this.node.add(this.shell);
+    this.sh = put(hide.lod[1].g, 'cast', { uB: this.u.uB, uQ: { value: hide.lod[1].q } }, SHV, SHF, false, { side: THREE.DoubleSide }); this.sh.frustumCulled = false; this.sh.layers.set(LAYER.SHADOW); this.node.add(this.sh);
     this.horn = null;
     if (look.horn) {
       const h = look.horn, hu = { uB: this.u.uB, uHorn: { value: v4().set(h.size, h.at[0], h.at[1], h.at[2]) }, uHornA: { value: new THREE.Vector3().fromArray(h.a || [0.16, 0.10, 0.055]) }, uHornB: { value: new THREE.Vector3().fromArray(h.b || [0.52, 0.45, 0.34]) } };
-      this.horn = new THREE.Mesh(h.geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HORN_V, fragmentShader: HORN_F, uniforms: { ...engine.U, ...hu } })); this.horn.frustumCulled = false; this.horn.renderOrder = 4; this.node.add(this.horn);
-      const hm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HSV, fragmentShader: SHF, uniforms: hu }); hm.colorWrite = false;
-      this.hs = new THREE.Mesh(h.geo, hm); this.hs.frustumCulled = false; this.hs.layers.set(LAYER.SHADOW); this.node.add(this.hs);
+      this.horn = put(h.geo, 'horn', hu, HORN_V, HORN_F, true); this.horn.frustumCulled = false; this.horn.renderOrder = 4; this.node.add(this.horn);
+      this.hs = put(h.geo, 'horncast', { uB: hu.uB, uHorn: hu.uHorn }, HSV, SHF, false); this.hs.frustumCulled = false; this.hs.layers.set(LAYER.SHADOW); this.node.add(this.hs);
     }
-    const z = hide.head.size; this.under = new THREE.Mesh(FLAT, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: UNDER_V, fragmentShader: UNDER_F, uniforms: { ...engine.U, uSz: { value: new THREE.Vector2(Math.max(z[0] * 1.05, z[2] * 0.30), z[2] * 0.60) } }, transparent: true, depthWrite: false }));
+    const z = hide.head.size; this.under = put(FLAT, 'under', { uSz: { value: new THREE.Vector2(Math.max(z[0] * 1.05, z[2] * 0.30), z[2] * 0.60) } }, UNDER_V, UNDER_F, true, { transparent: true, depthWrite: false });
     this.under.frustumCulled = false; this.under.renderOrder = 7; this.under.layers.set(LAYER.NOMIRROR); this.node.add(this.under);
     this.scale = look.scale || 1; this.node.scale.setScalar(this.scale);
     engine.scene.add(this.node);
@@ -181,5 +181,5 @@ export class Beast {
     const f = fur && eff < 16 * Math.sqrt(this.def.h); this.shell.visible = f; if (this.horn) this.hs.visible = this.horn.visible = eff < 340;
   }
   show(v) { this.node.visible = v; }
-  dispose() { this.E.scene.remove(this.node); for (const m of [...this.m, this.shell, this.sh, this.under]) m.material.dispose(); if (this.horn) { this.horn.material.dispose(); this.hs.material.dispose(); } }
+  dispose() { this.E.scene.remove(this.node); }
 }

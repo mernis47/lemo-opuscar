@@ -4,6 +4,8 @@ import { COMMON, SHADOW } from './glsl.js';
 import { makeTrees } from './treekit.js';
 import { TREE, PROP } from './tile-build.js';
 import { LAYER } from './engine.js';
+import { Near } from './near.js';
+import { wear } from './share.js';
 import { UNDER_F } from './beast.js';
 
 const CH = 256, KINDS = 8, ALL = 12, VIEWS = 8; // kinds from 8 on (fern, reed, low shrub, fallen branch) are drawn only nearby
@@ -224,7 +226,7 @@ export class Plants {
     const fern = v2(40, 60), reed = v2(80, 120); this.mats = { tree: [mk(never, this.bandT[0]), mk(this.fade3, this.bandT[1])], fern: [mk(never, this.bandF[0], 1), mk(fern, this.bandF[1], 1)], reed: [mk(never, this.bandF[0]), mk(reed, this.bandF[1])] };
     this.matS = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: SH_FRAG, side: THREE.DoubleSide, uniforms: { ...U, ...this.TU, uFadeR: never, uNear: v3(0) } });
     this.matS.colorWrite = false;
-    this.matI = (chunk) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: I_VERT, fragmentShader: I_FRAG, alphaToCoverage: a2c, uniforms: { ...U, ...this.IU, uEff: this.TU.uEff, uFadeR: this.fade3, uChunk: { value: chunk } } });
+    this.matI = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: I_VERT, fragmentShader: I_FRAG, alphaToCoverage: a2c, uniforms: { ...U, ...this.IU, uEff: this.TU.uEff, uFadeR: this.fade3, uChunk: { value: new THREE.Vector4() } } });
     this.sets = [];
     for (let k = 0; k < ALL; k++) {
       const cap = k > 7 ? [260, 700] : [k === TREE.BUSH ? 220 : 160, k === TREE.BUSH ? 700 : 1100];
@@ -242,12 +244,12 @@ export class Plants {
         m.layers.set(LAYER.NOMIRROR);
         this.group.add(m);
         const s = new THREE.Mesh(gs, this.matS); s.frustumCulled = false; s.matrixAutoUpdate = false; s.layers.set(LAYER.SHADOW); this.group.add(s);
-        const set = { g, gs, A, B, n: 0, cap: cap[l], m, s, L: [[], [], []], n0: 0, n1: 0 }; s.onBeforeRender = (r, sc, cam) => { gs.instanceCount = cam === engine.shCam[0] ? set.n0 : set.n1; }; return set;
+        const set = { g, gs, A, B, n: 0, cap: cap[l], m, s, n0: 0, n1: 0 }; s.visible = false; m.visible = false; s.onBeforeRender = (r, sc, cam) => { gs.instanceCount = cam === engine.shCam[0] ? set.n0 : set.n1; }; return set;
       }));
     }
     this.quad = new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]);
     this.quadA = new THREE.BufferAttribute(this.quad, 3); this.quadI = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
-    this.lastPos = new THREE.Vector3(1e9, 0, 0); this.lastDir = new THREE.Vector3(); this.lastZoom = 0;
+    this.near_ = new Near(this.sets.flat(), (L, eye, z, half, focus) => this.walk(L, eye, z, half, focus), (z) => this.bands(z)); this.ver = 0;
     this.bake();
   }
 
@@ -313,11 +315,11 @@ export class Plants {
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.quadA); g.setIndex(this.quadI);
         g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = m2;
         g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(CH * 0.72, (c.max - c.min) / 2 + 4));
-        c.uni = new THREE.Vector4(); c.mesh = new THREE.Mesh(g, this.matI(c.uni)); c.mesh.matrixAutoUpdate = false; c.mesh.renderOrder = 12; c.full = m2;
+        c.uni = new THREE.Vector4(); c.mesh = wear(new THREE.Mesh(g), this.matI, { uChunk: { value: c.uni } }); c.mesh.matrixAutoUpdate = false; c.mesh.renderOrder = 12; c.full = m2;
         this.place(c); this.group.add(c.mesh);
       }
       if (this.onChunk) this.onChunk(c);
-      this.lastZoom = -1; this.ver = (this.ver || 0) + 1;
+      const e = this.near_.eye, g = Math.hypot(Math.max(c.x - e.x, 0, e.x - c.x - CH), Math.max(c.z - e.z, 0, e.z - c.z - CH)), k = Math.pow(this.near_.z || 1, 0.72); if (g < 175 * k) this.ver++; if (g < 130 * k) this.near_.stale = true; // far ones change nothing close by
     }, 2 + d / 130);
   }
 
@@ -327,12 +329,12 @@ export class Plants {
     c.mesh.geometry.boundingSphere.center.set(c.x - o.x + CH / 2, (c.min + c.max) / 2, c.z - o.z + CH / 2);
   }
 
-  setOrigin() { for (const c of this.chunks.values()) this.place(c); this.lastZoom = -1; this.ver = (this.ver || 0) + 1; }
+  setOrigin() { for (const c of this.chunks.values()) this.place(c); this.near_.force = true; this.ver++; }
 
   // focus: where the shadow map is centred while a scope is in use (relative to the origin)
-  update(eye, camera, zoom, focus) {
+  // whole: under the loading cover, everything at once
+  update(eye, camera, zoom, focus, whole) {
     const ci = Math.floor(eye.x / CH), cj = Math.floor(eye.z / CH), R = Math.ceil(this.radius / CH);
-    const reach = Math.pow(zoom, 0.72); this.TU.uEff.value = 1 / reach;
     if (ci !== this.ci || cj !== this.cj || !this.filled) {
       this.ci = ci; this.cj = cj; this.filled = true;
       for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
@@ -341,52 +343,42 @@ export class Plants {
       }
       for (const [k, c] of this.chunks) if (Math.hypot(c.i - ci, c.j - cj) * CH > this.radius + CH * 1.5) {
         if (c.job) c.job.dead = true;
-        if (c.mesh) { this.group.remove(c.mesh); c.mesh.geometry.deleteAttribute('position'); c.mesh.geometry.index = null; c.mesh.geometry.dispose(); c.mesh.material.dispose(); }
+        if (c.mesh) { this.group.remove(c.mesh); c.mesh.geometry.deleteAttribute('position'); c.mesh.geometry.index = null; c.mesh.geometry.dispose(); }
         if (this.offChunk) this.offChunk(c);
         this.chunks.delete(k);
       }
       for (const c of this.chunks.values()) if (c.mesh) { const d = Math.hypot(c.i - ci, c.j - cj) * CH, q = d < 1100 ? 1 : d < 1800 ? 0.66 : 0.45; c.mesh.geometry.instanceCount = Math.ceil(c.full * q); c.uni.z = d < 1100 ? 1 : d < 1800 ? 1.1 : 1.22; }
     }
-    // choose the trees drawn with full shapes
-    const dir = this.d || (this.d = new THREE.Vector3()); camera.getWorldDirection(dir);
-    const moved = eye.distanceToSquared(this.lastPos) > 2.2 || Math.abs(zoom - this.lastZoom) > 0.02 || dir.dot(this.lastDir) < (zoom > 1.2 ? 1 - 0.0009 / zoom : 0.988);
-    if (!moved) return;
-    this.lastPos.copy(eye); this.lastZoom = zoom; this.lastDir.copy(dir);
-    const o = this.T.origin, z6 = Math.pow(zoom, 0.6), r0 = this.nearR[0] * z6, w0 = 3 * z6, f0 = 14 * reach, fw = 2 * reach, r1 = this.nearR[1] * reach, max = r1 + 2, sx = focus ? focus.x + o.x : eye.x, sz = focus ? focus.z + o.z : eye.z;
-    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)) + (zoom > 1.2 ? 0.05 / Math.sqrt(zoom) : 0.16), all = zoom > 1.5 ? 0 : 34;
-    for (const p of this.sets) for (const s of p) { s.n = 0; s.L[0].length = s.L[1].length = s.L[2].length = 0; } this.feet.n = 0;
+    this.near_.update(eye, camera, zoom, focus, whole);
+  }
+
+  // where the shapes go over into each other, for the list now in use
+  bands(z) {
+    const reach = Math.pow(z, 0.72), z6 = Math.pow(z, 0.6), r0 = this.nearR[0] * z6, w0 = 3 * z6, f0 = 14 * reach, fw = 2 * reach, f = this.feet; this.TU.uEff.value = 1 / reach;
     for (const m of this.bandT) { m.value.x = r0 - w0; m.value.y = r0 + w0; } for (const m of this.bandF) { m.value.x = f0 - fw; m.value.y = f0 + fw; }
-    const put = (s, T, k, twin) => { if (s.n >= s.cap) return; s.n++; const x = T[k] - sx, z = T[k + 2] - sz, d = x * x + z * z; s.L[twin ? 2 : d < 6400 ? 0 : d < 48400 ? 1 : 2].push(T, k); };
-    // both shapes where one goes over into the other, with some room for the steps until the next choice; only one of them throws the shadow
-    const both = (p, d, r, w, T, k) => { const a = d < r + w + 1.6; if (a) put(p[0], T, k); if (d > r - w - 1.6) put(p[1], T, k, a); };
-    const out = (dx, dy, dz, l, r) => { const a = half + r / l; return a < 3.1 && (dx * dir.x + dy * dir.y + dz * dir.z) / l < Math.cos(a); };
-    const span = Math.ceil(max / CH);
+    f.g.instanceCount = f.n; f.m.visible = f.n > 0; if (f.n) { f.F.needsUpdate = true; f.G.needsUpdate = true; }
+  }
+
+  // every tree and plant close enough for its full shape, all around the hunter. focus: the middle of the shadows while a scope is in use
+  *walk(L, eye, z, half, focus) {
+    const o = this.T.origin, reach = Math.pow(z, 0.72), z6 = Math.pow(z, 0.6), r0 = this.nearR[0] * z6, w0 = 3 * z6, f0 = 14 * reach, fw = 2 * reach, max = this.nearR[1] * reach + 3, sx = focus ? focus.x + o.x : eye.x, sz = focus ? focus.z + o.z : eye.z, all = z > 1.5 ? 0 : 34, near = focus ? 1e4 : 6400, ex = eye.x, ey = eye.y, ez = eye.z; this.feet.n = 0;
+    // slot: which shape; the nearer to the middle of the shadows the earlier in the list. twin: only one of two shapes throws the shadow
+    const put = (set, twin, T, k, x, y, zz, lim) => { const a = T[k] - sx, b = T[k + 2] - sz, d = a * a + b * b, t = T[k + 4]; L.add(set * 3 + (twin ? 2 : d < near ? 0 : d < 48400 ? 1 : 2), x, y, zz, lim, T[k] - o.x, T[k + 1], T[k + 2] - o.z, T[k + 3], Math.cos(t), Math.sin(t), T[k + 6], T[k + 7]); };
+    // both shapes where one goes over into the other, with some room for the steps until the next list
+    const both = (kind, d, r, w, T, k, x, y, zz, lim) => { const a = d < r + w + 2.6; if (a) put(kind * 2, false, T, k, x, y, zz, lim); if (d > r - w - 2.6) put(kind * 2 + 1, a, T, k, x, y, zz, lim); };
+    const span = Math.ceil(max / CH), ci = Math.floor(ex / CH), cj = Math.floor(ez / CH), lim2 = 62 * reach;
     for (let j = cj - span; j <= cj + span; j++) for (let i = ci - span; i <= ci + span; i++) {
-      const c = this.chunks.get(this.key(i, j)); if (!c || !c.trees) continue;
-      const T = c.trees;
+      const c = this.chunks.get(this.key(i, j)); if (!c || !c.trees || Math.hypot(Math.max(c.x - ex, 0, ex - c.x - CH), Math.max(c.z - ez, 0, ez - c.z - CH)) > max) continue; const T = c.trees, P = c.props;
       for (let k = 0; k < T.length; k += 8) {
-        const dx = T[k] - eye.x, dz = T[k + 2] - eye.z, d2 = dx * dx + dz * dz;
-        if (d2 > max * max) continue;
-        const d = Math.sqrt(d2);
-        if (d > all) { const dy = T[k + 1] + 8 - eye.y; if (out(dx, dy, dz, Math.sqrt(d2 + dy * dy) + 0.01, 11)) continue; }
-        both(this.sets[T[k + 5]], d, r0, w0, T, k); if (d < 34) this.foot(T, k);
+        const dx = T[k] - ex, dz = T[k + 2] - ez, d2 = dx * dx + dz * dz; if (d2 > max * max) continue;
+        const d = Math.sqrt(d2), dy = T[k + 1] + 8 - ey, l = Math.sqrt(d2 + dy * dy) + 0.01, a = half + 11 / l; both(T[k + 5], d, r0, w0, T, k, dx / l, dy / l, dz / l, d <= all || a > 3.1 ? -2 : Math.cos(a)); if (d < 34) this.foot(T, k);
       }
-      const P = c.props, lim = 62 * reach;
       for (let k = 0; k < P.length; k += 8) {
-        const kd = P[k + 5], low = LOW[kd]; if (!low) continue;
-        const dx = P[k] - eye.x, dz = P[k + 2] - eye.z, d2 = dx * dx + dz * dz, lm = kd === PROP.REED ? lim * 2 : lim;
-        if (d2 > lm * lm) continue; const d = Math.sqrt(d2), dy = P[k + 1] - eye.y;
-        if (d > 12 && out(dx, dy, dz, Math.sqrt(d2 + dy * dy), 2)) continue;
-        both(this.sets[low], d, f0, fw, P, k);
+        const kd = P[k + 5], low = LOW[kd]; if (!low) continue; const dx = P[k] - ex, dz = P[k + 2] - ez, d2 = dx * dx + dz * dz, lm = kd === PROP.REED ? lim2 * 2 : lim2; if (d2 > lm * lm) continue;
+        const d = Math.sqrt(d2), dy = P[k + 1] - ey, l = Math.sqrt(d2 + dy * dy) + 0.01, a = half + 2 / l; both(low, d, f0, fw, P, k, dx / l, dy / l, dz / l, d < 12 || a > 3.1 ? -2 : Math.cos(a));
       }
+      yield;
     }
-    for (const p of this.sets) for (const s of p) {
-      let q = 0; const A = s.A.array, B = s.B.array;
-      s.L.forEach((L, b) => { for (let i = 0; i < L.length; i += 2, q += 4) { const T = L[i], k = L[i + 1]; A[q] = T[k] - o.x; A[q + 1] = T[k + 1]; A[q + 2] = T[k + 2] - o.z; A[q + 3] = T[k + 3]; B[q] = Math.cos(T[k + 4]); B[q + 1] = Math.sin(T[k + 4]); B[q + 2] = T[k + 6]; B[q + 3] = T[k + 7]; } if (b === 0) s.n0 = q / 4; else if (b === 1) s.n1 = q / 4; });
-      s.g.instanceCount = s.n; s.m.visible = s.n > 0; s.s.visible = s.n1 > 0;
-      if (s.n) { s.A.clearUpdateRanges(); s.A.addUpdateRange(0, s.n * 4); s.A.needsUpdate = true; s.B.clearUpdateRanges(); s.B.addUpdateRange(0, s.n * 4); s.B.needsUpdate = true; }
-    }
-    { const f = this.feet; f.g.instanceCount = f.n; f.m.visible = f.n > 0; if (f.n) { f.F.needsUpdate = true; f.G.needsUpdate = true; } }
   }
 
   // trees whose trunk is near a point: for bumping into, hiding behind, stopping bullets
@@ -403,10 +395,10 @@ export class Plants {
   }
 
   dispose() {
-    for (const c of this.chunks.values()) { if (c.job) c.job.dead = true; if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.material.dispose(); } }
+    for (const c of this.chunks.values()) { if (c.job) c.job.dead = true; if (c.mesh) c.mesh.geometry.dispose(); }
     this.feet.g.dispose(); this.feet.m.material.dispose(); this.chunks.clear(); this.E.scene.remove(this.group); this.bakeC.dispose(); this.bakeN.dispose();
     for (const p of this.sets) for (const s of p) { s.g.dispose(); s.gs.dispose(); }
-    [...Object.values(this.mats).flat(), this.matS].forEach((m) => m.dispose());
+    [...Object.values(this.mats).flat(), this.matS, this.matI].forEach((m) => m.dispose());
   }
 }
 export { CH };
