@@ -40,8 +40,8 @@ void main(){
   float t = aC.x, ang = aB.z + turn, far = smoothstep(12.0, 52.0, d);
   vec2 fd = vec2(cos(ang), sin(ang)), sd = vec2(-fd.y, fd.x);
   vec2 vr = normalize(vec2(uCam.z - b.z, b.x - uCam.x) + 1e-4); vr *= dot(sd, vr) < 0.0 ? -1.0 : 1.0; sd = normalize(mix(sd, vr, 0.40 + 0.60 * smoothstep(2.0, 9.0, d))); // never seen edge-on
-  float gust = 0.5 + 0.28 * sin(dot(W, uWind.xy) * 0.16 - uTime * 1.05) + 0.22 * sin(dot(W, vec2(0.083, 0.113)) - uTime * 0.65);
-  float w = uWind.z * (0.18 + 0.62 * gust * gust) + 0.014 * sin(uTime * 1.3 + W.x * 0.9 + aB.x * 9.0) * (0.3 + uWind.z) * (1.0 - far); // slow waves, no quivering
+  float gust = 0.5 + 0.28 * sin(dot(W, vec2(0.127863, 0.0961327)) - uTime * 1.05) + 0.22 * sin(dot(W, vec2(0.082938, 0.1130973)) - uTime * 0.65); // fixed directions that fit 20 km: W is large, and with the turning wind in here the whole meadow flickered
+  float w = uWind.z * (0.18 + 0.62 * gust * gust) + 0.014 * sin(uTime * 1.3 + W.x * 0.9000663 + aB.x * 9.0) * (0.3 + uWind.z) * (1.0 - far); // slow waves, no quivering
   vec2 lean = fd * aC.z + uWind.xy * w * 0.95; float ll = min(length(lean), 1.05); lean = lean / max(length(lean), 1e-3) * ll;
   vec3 p = b + vec3(o.x, -(iB.y * o.x + iB.z * o.y), o.y);
   float dv = max(0.0, -(viewMatrix * vec4(b, 1.0)).z), wd = max(uGs.y * (0.78 + 0.44 * fract(aB.z * 3.7)) * (0.6 + 0.4 * sz), dv * uGs.z), fl = 0.0; // depth from the camera itself: the bullet's view stands far from the hunter's eye

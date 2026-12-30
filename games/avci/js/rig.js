@@ -86,7 +86,7 @@ export class Rig {
     s.bend += ((w.bend || 0) - s.bend) * k(4);
     s.hunch += ((w.hunch || 0) - s.hunch) * k(3);
     this.tt += dt;
-    const v = Math.abs(s.speed), T = this.tt;
+    const v = Math.abs(s.speed), T = this.tt; this.br = ((this.br || 0) + dt * (1.7 + v * 0.8)) % TAU;
     const tw = ss(d.vWalk * 1.15, d.vWalk * 1.75, v), gw = ss(d.vTrot * 1.05, d.vTrot * 1.6, v);
     const wk = 1 - tw, tr = tw * (1 - gw), ga = gw, G = d.bound ? GAIT.bound : GAIT.gallop;
     const moving = ss(0.03, 0.3, v / Math.sqrt(leg));
@@ -105,7 +105,7 @@ export class Rig {
     let pitch = moving * ga * (d.bound ? 0.30 : 0.105) * Math.sin(TAU * (ph + 0.36)); // nose up when the hind feet land
     let roll = moving * (wk * 0.022 * s1 + tr * 0.012 * s1);
     const flex = moving * ga * (d.bound ? 0.62 : 0.20) * Math.cos(TAU * (ph - 0.03)); // back curls and stretches
-    const breath = Math.sin(T * (1.7 + v * 0.8)) * 0.004;
+    const breath = Math.sin(this.br) * 0.004;
     // grazing lowers the front if the neck is too short to reach the ground
     const gz = s.graze * (1 - ga) * (1 - lie);
     const need = this.gz[3];
