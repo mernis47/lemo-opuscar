@@ -17,7 +17,7 @@ export function organs(hide) {
     { k: 'lung', b: 2, c: [0, el[1] + chest * 0.47, el[2] - len * 0.030], r: [wide * 0.80, chest * 0.33, len * 0.215] },
     { k: 'liver', b: 0, c: [0, el[1] + chest * 0.36, el[2] - len * 0.30], r: [wide * 0.72, chest * 0.26, len * 0.085] },
     { k: 'guts', b: 0, c: [0, el[1] + chest * 0.40, el[2] - len * 0.60], r: [wide * 0.86, chest * 0.40, len * 0.26] },
-    { k: 'spine', b: 2, p: [0, mix(el[1], wit, 0.86), sh[2]], q: [0, mix(el[1], wit, 0.82), mix(sh[2], hp[2], 0.5)], r: chest * 0.055 },
+    { k: 'spine', b: 2, p: [0, mix(j.neck[1], mix(el[1], wit, 0.86), 0.35), j.neck[2]], q: [0, mix(el[1], wit, 0.82), mix(sh[2], hp[2], 0.5)], r: chest * 0.055 },
     { k: 'spine', b: 0, p: [0, mix(el[1], wit, 0.82), mix(sh[2], hp[2], 0.45)], q: [0, mix(el[1], wit, 0.86), hp[2]], r: chest * 0.055 },
     { k: 'neck', b: 3, p: j.neck, q: j.neckm, r: Math.hypot(j.neckm[1] - j.neck[1], j.neckm[2] - j.neck[2]) * 0.20 },
     { k: 'neck', b: 4, p: j.neckm, q: j.poll, r: Math.hypot(j.poll[1] - j.neckm[1], j.poll[2] - j.neckm[2]) * 0.22 },
@@ -58,21 +58,22 @@ export function castBeast(beast, a, b, extra = 0) {
   // the entry on the resting skin, where the stain is drawn: use the bone that carries that corner most
   const g = beast.hide.lod[1].g, W = g.attributes.aW, Bn = g.attributes.aB, vi = I[face]; let bone = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = W.data.array[vi * 24 + W.offset + k]; if (w > bw) { bw = w; bone = Bn.data.array[vi * 24 + Bn.offset + k]; } }
   const rest = beast.rig.unpoint(bone, inP[0], inP[1], inP[2], [0, 0, 0]), wp = new THREE.Vector3(...inP).applyMatrix4(beast.node.matrixWorld);
-  return { t: t0 / L, point: wp.toArray(), rest, bone, through: (t1 - t0) * beast.scale, legHit: bone >= 7 && (bone - 7) % 4 > 0 ? ((bone - 7) / 4) | 0 : -1, ...hit };
+  const leg = bone >= 7 && (bone - 7) % 4 > 0 ? ((bone - 7) / 4) | 0 : -1, span = Math.max(0.03, t1 - t0); if (leg >= 0 && !hit.list.length) hit.list.push({ k: 'leg', u: span * 0.3, v: span * 0.7 });
+  return { t: t0 / L, point: wp.toArray(), rest, bone, through: (t1 - t0) * beast.scale, legHit: leg, organs: hit.organs, way: { p: inP, d: [...d], len: span, list: hit.list } };
 }
 
 // walk the path and collect how much of each organ it crosses
 function organPath(beast, p, d, len) {
-  const O = organs(beast.hide), found = {}; const q = [0, 0, 0], e = [0, 0, 0];
+  const O = organs(beast.hide), found = {}, list = []; const q = [0, 0, 0], e = [0, 0, 0];
   for (const o of O) {
-    if (o.b >= BONES) continue; beast.rig.unpoint(o.b, p[0], p[1], p[2], q); beast.rig.unpoint(o.b, d[0], d[1], d[2], e, true); let depth = 0;
+    if (o.b >= BONES) continue; beast.rig.unpoint(o.b, p[0], p[1], p[2], q); beast.rig.unpoint(o.b, d[0], d[1], d[2], e, true); let depth = 0, from = 0, to = 0;
     if (o.c) { // ray against ellipsoid
       const x = (q[0] - o.c[0]) / o.r[0], y = (q[1] - o.c[1]) / o.r[1], z = (q[2] - o.c[2]) / o.r[2], ex = e[0] / o.r[0], ey = e[1] / o.r[1], ez = e[2] / o.r[2], a = ex * ex + ey * ey + ez * ez, b = x * ex + y * ey + z * ez, c = x * x + y * y + z * z - 1, D = b * b - a * c;
-      if (D > 0) { const s = Math.sqrt(D), u = cl((-b - s) / a, 0, len), v = cl((-b + s) / a, 0, len); depth = (v - u) / (2 * Math.min(...o.r)); }
-    } else { for (let k = 0; k <= 24; k++) { const t = (k / 24) * len, x = q[0] + e[0] * t, y = q[1] + e[1] * t, z = q[2] + e[2] * t, ux = o.q[0] - o.p[0], uy = o.q[1] - o.p[1], uz = o.q[2] - o.p[2], h = cl(((x - o.p[0]) * ux + (y - o.p[1]) * uy + (z - o.p[2]) * uz) / (ux * ux + uy * uy + uz * uz), 0, 1); if (Math.hypot(x - o.p[0] - ux * h, y - o.p[1] - uy * h, z - o.p[2] - uz * h) < o.r) { depth = 1; break; } } }
-    if (depth > 0.04) found[o.k] = Math.max(found[o.k] || 0, depth);
+      if (D > 0) { const s = Math.sqrt(D), u = cl((-b - s) / a, 0, len), v = cl((-b + s) / a, 0, len); depth = (v - u) / (2 * Math.min(...o.r)); from = u; to = v; }
+    } else { for (let k = 0; k <= 24; k++) { const t = (k / 24) * len, x = q[0] + e[0] * t, y = q[1] + e[1] * t, z = q[2] + e[2] * t, ux = o.q[0] - o.p[0], uy = o.q[1] - o.p[1], uz = o.q[2] - o.p[2], h = cl(((x - o.p[0]) * ux + (y - o.p[1]) * uy + (z - o.p[2]) * uz) / (ux * ux + uy * uy + uz * uz), 0, 1); if (Math.hypot(x - o.p[0] - ux * h, y - o.p[1] - uy * h, z - o.p[2] - uz * h) < o.r) { if (!depth) from = t; depth = 1; to = t; } } }
+    if (depth > 0.04) { found[o.k] = Math.max(found[o.k] || 0, depth); list.push({ k: o.k, u: from, v: to }); }
   }
-  return { organs: found };
+  return { organs: found, list: list.sort((x, y) => x.u - y.u) };
 }
 
 // What the wound does. energy: joules at impact; sp: species; returns { part, die: seconds until death (0 = at once, null = survives), limp, drop, pelt }

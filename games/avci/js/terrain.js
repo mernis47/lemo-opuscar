@@ -187,7 +187,7 @@ export class Terrain {
       s.forEach(v => { g.push(g[v * 3], g[v * 3 + 1], 1); this.skirt.push(v); });
       for (let i = 0; i < QUADS; i++) {
         const a = s[i], b = s[i + 1], c = base + i, d = base + i + 1;
-        if (k === 0 || k === 3) idx.push(a, b, d, a, d, c); else idx.push(a, d, b, a, c, d);
+        idx.push(a, b, d, a, d, c, a, d, b, a, c, d); // seen from both sides: the bullet's view looks at the land from another place than the hunter
       }
     });
     this.grid = new THREE.BufferAttribute(new Float32Array(g), 3);

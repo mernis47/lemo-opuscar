@@ -81,7 +81,7 @@ export class Water {
     const p = this.geo.attributes.position; for (let i = 0; i < p.count; i++) p.setXY(i, p.getX(i) + 0.5, p.getY(i) + 0.5);
     this.geo.index.array.reverse();
     this.WU = { uMirVP: { value: new THREE.Matrix4() }, uMir: { value: null }, uHasMir: { value: 0 }, uIce: { value: ice ? 1 : 0 }, uDeep: { value: new THREE.Vector3(0.010, 0.028, 0.030) }, uLevel: { value: ice ? 0.12 : 0 }, uRain: { value: 0 } };
-    this.group = new THREE.Group(); this.group.renderOrder = 60; scene.add(this.group);
+    this.group = new THREE.Group(); scene.add(this.group); // no order for the group itself: it would put the water over rain, splashes and everything else
     terrain.onTile = (t) => this.add(t);
     const drop = terrain.drop.bind(terrain);
     terrain.drop = (t) => { if (t.water) { this.group.remove(t.water); t.water.material.dispose(); t.water = null; } drop(t); };

@@ -17,6 +17,7 @@ import { loadTexture } from './assets.js';
 import { compassName } from './hud.js';
 import { Tracks } from './tracks.js';
 import { Cine } from './cine.js';
+import { ahead } from './xray.js';
 
 const cl = (x, a, b) => (x < a ? a : x > b ? b : x), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const TRUNK = [[0.21, 19], [0.27, 20], [0.135, 15], [0.34, 10], [0.21, 19], [0.135, 14], [0.24, 12], [0, 0]];
@@ -37,7 +38,7 @@ export class Hunt {
     this.outfit(); const old = co ? null : s.spot[season], at = co ? await co.place(true) : (old && (old.stay ? old : this.inView(old))) || this.seek(old ? [old.x, old.z] : this.start(season), true); if (old) delete old.stay; W.setOrigin(at.x, at.z, true); P.place(at.x, at.z, at.yaw ?? 0); this.ahead = at.herd?.key || at.ahead || this.ahead; if (at.low) this.duck(); else this.low = false; onP(0.12); await this.settle(onP, 0.12, 0.96, 26000); this.clearView();
     onP(1); this.active = true; this.inp.clear(); return true;
   }
-  close() { this.active = false; this.co?.clear(); this.co = null; if (this.fauna) { this.fauna.dispose(); this.fauna = null; } if (this.fx) { this.fx.dispose(); this.fx = null; } if (this.world) { this.world.dispose(); this.world = null; } this.bul.length = 0; this.cine?.stop(this); }
+  close() { this.active = false; this.cine?.stop(this); this.co?.clear(); this.co = null; if (this.fauna) { this.fauna.dispose(); this.fauna = null; } if (this.fx) { this.fx.dispose(); this.fx = null; } if (this.world) { this.world.dispose(); this.world = null; } this.bul.length = 0; }
   start(season) { return { spring: [300, 200], summer: [2790, -1560], autumn: [2304, -2048], winter: [512, 1408] }[season] || [0, 0]; }
 
   // render under the cover until everything near is there
@@ -46,6 +47,7 @@ export class Hunt {
     for (;;) { this.look(0); this.E.cam.fov = this.baseFov; this.E.cam.updateProjectionMatrix(); eye.x = this.pl.x; eye.z = this.pl.z; this.pl.y = W.heightAt(eye.x, eye.z); eye.y = this.pl.y + 1.68; W.tick(0); W.update(eye, 0.016, 1, 30); const r = W.ready(); onP(a + (b - a) * Math.min(1, r)); n++; if ((r >= 1 && n > 4) || performance.now() - t0 > limit) break; await new Promise((k) => setTimeout(k, 14)); }
     this.pl.y = Math.max(W.heightAt(this.pl.x, this.pl.z), -1); this.hunter(0); this.fauna.update(0.02, this.H, this.envNow(), 1); const ids = new Set(this.fauna.herds.filter((h) => Math.hypot(h.x - this.pl.x, h.z - this.pl.z) < 900).map((h) => h.sp.id)); for (const id of ids) this.fauna.kit(id); const t1 = performance.now(); while ([...ids].some((id) => !this.fauna.hides[id]) && performance.now() - t1 < 6000) await new Promise((k) => setTimeout(k, 40));
     for (let k = 0; k < 3; k++) { this.frame(0.016, true); await new Promise((q) => setTimeout(q, 8)); }
+    const own = this.fauna?.list.find((a) => a.body?.rig && !a.sp.bird); if (own) this.film.warm(own.body); // the first shot must not stutter
   }
 
   // arriving at a herd the hunter is already crouched and still, so that the animals can be close enough to be seen well. Standing up, or pushing the stick all the way, ends that
@@ -150,7 +152,7 @@ export class Hunt {
     const a = w.tab.angle, f = this.fw, u = this.up, r = this.rt, moa = g.moa * 0.000291 * 0.5, spread = this.aim && w.ads > 0.8 ? moa : 0.030, q = Math.sqrt(-2 * Math.log(1 - Math.random() * 0.98)) * 0.62, t = Math.random() * TAU, sx = Math.cos(t) * q * spread, sy = Math.sin(t) * q * spread; const e = P.eyePos(this.eyeA), sight = Math.max(0.035, w.info.eye), d = [0, 1, 2].map((i) => f.getComponent(i) * Math.cos(a + sy) + u.getComponent(i) * Math.sin(a + sy) + r.getComponent(i) * sx), n = Math.hypot(...d), W = this.world.weather;
     const v0 = g.v0 * (1 + (Math.random() - 0.5) * 0.006), b = new Bullet([e[0] - u.x * sight, e[1] - u.y * sight, e[2] - u.z * sight], d.map((x) => (x / n) * v0), g, [W.wx * W.speed, W.wz * W.speed], w.A); b.from = [e[0], e[1], e[2]]; b.near = null; b.seen = new Set(); this.bul.push(b);
     const s = this.save.s, supp = w.kit.supp; s.stats.shots++; w.fire(); s.ammo[g.id] = w.mag; P.recoil(g, supp); P.pulse = Math.min(1, P.pulse + 0.10); this.snd.shot(g, supp); this.save.touch(); const o = this.world.origin, big = g.d > 12 ? 2.2 : g.d > 8 ? 1.5 : 1.1, k = this.aim ? 0 : 0.10; this.fx.flash([e[0] + f.x * 1.05 + r.x * k - u.x * 0.09, e[1] + f.y * 1.05 - 0.09 + r.y * k, e[2] + f.z * 1.05 + r.z * k - u.z * 0.09], [f.x, f.y, f.z], big, supp, this.aim); void o;
-    this.fauna.bang(P.x, P.z, g.loud, supp); this.wasAware = null; this.co?.fired(g, supp); if (s.set.cam && !this.co && this.aim && w.ads > 0.8) { if (!this.cine) this.cine = new Cine(this.E); this.cine.start(this, b); }
+    this.fauna.bang(P.x, P.z, g.loud, supp); this.wasAware = null; this.co?.fired(g, supp); if (s.set.cam && !this.co && this.aim && w.ads > 0.8) this.film.start(this, b);
   }
 
   // where a short stretch of flight (q to p) meets a trunk, as a share of it; null if it meets none
@@ -162,7 +164,7 @@ export class Hunt {
   fly(dt) {
     const O = this.world.origin, W = this.world, H = this.H; for (let i = this.bul.length - 1; i >= 0; i--) {
       const b = this.bul[i]; let left = dt, done = false; while (left > 0 && !done) {
-        const h = Math.min(left, 0.0035); left -= h; b.step(h); const p = b.p, q = b.q, g = W.heightAt(p[0], p[2]), floor = Math.max(g, 0); let tEnd = 1, what = null; if (p[1] < floor) { const y0 = q[1] - Math.max(W.heightAt(q[0], q[2]), 0), y1 = p[1] - floor; tEnd = cl(y0 / Math.max(1e-6, y0 - y1), 0, 1); what = g < 0 ? 'water' : 'ground'; }
+        const h = Math.min(left, 0.0035); left -= h; b.step(h); if (b.dist > 26 && b.dist - (b.va || 0) > 9 && !this.cine?.on) { b.va = b.dist; this.fx.vapour(b.p, 0.17, Math.max(0.03, b.dist * 0.0009)); } const p = b.p, q = b.q, g = W.heightAt(p[0], p[2]), floor = Math.max(g, 0); let tEnd = 1, what = null; if (p[1] < floor) { const y0 = q[1] - Math.max(W.heightAt(q[0], q[2]), 0), y1 = p[1] - floor; tEnd = cl(y0 / Math.max(1e-6, y0 - y1), 0, 1); what = g < 0 ? 'water' : 'ground'; }
         const wood = this.trunk(q, p, g, tEnd); if (wood !== null) { tEnd = wood; what = 'wood'; }
         // animals
         let hitA = null, hit = null; const cx = (p[0] + q[0]) / 2, cz = (p[2] + q[2]) / 2, seg = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
@@ -188,8 +190,12 @@ export class Hunt {
     const E = b.energy(), v = verdict(hit, E, a.sp, this.gun), s = this.save.s, P = this.pl, d = Math.hypot(a.x - P.x, a.z - P.z), was = a.hits.length; s.stats.hits++; if (!was) { a.first = { x: a.x, z: a.z, unseen: a.aware < 0.35 || (a.state !== 'flee' && a.why === 'shot'), t: this.world.time }; } a.dist = d; a.lastPart = v.part; const [x, y, z] = b.at, sp = b.speed(), dir = [b.v[0] / sp, b.v[1] / sp, b.v[2] / sp];
     this.fx.flesh(x, y, z, dir); this.snd.at('hit', x, z, this.ear, { ref: 40, vol: 1 }); if (hit.rest && a.body?.wound) { const m = a.marks || (a.marks = []); const w = [m.length, hit.rest[0], hit.rest[1], hit.rest[2], 0.05 + a.sp.h * 0.03]; m.push(w); a.body.wound(...w); }
     a.shot(v, hit, P.x, P.z); this.fauna.crack(a.x, a.z, 60); this.co?.struck(a, v, [x, y, z], dir); if (a.alive) { this.fx.bleed(a.x, a.z, 0.12 + a.sp.h * 0.06, a); this.tagged.add(a); a.tagT = this.world.time; a.mx = a.x; a.mz = a.z; } if (ROAR[a.sp.id] && a.alive && Math.random() < 0.5) this.snd.at(ROAR[a.sp.id], a.x, a.z, this.ear, { ref: 30, vol: 0.6 });
+    if (hit.way && a.body?.rig && !a.sp.bird) { a.pic = this.film.ray.photo(a.body, hit.way, v.force); const names = [...new Set(hit.way.list.map((o) => o.k))]; a.parts = names; if (s.set.cam && !this.co && this.film.inside(this, a, hit, b, v.force)) { this.hud.wound({ part: _(PART[v.part]), way: names.length > 1 ? names.map((k) => _(PART[k])).join(' › ') : '', data: `${_(a.sp.name)} · ${U.m(d)} · ${U.ms(sp)} · ${U.j(E)}` }); this.save.touch(); return; } }
     this.hud.note(`${_(PART[v.part])} · ${U.m(d)}`); this.save.touch();
   }
+  get film() { return this.cine || (this.cine = new Cine(this.E)); }
+  // the insides of the animals in reach are built a little in every picture, long before a shot
+  prepare() { const L = this.fauna.hides; for (const id in L) { const h = L[id]; if (h && h.j && !h.xr) { ahead(h, 1.2); return; } } }
 
   hook() {
     const F = this.fauna, on = F.on; on.flee = (h, a) => { this.co?.moved(h); if (a.far < 260 && !h.told && !(this.co && a.who?.id)) { h.told = true; if (a.why !== 'shot') { this.save.s.stats.spooked++; const n = { eye: '{0} seni gördü ve kaçtı', ear: '{0} seni duydu ve kaçtı', nose: '{0} kokunu aldı ve kaçtı', herd: '{0} ürktü ve kaçtı' }[a.why]; if (n) this.hud.note(_(n, _(a.sp.name))); } setTimeout(() => { h.told = false; }, 20000); } if (a.sp.bird) this.snd.at('kanat', a.x, a.z, this.ear, { ref: 26, vol: 0.9 }); else if (a.far < 120) this.snd.at('kosu', a.x, a.z, this.ear, { ref: 16, vol: 0.7 }); };
@@ -208,7 +214,7 @@ export class Hunt {
     if (a.claimed) return; a.claimed = true; if (this.track === a) this.track = null; const s = this.save.s, W = this.world, f = a.first || { unseen: false }, r = payout(a, { dist: a.dist || 0, part: a.part || a.lastPart || 'flesh', shots: a.hits.length, pelt: a.pelt ?? 1, level: this.co ? this.co.set.level : s.set.level, unseen: f.unseen, dog, drive: this.co?.driven(a) }, s); this.co?.claimed(a, f, dog, r);
     s.money += r.total; const up = addXp(s, r.xp); s.kills[a.sp.id] = (s.kills[a.sp.id] || 0) + 1; s.stats.kills++; s.stats.earned += r.total; s.stats.far = Math.max(s.stats.far, Math.round(a.dist || 0)); const old = s.best[a.sp.id], rec = { w: +a.weight.toFixed(1), score: +a.score.toFixed(3), m: r.medal.id, d: Math.round(a.dist || 0), g: this.gun.id, s: W.S.id }; const best = !old || rec.score > old.score; if (best) s.best[a.sp.id] = rec; s.trophies.push({ sp: a.sp.id, ...rec, pay: r.total }); s.trophies.sort((p, q) => SPECIES[q.sp].pay * (1 + q.score) - SPECIES[p.sp].pay * (1 + p.score)); s.trophies.length = Math.min(40, s.trophies.length);
     const jobs = scoreJobs(s, { sp: a.sp.id, dist: a.dist || 0, part: a.part, medal: r.medal.id, unseen: f.unseen, night: W.night > 0.6, season: W.S.id, shots: a.hits.length }); for (const j of jobs) s.stats.earned += j.pay; fillJobs(s, W.S.id); this.save.touch(); this.save.flush(true); this.claimed.push({ a, t: W.time });
-    this.snd.play('coin', { vol: 0.6 }); this.hud.card({ name: _(a.sp.name), medal: r.medal, total: r.total, rows: r.rows, meta: `${U.kg(a.weight)} · ${U.m(a.dist || 0)} · ${_(PART[a.part || a.lastPart] || '')}`, best: best && old ? _('Yeni kişisel rekorun') : '', jobs, sec: this.co?.mode ? 4 : 7 }); if (up) setTimeout(() => this.hud.note(_('Seviye {0}: yeni yetenek puanın var', s.level), 4), 1200);
+    this.snd.play('coin', { vol: 0.6 }); this.hud.card({ name: _(a.sp.name), medal: r.medal, total: r.total, rows: r.rows, meta: `${U.kg(a.weight)} · ${U.m(a.dist || 0)} · ${_(PART[a.part || a.lastPart] || '')}`, best: best && old ? _('Yeni kişisel rekorun') : '', jobs, pic: a.pic, sec: this.co?.mode ? 4 : 8 }); if (up) setTimeout(() => this.hud.note(_('Seviye {0}: yeni yetenek puanın var', s.level), 4), 1200);
   }
 
   // ------------------------------------------------------------------ every frame
@@ -233,9 +239,9 @@ export class Hunt {
     P.mag = this.glass ? this.mag : 1; P.swing = set.sway ?? 1; if (!quiet) { P.look((lx / ppr) * sens, (ly / ppr) * sens * (set.invert ? -1 : 1)); if (this.low && !this.co?.held) { this.lowT = I.walk.run ? this.lowT + dt : 0; if (P.stance !== 1) this.low = false; else if (this.lowT > 0.45) { this.low = false; P.setStance(0); } } } const env = this.envNow(); P.update(dt, quiet || this.co?.held ? { x: 0, y: 0 } : I.walk, this.glass, this.gun, env); W.tick(dt, blind); this.look(dt); P.eyePos(this.eyeA); const eye = this.eye; eye.x = this.eyeA[0]; eye.y = Math.max(this.eyeA[1], 0.25); eye.z = this.eyeA[2]; this.ear = this.ear || {}; this.ear.x = eye.x; this.ear.z = eye.z; this.ear.yaw = P.yaw;
     // where the glass looks: shadows and distance follow
     this.rT = (this.rT || 0) - dt; if (full && this.rT <= 0) { this.rT = 0.08; this.dist = this.reach(); } if (!full) this.dist = 0; const o = W.origin; if (full && this.dist > 20) { W.focus = this.fp || (this.fp = new THREE.Vector3()); W.focus.set(eye.x + this.fw.x * this.dist - o.x, eye.y + this.fw.y * this.dist, eye.z + this.fw.z * this.dist - o.z); } else W.focus = null;
-    if (!blind) W.update(eye, dt, this.m, quiet && !this.co ? 20 : 3); this.hunter(dt); this.co?.step(dt); this.fauna.update(dt, this.H, env, this.m); this.tracks.update(dt, P, this.fauna.herds); this.fly(dt); this.fx.update(dt);
+    if (!blind) W.update(eye, dt, this.m, quiet && !this.co ? 20 : 3); this.hunter(dt); this.co?.step(dt); this.fauna.update(dt, this.H, env, this.m); this.tracks.update(dt, P, this.fauna.herds); this.prepare(); this.fly(dt); this.fx.update(dt);
     const ev = w.update(dt, P, this.aim, [lx, ly], true); for (const e of ev) { if (e === 'bolt1' || e === 'bolt2' || e === 'magout' || e === 'magin') this.snd.play(e, { vol: 0.75 }); if (e === 'empty') w.reload(); if (e === 'loaded') s.ammo[this.gun.id] = w.mag; } this.optics(full); if (!quiet) { this.watch(dt, full); this.sounds(dt, env); this.display(dt, full, ppr); } this.pain = Math.max(0, (this.pain || 0) - dt * 0.8);
-    if (Math.abs(W.temperature() - this.solveT) > 5) this.setZero(w.zero); const film = this.cine?.on; if (film) { this.lod = this.lod || new THREE.Vector3(); this.lod.copy(C.position); this.cine.place(this); } if (blind) return; W.render({ viewModel: w.root.visible, lod: film ? this.lod : null }); if (this.app.shotHook) this.app.shotHook();
+    if (Math.abs(W.temperature() - this.solveT) > 5) this.setZero(w.zero); const film = this.cine?.on; if (film) { this.lod = this.lod || new THREE.Vector3(); this.lod.copy(C.position); this.cine.place(this, dt); } if (blind) return; W.render({ viewModel: w.root.visible && !film, lod: film ? this.lod : null }); if (this.app.shotHook) this.app.shotHook();
   }
   optics(full) {
     const C = this.E.C, U = this.E.U, k = full && !this.cine?.on ? 1 : 0, P = this.pl, th = full && this.aim && this.scope.thermal; C.uScope.value.set(0, 0, (this.bino ? Math.min(this.w * 0.5, this.h * 0.5) * 0.98 : this.circle.r) / this.h, k); C.uScopeOff.value.set(P.kick[0] * 0.7 - this.wp.lag[0] * 0.5, -P.kick[1] * 0.8, 0, 0); U.uThermal.value = th ? 1 : 0; C.uTherm.value = th ? 1 : 0; C.uHurt.value.x = P.hp < 40 ? (40 - P.hp) / 60 : 0; if (full && !th) C.uExp.value *= 1 + (this.bino ? 0.35 : this.scope.clear * 0.45) * this.world.night; this.wp.show = !this.bino && this.zoomT < 0.9; }

@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.js';
 import { COMMON, FS_VERT } from './glsl.js';
 
-export const LAYER = { MAIN: 0, SHADOW: 2, NOMIRROR: 3 };
+export const LAYER = { MAIN: 0, SHADOW: 2, NOMIRROR: 3, INSIDE: 5, NONE: 6 }; // INSIDE: what the picture of a wound shows; NONE: seen by nobody
 
 export const QUALITY = {
   low: { px: 1.05e6, msaa: 4, sh: [1024, 1024], mirror: 0, grass: 0.6, trees: 0.75, view: 6500, bloom: false },
@@ -29,7 +29,7 @@ void main(){
 const COMP = /* glsl */ `
 precision highp float; in vec2 vUv; out vec4 o;
 uniform sampler2D tScene; uniform sampler2D tBloom;
-uniform float uExp; uniform float uBloom; uniform vec4 uScope; uniform vec4 uScopeOff; uniform vec3 uHurt; uniform float uSat; uniform vec3 uGrade; uniform float uTherm; uniform float uFade; uniform float uAspect;
+uniform float uExp; uniform float uBloom; uniform vec4 uScope; uniform vec4 uScopeOff; uniform vec3 uHurt; uniform float uSat; uniform vec3 uGrade; uniform float uTherm; uniform float uFade; uniform float uAspect; uniform vec4 uRush; uniform float uWhite; uniform float uPhase;
 vec3 agx(vec3 v){ // filmic curve close to AgX "medium high contrast"
   const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
   const mat3 I = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
@@ -52,6 +52,8 @@ void main(){
   if (uScope.w > 0.001 && inside > 0.0) { // colour fringe toward the rim
     vec2 q = (uv - 0.5 - uScope.xy); float r = length(q * vec2(uAspect, 1.0)) / uScope.z; vec2 f = q * 0.004 * r * r * uScope.w;
     c = vec3(texture(tScene, uv + f).r, texture(tScene, uv).g, texture(tScene, uv - f).b);
+  } else if (uRush.z > 0.001) { // riding with the bullet: the edges rush by, the air trembles
+    vec2 q = uv - uRush.xy; float r = length(q * vec2(uAspect, 1.0)); uv += q / max(r, 1e-3) * sin(r * 46.0 - uPhase) * 0.0012 * uRush.w * smoothstep(0.12, 0.6, r); float k = uRush.z * smoothstep(0.10, 0.85, r); c = vec3(0.0); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); for (int i = 0; i < 9; i++) c += texture(tScene, uv - q * k * (float(i) + j) / 9.0).rgb; c /= 9.0;
   } else c = texture(tScene, uv).rgb;
   c += texture(tBloom, uv).rgb * uBloom;
   c *= uExp;
@@ -65,7 +67,7 @@ void main(){
     c = mix(c, mix(out_, sc, inside), uScope.w);
   }
   c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.0, 0.35, 0.3), uHurt.x * smoothstep(0.1, 0.75, length(v)));
-  o = vec4(pow(max(c * uFade, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
+  c = mix(c, vec3(1.0), uWhite); o = vec4(pow(max(c * uFade, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
 }`;
 
 // Last pass, at the full size of the screen: a small Lanczos filter that follows edges and never goes beyond its neighbours, so lines stay crisp without halos
@@ -118,7 +120,7 @@ export class Engine {
     this.C = {
       tScene: { value: null }, tBloom: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.05 },
       uScope: { value: new THREE.Vector4(0, 0, 0.5, 0) }, uScopeOff: { value: new THREE.Vector4() }, uHurt: { value: new THREE.Vector3() }, uSat: { value: 1.12 }, uGrade: { value: new THREE.Vector3(1, 1, 1) },
-      uTherm: { value: 0 }, uFade: { value: 1 }, uAspect: { value: 1 }
+      uTherm: { value: 0 }, uFade: { value: 1 }, uAspect: { value: 1 }, uRush: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uWhite: { value: 0 }, uPhase: { value: 0 }
     };
     this.mComp = mk(COMP, this.C);
     this.L = { tSrc: { value: null }, uSize: { value: new THREE.Vector2() }, uEdge: { value: 1.5 }, uTime: this.U.uTime, uGrain: { value: 0.007 } }; this.mLast = mk(LAST, this.L);

@@ -92,9 +92,11 @@ export class Hud {
   // the report after an animal is taken. k: { name, medal, total, rows, meta, best, jobs }
   card(k, done) {
     this.uncard(); const d = document.createElement('div'); d.id = 'card'; d.dir = dir(); const e = (t, c, x) => { const q = document.createElement(t); if (c) q.className = c; if (x !== undefined) q.textContent = x; return q; };
-    const h = e('h2'); const m = e('i', 'medal m' + k.medal.id); h.append(m, k.name); d.append(h, e('div', 'big', tl(k.total, '+')), e('div', 'meta', k.meta)); if (k.best) d.append(e('div', 'meta', k.best)); for (const j of k.jobs || []) { const p = e('div', 'meta', _('Görev tamam: {0} ({1})', jobText(j), tl(j.pay, '+'))); p.style.color = 'var(--good)'; d.append(p); }
+    const h = e('h2'); const m = e('i', 'medal m' + k.medal.id); h.append(m, k.name); if (k.pic) { k.pic.className = 'pic'; d.append(k.pic); d.classList.add('ph'); } d.append(h, e('div', 'big', tl(k.total, '+')), e('div', 'meta', k.meta)); if (k.best) d.append(e('div', 'meta', k.best)); for (const j of k.jobs || []) { const p = e('div', 'meta', _('Görev tamam: {0} ({1})', jobText(j), tl(j.pay, '+'))); p.style.color = 'var(--good)'; d.append(p); }
     const t = e('table'); t.hidden = true; for (const [n, v] of k.rows) { const r = e('tr'); const c2 = e('td', v < 0 ? 'minus' : '', tl(Math.abs(v), v < 0 ? '−' : '+')); r.append(e('td', '', n), c2); t.append(r); } d.append(t); const a = e('div', 'acts'), b1 = e('button', 'btn alt', _('Ayrıntı')), b2 = e('button', 'btn', _('Tamam')); a.append(b1, b2); d.append(a);
     const bye = () => { this.uncard(); done && done(); }; tap(b1, () => { t.hidden = false; b1.remove(); clearTimeout(this.ct); }); tap(b2, bye); this.el.append(d); this.cardEl = d; this.ct = setTimeout(bye, (k.sec || 7) * 1000);
   }
+  // the name of what the bullet met, beside the look inside the body
+  wound(k) { this.wdEl?.remove(); this.wdEl = null; if (!k) return; const d = document.createElement('div'); d.id = 'wound'; d.dir = dir(); for (const [t, x] of [['b', k.part], ['p', k.way], ['i', k.data]]) if (x) { const q = document.createElement(t); q.textContent = x; d.append(q); } this.el.append(d); this.wdEl = d; }
   uncard() { clearTimeout(this.ct); this.cardEl?.remove(); this.cardEl = null; }
 }
