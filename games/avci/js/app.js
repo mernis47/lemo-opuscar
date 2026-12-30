@@ -76,11 +76,14 @@ export class App {
   leave(state) { this.state = state; if (state !== 'load' && state !== 'map') this.awake(false); this.input.on = false; this.input.clear(); if (this.hunt) { this.hunt.active = false; if (this.hunt.pl) this.hunt.pl.holding = false; } this.sound.hush(); }
   pause() { if (this.state !== 'hunt') return; this.leave('pause'); this.ui.pause(); this.save.flush(true); }
   async resume() { const co = !!this.hunt?.co; if (!this.hunting || (this.dirtyWorld && co)) return this.go(co); if (this.dirtyWorld) { this.save.s.spot[this.hunt.world.S.id] = { x: Math.round(this.hunt.pl.x), z: Math.round(this.hunt.pl.z), yaw: this.hunt.pl.yaw, stay: 1 }; this.save.s.last.season = this.hunt.world.S.id; return this.go(); } this.field(); }
+  // a race is over: the result over the picture of the land
+  ended(R) { this.map.hide(); this.ui.hide(); this.ui.unask(); this.hud.uncard(); this.hud.unhint(); this.hud.show(true); this.leave('end'); this.ui.result(R); }
   openMap() { if (this.state !== 'hunt') return; this.leave('map'); this.map.show(); }
   camp(tab = 'camp', end) { this.leave('camp'); this.hud.show(false); if (end) this.hunting = false; this.save.flush(true); this.ui.show(tab); }
   async cover(title, fn) { if (this.busy) return; this.busy = true; this.map.hide(); this.ui.unsheet(); this.ui.hide(); this.hud.unsign(); this.leave('load'); this.ui.load(this.hunt.world.S.id, title); await sleep(30); try { await fn((k) => this.ui.progress(k)); } catch (e) { console.error(e && e.stack || e); } this.busy = false; this.field(); }
-  travel(x, z, yaw, low) { return this.cover(_('Yoldasın'), (p) => this.hunt.travel(x, z, yaw, p, low)); }
-  near() { const H = this.hunt; if (H.alarmed) { this.resume(); H.hud.note(_('Yakındaki hayvanlar tetikteyken yola çıkılmaz.')); return; } const at = H.seek([H.pl.x, H.pl.z], false); return this.travel(at.x, at.z, at.yaw, at.low); }
+  // low: to a herd chosen by the game, crouched; otherwise to a place picked on the map
+  travel(x, z, yaw, low) { return this.cover(_('Yoldasın'), (p) => this.hunt.travel(x, z, yaw, p, low, !low)).then(() => { if (!low && this.hunt.short > 60) this.hunt.hud.note(_('Yakında av var. Gerisini yürüyerek git.'), 4.5); }); }
+  near() { const H = this.hunt; if (H.co) return this.resume(); if (H.alarmed) { this.resume(); H.hud.note(_('Yakındaki hayvanlar tetikteyken yola çıkılmaz.')); return; } const at = H.seek([H.pl.x, H.pl.z], false); return this.travel(at.x, at.z, at.yaw, at.low); }
   rest(time) { const T = { dawn: 'Şafak söküyor', noon: 'Güneş tepede', dusk: 'Akşam oluyor', night: 'Gece çöktü' }; return this.cover(_(T[time]), (p) => this.hunt.rest(time, p)); }
   rescued(sp) { if (this.hunt.co) return this.coop.fallen(sp); const s = this.save.s, lost = Math.round(s.money * 0.1); s.money -= lost; this.leave('down'); this.hunt.fauna.clearAll(); s.spot = {}; this.save.flush(true); this.hunt.newDay(); this.ui.rescue(_(sp.name), lost); }
   kitChanged() { if (this.hunting && this.hunt?.world) this.hunt.outfit(); }
@@ -91,8 +94,8 @@ export class App {
   loop(t) {
     requestAnimationFrame((q) => this.loop(q)); if (!this.lost) this.coop.tick(); if (this.lost || this.hold || (this.pace.half && this.state === 'hunt' && this.last && t - this.last < 28)) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
     if (this.state === 'hunt' && !this.busy) { this.hunt.frame(dt); if (!Q.has('fix')) this.pace.step(raw * 1000); return; }
-    // the friends hunt on while this hunter looks at the map or the shop
-    if (this.hunting && this.hunt.co && !this.busy) this.hunt.frame(dt, true, this.state !== 'pause');
+    // the others hunt on while this hunter looks at the map or the shop; the computer waits
+    if (this.hunting && this.hunt.co && !this.busy) { const bot = this.coop.bot; if (!bot) this.hunt.frame(dt, true, this.state !== 'pause' && this.state !== 'end'); else if (this.state === 'end') this.hunt.frame(dt, true); }
     if (this.studioWant && this.studio && this.ui.open) { if (this.stageGun) { this.studio.show(this.stageGun.gun, this.stageGun.kit); const el = root.querySelector('.stage'); if (el) { let x = el.offsetLeft, y = el.offsetTop, p = el.offsetParent; while (p && p !== root) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } const top = this.w > this.h ? Math.min(46, el.offsetHeight * 0.34) : 0; this.studio.render(dt, { x, y: y + top, w: el.offsetWidth, h: el.offsetHeight - top }, this.w, this.h); } } }
   }
 }

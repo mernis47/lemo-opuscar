@@ -15,7 +15,7 @@ export class Hud {
     this.root = root; this.el = document.createElement('div'); this.el.id = 'hud'; this.el.hidden = true; root.append(this.el);
     this.el.innerHTML = `<div id="tags"></div><svg id="reticle" hidden></svg><div id="stick"><i></i></div>
       <div class="tl"><button data-a="menu">${icon('pause')}</button><button data-a="map">${icon('map')}</button></div>
-      <canvas id="compass" width="460" height="92"></canvas><div class="tr"><b class="cash"></b><span class="clock"></span></div>
+      <canvas id="compass" width="460" height="92"></canvas><div class="tr"><b class="cash"></b><span class="clock"></span><div class="duel" hidden><b></b><p><span></span><i></i></p><p><span></span><i></i></p></div></div>
       <div class="sense">${['eye', 'ear', 'nose'].map((k) => `<span data-s="${k}">${icon(k, 20)}<div class="meter"><i></i></div></span>`).join('')}</div>
       <div class="info" id="rng"></div><div id="note" role="status"></div>
       <div class="lb"><button class="plate sh" data-a="shout">${icon('shout', 30)}</button><button class="plate" data-a="sig">${icon('sign')}</button><button class="plate" data-a="call">${icon('call')}</button><button class="plate" data-a="med">${icon('med')}<small></small></button><button class="plate" data-a="bino">${icon('bino')}</button><button class="plate" data-a="stance">${icon('stand')}</button></div>
@@ -23,7 +23,7 @@ export class Hud {
       <button class="plate rel" data-a="reload">${icon('reload')}</button><button class="plate aim" data-a="aim">${icon('scope', 30)}</button><button class="plate fire" data-a="fire">${icon('fire', 38)}</button>
       <div class="zero"><button data-a="zm">−</button><span></span><button data-a="zp">+</button></div>
       <div class="ammo"><b></b><span></span></div><div class="vit"><div class="bar hp"><i></i></div><div class="bar stm"><i></i></div></div><div class="zoom" hidden><b></b><i></i></div><div id="hurt"></div>`;
-    this.q = {}; for (const k of ['tags', 'reticle', 'stick', 'compass', 'rng', 'note', 'hurt']) this.q[k] = $('#' + k, this.el); for (const k of ['cash', 'clock', 'sense', 'ammo', 'zoom', 'zero', 'vit', 'brt', 'aim', 'fire', 'rel', 'lb']) this.q[k] = $('.' + k, this.el);
+    this.q = {}; for (const k of ['tags', 'reticle', 'stick', 'compass', 'rng', 'note', 'hurt']) this.q[k] = $('#' + k, this.el); for (const k of ['cash', 'clock', 'sense', 'ammo', 'zoom', 'zero', 'vit', 'brt', 'aim', 'fire', 'rel', 'lb', 'duel']) this.q[k] = $('.' + k, this.el);
     this.ring = $('.ring circle', this.el); this.len = 2 * Math.PI * 29; this.ring.style.strokeDasharray = this.len; this.c = this.q.compass.getContext('2d'); this.cz = 0; this.t = 0; this.cache = {}; this.tagEl = []; this.on = null; this.btn = {};
     for (const b of this.el.querySelectorAll('[data-a]')) { const a = b.dataset.a; this.btn[a] = b; const hold = a === 'breath' || a === 'fire';
       const down = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.classList.add('on'); this.on && this.on(a, true); }, up = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); if (hold) this.on && this.on(a, false); };
@@ -44,6 +44,7 @@ export class Hud {
     this.t += dt; this.cz -= dt; if (this.cz <= 0) { this.cz = 0.05; this.compass(s); }
     this.k = (this.k || 0) - dt; if (this.k > 0) return; this.k = 0.1; const q = this.q, B = this.btn;
     this.set('cash', q.cash, 'text', tl(s.money)); const hh = Math.floor(s.hour), mm = Math.floor((s.hour - hh) * 60 / 5) * 5; this.set('clock', q.clock, 'text', `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${Math.round(s.temp)}°`);
+    const D = q.duel, R = s.race; this.set('duh', D, 'hidden', !R); this.set('csh', q.cash, 'hidden', !!R); this.set('clh', q.clock, 'hidden', !!R); if (R) { const [b, u, t] = D.children; this.set('dut', b, 'text', R.time); b.className = R.hot ? 'hot' : ''; this.set('dua', u.children[0], 'text', _('Sen')); this.set('dub', u.children[1], 'text', R.me); this.set('duc', t.children[0], 'text', R.name); this.set('dud', t.children[1], 'text', R.them); u.className = R.ahead > 0 ? 'fore' : ''; t.className = R.ahead < 0 ? 'fore' : ''; }
     for (const k of ['eye', 'ear', 'nose']) { const v = cl(s.sense[k], 0, 1), e = this.sn || (this.sn = {}), el = e[k] || (e[k] = $(`[data-s=${k}]`, this.el)); const w = Math.round(v * 20) * 5; if (this.cache['s' + k] !== w) { this.cache['s' + k] = w; el.querySelector('i').style.width = w + '%'; el.className = w >= 60 ? 'hot' : w >= 20 ? 'warm' : ''; } }
     this.set('sv', q.sense, 'hidden', !!s.glass); this.set('ammo', q.ammo.firstElementChild, 'text', s.rel ? '…' : `${s.mag}/${s.magMax}`); this.set('gun', q.ammo.lastElementChild, 'text', s.gun); this.set('zero', q.zero.children[1], 'text', _('Sıfır {0}', U.m(s.zero))); this.set('zeroh', q.zero, 'hidden', !s.aim || s.bino); this.set('ammoh', q.ammo, 'hidden', !!s.bino);
     this.set('hp', q.vit.children[0].firstElementChild, 'width', Math.round(s.hp) + '%'); q.vit.children[0].classList.toggle('low', s.hp < 35); this.set('stm', q.vit.children[1].firstElementChild, 'width', Math.round(s.stamina * 100) + '%'); this.set('brh', q.brt, 'hidden', !s.aim || s.bino); this.ring.style.strokeDashoffset = this.len * (1 - s.lungs);
@@ -93,7 +94,7 @@ export class Hud {
     this.uncard(); const d = document.createElement('div'); d.id = 'card'; d.dir = dir(); const e = (t, c, x) => { const q = document.createElement(t); if (c) q.className = c; if (x !== undefined) q.textContent = x; return q; };
     const h = e('h2'); const m = e('i', 'medal m' + k.medal.id); h.append(m, k.name); d.append(h, e('div', 'big', tl(k.total, '+')), e('div', 'meta', k.meta)); if (k.best) d.append(e('div', 'meta', k.best)); for (const j of k.jobs || []) { const p = e('div', 'meta', _('Görev tamam: {0} ({1})', jobText(j), tl(j.pay, '+'))); p.style.color = 'var(--good)'; d.append(p); }
     const t = e('table'); t.hidden = true; for (const [n, v] of k.rows) { const r = e('tr'); const c2 = e('td', v < 0 ? 'minus' : '', tl(Math.abs(v), v < 0 ? '−' : '+')); r.append(e('td', '', n), c2); t.append(r); } d.append(t); const a = e('div', 'acts'), b1 = e('button', 'btn alt', _('Ayrıntı')), b2 = e('button', 'btn', _('Tamam')); a.append(b1, b2); d.append(a);
-    const bye = () => { this.uncard(); done && done(); }; tap(b1, () => { t.hidden = false; b1.remove(); clearTimeout(this.ct); }); tap(b2, bye); this.el.append(d); this.cardEl = d; this.ct = setTimeout(bye, 7000);
+    const bye = () => { this.uncard(); done && done(); }; tap(b1, () => { t.hidden = false; b1.remove(); clearTimeout(this.ct); }); tap(b2, bye); this.el.append(d); this.cardEl = d; this.ct = setTimeout(bye, (k.sec || 7) * 1000);
   }
   uncard() { clearTimeout(this.ct); this.cardEl?.remove(); this.cardEl = null; }
 }

@@ -1,7 +1,7 @@
 // Hunting together. Every phone keeps one small object up to date that all the others see (its "presence"), and everything
 // travels in it: who is here, where they stand, what they did, and from the phone that leads the hunt, where the animals are.
 // The link underneath can be exchanged. It only has to carry such an object to the others: the room of this page now, Game Center in an app later.
-export const V = 1, CREW = 4;
+export const V = 2, CREW = 4;
 const LOST = 7000, LOAD = 22000, KEEP = 9000, ROOM = 3900; // ms without a sign of life (longer while a phone is loading the land), ms that a message is repeated, bytes in the object
 const now = () => performance.now();
 // what comes from other phones is never trusted: a number inside its limits, a short plain text, or nothing
@@ -43,13 +43,14 @@ export function openBeasts(t, fn) {
 // ------------------------------------------------------------------ who hunts with whom
 // Fields of the object: v version, n name, s place (0 menu, 1 waiting to start, 2 on the way, 3 in the field), y season of a hunt alone, z the phone sleeps,
 // g the hunt it belongs to, o [term, leader], c the leader's list and settings, i [whom, kind, number] an invitation (0) or a wish to join (1), b a sign of life,
-// p the hunter, e what happened, k what was heard of the others, and from the leader d the drive, w the sky, x animals already taken, a animals.
+// f looking for a rival, j [round, money, animals, signs] in a race, p the hunter, e what happened, k what was heard of the others, and from the leader
+// d the drive or the start of a race, q [round, part, seconds left] the clock of a race, w the sky, x animals already taken, a animals.
 export class Party {
-  constructor() { this.link = null; this.state = 'wait'; this.all = new Map(); this.on = {}; this.was = {}; this.b = 0; this.q = 0; this.sentAt = -1e9; this.name = ''; this.s = 0; this.y = ''; this.z = 0; this.ask = null; this.askN = 0; this.told = new Set(); this.view = null; this.reset(); }
-  reset() { this.id = ''; this.term = 0; this.host = ''; this.crew = []; this.set = null; this.plan = null; this.d = null; this.ev = []; this.in = false; this.started = false; this.joinAt = 0; this.cut = 0; this.out0 = 0; this.lone = ''; for (const m of this.all.values()) { m.seq = null; m.wasIn = false; } }
+  constructor() { this.link = null; this.state = 'wait'; this.all = new Map(); this.on = {}; this.was = {}; this.b = 0; this.q = 0; this.sentAt = -1e9; this.name = ''; this.s = 0; this.y = ''; this.z = 0; this.ask = null; this.askN = 0; this.told = new Set(); this.view = null; this.seek = false; this.pairW = ''; this.pairT = 0; this.reset(); }
+  reset() { this.id = ''; this.term = 0; this.host = ''; this.crew = []; this.set = null; this.plan = null; this.d = null; this.ev = []; this.in = false; this.started = false; this.joinAt = 0; this.cut = 0; this.out0 = 0; this.lone = ''; this.score = this.clock = null; for (const m of this.all.values()) { m.seq = null; m.wasIn = false; } }
 
   async open() { let l = null; try { l = await RoomLink.open(); } catch (e) { console.warn('oda yok', e?.code || e); } if (!l) { this.state = 'none'; this.on.change?.(); return false; } this.use(l); return true; }
-  use(l) { this.link = l; l.on = () => this.look(); this.state = 'on'; this.look(); this.on.change?.(); }
+  use(l) { if (this.link?.wrap) { this.link.wrap(l); return; } this.link = l; l.on = () => this.look(); this.state = 'on'; this.look(); this.on.change?.(); }
 
   get me() { return this.link?.me || ''; }
   get online() { return !!this.link && this.link.ok; }
@@ -68,15 +69,16 @@ export class Party {
     const seen = new Set(), t = now(); let change = L.ok !== this.wasOk; this.wasOk = L.ok;
     for (const { id, by, p } of L.list()) {
       seen.add(id); let m = this.all.get(id); if (!m) { m = { id, by, seq: null, at: t, raw: null, first: t }; this.all.set(id, m); change = true; } if (m.raw === p) continue; m.raw = p; m.at = t; const sig = m.sig;
-      m.v = num(p.v, 0, 1e6); m.n = word(p.n, 16); m.s = num(p.s, 0, 3); m.g = word(p.g, 12); m.y = word(p.y, 8); m.z = p.z ? 1 : 0; m.o = Array.isArray(p.o) ? [num(p.o[0], 0, 1e9), word(p.o[1], 64)] : [0, '']; m.i = Array.isArray(p.i) ? [word(p.i[0], 64), num(p.i[1], 0, 1), num(p.i[2], 0, 1e9)] : null;
-      m.c = p.c && Array.isArray(p.c.m) ? { crew: p.c.m.slice(0, CREW).map((q) => word(q, 64)).filter(Boolean), season: word(p.c.e, 8), time: word(p.c.t, 8), seed: num(p.c.r, 0, 1e9, 7), level: word(p.c.l, 8), on: p.c.on ? 1 : 0 } : null;
-      m.sig = [m.v, m.n, m.s, m.g, m.y, m.z, m.o[1], m.c ? JSON.stringify(m.c) : ''].join('|'); if (sig !== m.sig) change = true; if (m.v === V && this.me) this.hear(m, p);
+      m.v = num(p.v, 0, 1e6); m.n = word(p.n, 16); m.s = num(p.s, 0, 3); m.g = word(p.g, 12); m.y = word(p.y, 8); m.z = p.z ? 1 : 0; m.f = p.f ? 1 : 0; m.j = Array.isArray(p.j) ? [num(p.j[0], 0, 1e9), num(p.j[1], 0, 1e9), num(p.j[2], 0, 999), num(p.j[3], 0, 3)] : null; m.q = Array.isArray(p.q) ? [num(p.q[0], 0, 1e9), num(p.q[1], 0, 3), num(p.q[2], 0, 1e5) / 10] : null; m.o = Array.isArray(p.o) ? [num(p.o[0], 0, 1e9), word(p.o[1], 64)] : [0, '']; m.i = Array.isArray(p.i) ? [word(p.i[0], 64), num(p.i[1], 0, 1), num(p.i[2], 0, 1e9)] : null;
+      m.c = p.c && Array.isArray(p.c.m) ? { crew: p.c.m.slice(0, CREW).map((q) => word(q, 64)).filter(Boolean), season: word(p.c.e, 8), time: word(p.c.t, 8), seed: num(p.c.r, 0, 1e9, 7), level: word(p.c.l, 8), on: p.c.on ? 1 : 0, mode: p.c.k ? 1 : 0 } : null;
+      m.sig = [m.v, m.n, m.s, m.g, m.y, m.z, m.f, m.o[1], m.c ? JSON.stringify(m.c) : ''].join('|'); if (sig !== m.sig) change = true; if (m.v === V && this.me) this.hear(m, p);
     }
     for (const [id, m] of this.all) if (!seen.has(id)) { this.all.delete(id); change = true; if (this.id && this.crew.includes(id)) this.gone(m); } if (change) this.on.change?.();
   }
   hear(m, p) {
     if (m.i && m.i[0] === this.me && !this.told.has(m.id + m.i[2])) { this.told.add(m.id + m.i[2]); if (!(this.id && m.g === this.id)) this.on.asked?.(m, m.i[1]); }
     if (this.ask && !this.id && this.ask.to === m.id && this.ask.kind === 1 && m.g && m.c?.crew.includes(this.me)) { this.enter(m); return; } // the wish was granted
+    if (this.seek && !this.id && m.g && m.c?.mode && m.c.crew.includes(this.me)) { this.enter(m); return; } // a rival was looking too and has opened the race
     if (!this.id || m.g !== this.id) return;
     // who leads: the highest term, and of two with the same term the smaller name
     const [e, h] = m.o; if (h && (e > this.term || (e === this.term && h < this.host))) { const was = this.leads; this.term = e; this.host = h; this.lone = ''; if (was) { this.d = null; this.due = true; this.on.lead?.(false); } }
@@ -87,7 +89,7 @@ export class Party {
   }
   // the leader's word: who is in, what is hunted and where everybody begins
   rule(m, p) {
-    const c = m.c; if (!c) return; const had = this.crew, was = this.set; this.crew = c.crew; this.set = { season: c.season, time: c.time, seed: c.seed, level: c.level, on: c.on };
+    const c = m.c; if (!c) return; const had = this.crew, was = this.set; this.crew = c.crew; this.set = { season: c.season, time: c.time, seed: c.seed, level: c.level, on: c.on, mode: c.mode };
     if (c.crew.includes(this.me)) { this.out0 = 0; if (!this.in) { this.in = true; this.ask = null; this.due = true; this.on.joined?.(); } else for (const id of c.crew) if (!had.includes(id) && id !== this.me) { const q = this.all.get(id); if (q) this.on.came?.(q); } }
     else if (this.in) this.out0 = this.out0 || now(); else if (c.crew.length >= CREW) { this.over('full'); return; }
     if (!this.in) return; const d = p.d;
@@ -115,6 +117,11 @@ export class Party {
   leave() { if (!this.id) return; this.reset(); this.ask = null; this.on.change?.(); this.flush(true); }
   over(why) { if (!this.id) return; this.reset(); this.due = true; this.on.over?.(why); this.on.change?.(); }
   tell(t, ...d) { if (!this.together) return; this.ev.push({ q: ++this.q, at: now(), d: [this.q, t, ...d] }); this.due = true; }
+  // two who look for a rival find each other: every phone sorts the same list the same way, neighbours belong together, and the first of the two opens the race
+  pair() {
+    const t = now(), L = [this.me, ...this.here.filter((m) => m.f && !m.g && this.awake(m)).map((m) => m.id)].sort(), i = L.indexOf(this.me), w = L[i ^ 1] || ''; if (w !== this.pairW) { this.pairW = w; this.pairT = t; return; }
+    if (w && !(i & 1) && t - this.pairT > 900) { this.pairW = ''; this.on.pair?.(this.all.get(w)); }
+  }
   // the leader's plan: { k, herd, hx, hz, s: { id: [x, z, yaw, role] } }
   drive(D) { this.d = { k: D.k, z: D.herd, x: Math.round(D.hx), y: Math.round(D.hz), s: Object.entries(D.s).map(([id, v]) => [id, ...v]) }; const q = D.s[this.me]; this.plan = { k: D.k, herd: D.herd, hx: D.hx, hz: D.hz, roles: Object.fromEntries(Object.entries(D.s).map(([id, v]) => [id, v[3]])), at: q ? { x: q[0], z: q[1], yaw: q[2], role: q[3] } : null }; this.due = true; }
   sleep(on) { this.z = on ? 1 : 0; this.flush(true); }
@@ -122,6 +129,7 @@ export class Party {
   // every frame
   tick() {
     const L = this.link, t = now(), late = t - (this.tickAt || t) > 1200; this.tickAt = t; if (!L || !this.me) return; if (late) for (const m of this.all.values()) m.at = Math.max(m.at, t - 2500); // this phone itself stood still: the news of the others is still on its way
+    L.tick?.(); if (this.seek && !this.id && L.ok) this.pair();
     if (this.ask && t - this.ask.at > 45000) { this.ask = null; this.due = true; this.on.change?.(); }
     if (this.id) {
       if (!L.ok) { this.cut = this.cut || t; } else if (this.cut) { this.cut = 0; for (const m of this.all.values()) m.at = Math.max(m.at, t - 2500); } // after a gap everybody gets a moment to be heard again
@@ -135,9 +143,9 @@ export class Party {
   }
   flush(force) {
     const L = this.link, t = now(); if (!L || !this.me) return; const live = this.s === 3 && this.together; if (!force && t - this.sentAt < (live ? 95 : this.due ? 60 : this.all.size ? 1500 : 4000)) return; this.sentAt = t; this.due = false;
-    const o = { v: V, n: this.name, s: this.s, y: this.y || null, z: this.z || null, g: this.id || null, o: this.id ? [this.term, this.host] : null, i: this.ask ? [this.ask.to, this.ask.kind, this.ask.n] : null, c: null, d: null, p: null, e: null, k: null, w: null, x: null, a: null, b: (this.b = (this.b + 1) % 10000) };
+    const o = { v: V, n: this.name, s: this.s, y: this.y || null, z: this.z || null, g: this.id || null, o: this.id ? [this.term, this.host] : null, i: this.ask ? [this.ask.to, this.ask.kind, this.ask.n] : null, f: this.seek && !this.id ? 1 : null, j: null, q: null, c: null, d: null, p: null, e: null, k: null, w: null, x: null, a: null, b: (this.b = (this.b + 1) % 10000) };
     if (this.id) {
-      const M = this.mates(); if (this.leads) { const S = this.set; o.c = { m: this.crew, e: S.season, t: S.time, r: S.seed, l: S.level, on: S.on ? 1 : 0 }; o.d = this.d; }
+      const M = this.mates(); if (this.leads) { const S = this.set; o.c = { m: this.crew, e: S.season, t: S.time, r: S.seed, l: S.level, on: S.on ? 1 : 0, k: S.mode ? 1 : 0 }; o.d = this.d; o.q = this.clock; } o.j = this.score;
       // a message stays until everybody has heard it
       this.ev = this.ev.filter((e) => t - e.at < KEEP && M.some((m) => heard(m, this.me) < e.q)); if (this.ev.length) { const E = []; let n = 0; for (const e of this.ev) { n += JSON.stringify(e.d).length + 1; if (n > 1100 || E.length > 40) break; E.push(e.d); } o.e = E; }
       const K = []; for (const m of M) if (m.seq) K.push([m.id, m.seq]); if (K.length) o.k = K; if (this.view && this.s > 1) Object.assign(o, this.view(ROOM - size(o) - 40, live));
