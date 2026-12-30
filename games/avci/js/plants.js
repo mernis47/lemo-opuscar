@@ -50,7 +50,7 @@ float leafSnow(float up, float q, float cell){ return uSnowT * smoothstep(0.60, 
 vec3 leafColor(vec4 t, float tint, float cell){
   bool con = cell < 1.5;
   vec3 c = t.rgb * (con ? uConTint : uLeafTint);
-  if (cell > 1.5 && cell < 4.5) c = mix(vec3(dot(c, vec3(0.30, 0.58, 0.12))), c, 0.68) * vec3(0.90, 0.80, 0.88); // photographs of leaves are too vivid for a whole tree
+  if (cell > 1.5 && cell < 4.5) c = mix(vec3(dot(c, vec3(0.30, 0.58, 0.12))), c, 0.68) * vec3(0.90, 0.80, 0.88) * (cell > 2.5 ? 1.32 : 1.0); // photographs of leaves are too vivid for a whole tree
   else if (cell > 0.5 && cell < 1.5) c *= vec3(0.74, 0.92, 0.96);
   if (!con && uAutumn > 0.0 && cell < 4.5) { // each tree turns at its own pace
     float l = dot(t.rgb, vec3(0.3, 0.6, 0.1));
@@ -104,10 +104,10 @@ void main(){
     else { float nz = texture(uNoise, vP.xz * 0.23 + vP.y * 0.11 + uOrg * 0.23).g + (1.0 - grain) * 0.16; sn = uSnowT * (smoothstep(0.45, 0.85, up + nz * 0.4 - 0.1) * 0.9 + 0.25 * smoothstep(0.62, 0.8, nz) * step(0.2, dot(N.xz, uWind.xy))); }
     alb = mix(alb, white, sn);
   }
-  float nl = dot(N, uSun), ao = vI.y; if (leaf < 0.5 && vI.w < 9.5) ao = mix(0.34, 1.0, smoothstep(-0.05, 0.75, vF.y)) * mix(0.70, 1.0, smoothstep(0.0, 8.0, vF.y)); // little sky reaches the foot of a trunk
+  float nl = dot(N, uSun), ao = vI.y; if (leaf < 0.5 && vI.w < 9.5) ao = mix(0.34, 1.0, smoothstep(-0.05, 0.75, vF.y)) * mix(0.70, 1.0, smoothstep(0.0, 8.0, vF.y)) * vI.y; // little sky reaches the foot of a trunk
   float sh = sunShadow(vP, N * 0.6 + uSun * 0.4) * vF.z;
   float wrap = leaf > 0.5 ? clamp((nl + 0.35) / 1.35, 0.0, 1.0) : max(nl, 0.0);
-  vec3 col = alb * (uSunCol * wrap * sh * mix(1.0, 0.55 + 0.45 * ao, leaf) + ambient(N) * ao * mix(vec3(1.0), uRoof * 1.05, vF.w)) / PI;
+  vec3 col = alb * (uSunCol * wrap * sh * mix(vI.y, 0.55 + 0.45 * ao, leaf) + ambient(N) * ao * mix(vec3(1.0), uRoof * 1.05, vF.w)) / PI;
   if (leaf > 0.5) { // light shining through the leaves
     float tr = pow(clamp(dot(-v, uSun), 0.0, 1.0), 3.0) * 0.9 + 0.22;
     col += alb * vec3(1.15, 1.2, 0.55) * uSunCol * sh * tr * ao * 0.32 * (1.0 - sn) * clamp(1.0 - wrap * 0.6, 0.0, 1.0) / PI * 1.6;
@@ -140,7 +140,7 @@ uniform float uTint; uniform vec3 uView; uniform sampler2D uNoise;
 ${LEAF}
 void main(){
   vec3 alb; vec3 N = normalize(vN); if (!gl_FrontFacing && vI.x < 0.5) N = -N;
-  if (vI.x > 0.5) { vec4 t = texture(uLeaf, vUv); float ce = cellOf(vUv); if (ce > 4.5 && ce < 5.5 ? twigA(t.a, vUv) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : t.a * (ce > 0.5 && ce < 4.5 ? 0.66 + 0.68 * texture(uNoise, vUv * vec2(7.0, 3.5) + vI.z * 3.0).b : 1.0) < 0.36) discard; alb = leafColor(t, uTint, cellOf(vUv)); if (dot(N, uView) < 0.0) N = normalize(mix(N, -N, 0.35)); }
+  if (vI.x > 0.5) { vec4 t = texture(uLeaf, vUv, -1.0); float ce = cellOf(vUv); if (ce > 4.5 && ce < 5.5 ? twigA(t.a, vUv) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : t.a * (ce > 0.5 && ce < 4.5 ? 0.66 + 0.68 * texture(uNoise, vUv * vec2(7.0, 3.5) + vI.z * 3.0).b : 1.0) < 0.36) discard; alb = leafColor(t, uTint, cellOf(vUv)); if (dot(N, uView) < 0.0) N = normalize(mix(N, -N, 0.35)); }
   else alb = texture(uBark, vec3(vUv, vI.w)).rgb;
   if (uSnowT > 0.0) { float nz = texture(uNoise, vUv * 3.0 + vY * 0.13).g; float s = vI.x > 0.5 ? leafSnow(clamp(N.y, 0.0, 1.0), nz, cellOf(vUv)) : uSnowT * smoothstep(0.45, 0.85, N.y + nz * 0.4 - 0.1); alb = mix(alb, vec3(0.82, 0.86, 0.92) * (vI.x > 0.5 ? 0.74 + 0.46 * nz : 1.0), s); }
   ${n ? 'o = vec4(N * 0.5 + 0.5, 1.0); o.rgb *= 1.0; ' : 'o = vec4(sqrt(clamp(alb * mix(1.0, vI.z, 0.55), 0.0, 1.0)), 1.0);'}
@@ -262,12 +262,10 @@ export class Plants {
   }
 
   bake() {
-    const r = this.E.r, N = 2048, C = N / VIEWS;
+    const r = this.E.r, N = 2048, C = N / VIEWS, K = 2; // each side is drawn twice as large, with four looks for every point, and then evened out: single leaves and the sky between them survive
     const mk = () => new THREE.WebGLRenderTarget(N, N, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, depthBuffer: false });
-    const rc = this.bakeC = mk(), rn = this.bakeN = mk();
-    // drawn into one smoothed buffer and copied from there; that buffer takes over 130 MB, so the phone gets it back at once
-    const big = new THREE.WebGLRenderTarget(N, N, { samples: 4, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true });
-    const copy = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'precision highp float; uniform sampler2D uT; out vec4 o; void main(){ o = texelFetch(uT, ivec2(gl_FragCoord.xy), 0); }', uniforms: { uT: { value: big.texture } }, depthTest: false, depthWrite: false });
+    const rc = this.bakeC = mk(), rn = this.bakeN = mk(), tile = new THREE.WebGLRenderTarget(C * K, C * K, { samples: 4, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true });
+    const copy = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'precision highp float; uniform sampler2D uT; uniform vec2 uO; out vec4 o; void main(){ ivec2 p = (ivec2(gl_FragCoord.xy) - ivec2(uO)) * 2; o = (texelFetch(uT, p, 0) + texelFetch(uT, p + ivec2(1, 0), 0) + texelFetch(uT, p + ivec2(0, 1), 0) + texelFetch(uT, p + ivec2(1), 0)) * 0.25; }', uniforms: { uT: { value: tile.texture }, uO: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200), sc = new THREE.Scene();
     const uv = { ...this.TU, uTint: { value: 0.5 }, uView: { value: new THREE.Vector3() }, uNoise: this.E.U.uNoise };
     const mats = [0, 1].map((n) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BK_VERT, fragmentShader: BK_FRAG(n), side: THREE.DoubleSide, uniforms: uv }));
@@ -275,25 +273,20 @@ export class Plants {
     const oldA = r.getClearAlpha(), oldC = new THREE.Color(); r.getClearColor(oldC);
     r.setClearColor(0x000000, 0);
     this.IU.uKind.value = this.kits.slice(0, KINDS).map((k) => { const s = Math.max(k.h * 1.03, k.w) * 1.02; return new THREE.Vector4(s, 0.012, k.h, 0); });
-    [rc, rn].forEach((rt, n) => {
-      big.scissorTest = false; big.viewport.set(0, 0, N, N); r.setRenderTarget(big); r.clear(true, true, false);
-      mesh.material = mats[n];
-      this.kits.slice(0, KINDS).forEach((k, ki) => {
-        const s = this.IU.uKind.value[ki].x;
-        mesh.geometry = k.lod[0];
-        uv.uTint.value = ki === TREE.OAK ? 0.45 : 0.55;
-        for (let v = 0; v < VIEWS; v++) {
-          const a = (v / VIEWS) * Math.PI * 2, d = 80;
-          const dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); uv.uView.value.copy(dir);
-          cam.left = -s / 2; cam.right = s / 2; cam.bottom = -s * 0.012; cam.top = s * (1 - 0.012); cam.updateProjectionMatrix();
-          cam.position.copy(dir).multiplyScalar(d); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
-          big.viewport.set(v * C, ki * C, C, C); big.scissor.set(v * C, ki * C, C, C); big.scissorTest = true;
-          r.setRenderTarget(big); r.render(sc, cam);
-        }
-      });
-      this.E.pass(copy, rt);
-    });
-    r.setRenderTarget(null); big.dispose(); copy.dispose(); r.setClearColor(oldC, oldA);
+    for (const rt of [rc, rn]) { r.setRenderTarget(rt); r.clear(true, false, false); rt.texture.generateMipmaps = false; rt.scissorTest = true; }
+    for (let ki = 0; ki < KINDS; ki++) {
+      const s = this.IU.uKind.value[ki].x; mesh.geometry = this.kits[ki].lod[0]; uv.uTint.value = ki === TREE.OAK ? 0.45 : 0.55;
+      cam.left = -s / 2; cam.right = s / 2; cam.bottom = -s * 0.012; cam.top = s * (1 - 0.012); cam.updateProjectionMatrix();
+      for (let v = 0; v < VIEWS; v++) {
+        const a = (v / VIEWS) * Math.PI * 2, dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); uv.uView.value.copy(dir);
+        cam.position.copy(dir).multiplyScalar(80); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); copy.uniforms.uO.value.set(v * C, ki * C);
+        [rc, rn].forEach((rt, n) => {
+          mesh.material = mats[n]; r.setRenderTarget(tile); r.clear(true, true, false); r.render(sc, cam);
+          rt.viewport.set(v * C, ki * C, C, C); rt.scissor.set(v * C, ki * C, C, C); rt.texture.generateMipmaps = ki === KINDS - 1 && v === VIEWS - 1; this.E.pass(copy, rt); // the smaller sizes once, at the very end
+        });
+      }
+    }
+    r.setRenderTarget(null); tile.dispose(); copy.dispose(); r.setClearColor(oldC, oldA);
     this.IU.uImpC.value = rc.texture; this.IU.uImpN.value = rn.texture;
     mats.forEach((m) => m.dispose());
   }

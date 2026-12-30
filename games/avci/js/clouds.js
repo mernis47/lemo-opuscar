@@ -48,12 +48,18 @@ precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform ve
 void main(){ o = vec4(0.0); for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) o += textureLod(uT, vUv + vec2(x, y) * uPx, 0.0) * (x == 0 ? 1.4 : 1.0) * (y == 0 ? 1.4 : 1.0); o /= 11.56; }`;
 // what the dome needs to show the two last pictures
 export const CLOUD_READ = /* glsl */ `
-uniform sampler2D uSkyA; uniform sampler2D uSkyB; uniform vec4 uSkyO; uniform float uSkyT; uniform vec2 uSkyP; // shift of both pictures in metres, from the old one to the new one
-vec4 cloudMap(sampler2D m, vec3 d, float t, vec2 off){ vec3 q = normalize(d * t - vec3(off.x, 0.0, off.y)); return textureLod(m, vec2(atan(q.z, q.x) / 6.28318531, sqrt(max(q.y, 0.0))), 0.0); }
+uniform sampler2D uSkyA; uniform sampler2D uSkyB; uniform vec4 uSkyO; uniform float uSkyT; uniform vec4 uSkyP; // shift of both pictures in metres, from the old one to the new one; where their fine curls start
+// four blended looks instead of one: the points of the picture never show as a weave
+vec4 smooth4(sampler2D s, vec2 uv){ vec2 z = vec2(textureSize(s, 0)), p = uv * z - 0.5, f = fract(p); p -= f; vec2 f2 = f * f, f3 = f2 * f, r = 1.0 - f, w0 = r * r * r / 6.0, w3 = f3 / 6.0, g0 = w0 + (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, g1 = 1.0 - g0, a = (p + 0.5 - w0 / g0) / z, b = (p + 1.5 + w3 / g1) / z;
+  return (textureLod(s, a, 0.0) * g0.x + textureLod(s, vec2(b.x, a.y), 0.0) * g1.x) * g0.y + (textureLod(s, vec2(a.x, b.y), 0.0) * g0.x + textureLod(s, b, 0.0) * g1.x) * g1.y; }
+vec4 cloudMap(sampler2D m, vec3 d, float t, vec2 off, vec2 at){
+  vec3 q = normalize(d * t - vec3(off.x, 0.0, off.y)); vec4 k = smooth4(m, vec2(atan(q.z, q.x) / 6.28318531, sqrt(max(q.y, 0.0)))); if (k.a < 0.004) return k;
+  // fine curls at the edges, which the picture is too small to hold. Laid out so that they are as wide as they are high wherever one looks
+  vec2 w = q.xz / (1.0 + max(q.y, 0.0)) * 2.6 + at, w2 = mat2(0.80, 0.60, -0.60, 0.80) * w * 2.9, w3 = mat2(0.60, 0.80, -0.80, 0.60) * w2 * 2.3; float e = texture(uNoise, w).r * 0.46 + texture(uNoise, w2 + 0.4).g * 0.32 + texture(uNoise, w3 + 0.7).b * 0.22 - 0.5;
+  float a = clamp(k.a + e * 5.6 * k.a * (1.0 - k.a), 0.0, 1.0); a = mix(a, smoothstep(0.05, 0.95, a), 0.8); k.rgb *= (1.0 + e * 0.34) * a / k.a; k.a = a; return k;
+}
 vec4 clouds(vec3 d){
-  float b = 6360e3 * d.y, t = -b + sqrt(b * b + 2100.0 * 12722100.0); vec4 k = mix(cloudMap(uSkyA, d, t, uSkyO.xy), cloudMap(uSkyB, d, t, uSkyO.zw), uSkyT); if (k.a < 0.004) return k;
-  vec2 w = d.xz * t * 0.00036 - uSkyP; float e = texture(uNoise, w).r * 0.50 + texture(uNoise, w * 3.0 + 0.4).g * 0.32 + texture(uNoise, w * 7.0 + 0.7).r * 0.18 - 0.5; // fine curls at the edges, which the picture is too small to hold
-  float a = clamp(k.a + e * 5.2 * k.a * (1.0 - k.a), 0.0, 1.0); k.rgb *= (1.0 + e * 0.30) * a / k.a; k.a = a; return k;
+  float b = 6360e3 * d.y, t = -b + sqrt(b * b + 2100.0 * 12722100.0); vec4 k = cloudMap(uSkyB, d, t, uSkyO.zw, uSkyP.zw); if (uSkyT < 0.999) k = mix(cloudMap(uSkyA, d, t, uSkyO.xy, uSkyP.xy), k, uSkyT); return k;
 }`;
 
 export class Clouds {
@@ -67,7 +73,7 @@ export class Clouds {
     const m = mat(GRAIN, { uZ: { value: 0 } }); this.quad.material = m; for (let z = 0; z < G; z++) { m.uniforms.uZ.value = (z + 0.5) / G; renderer.setRenderTarget(this.grain, z); renderer.render(this.scene, this.cam); } renderer.setRenderTarget(null); m.dispose();
     this.m = mat(MARCH, { uGrain: { value: g }, uNoise: { value: noise }, uS: { value: new THREE.Vector3() }, uPos: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector4(0.4, 0, 1700, 0) } });
     this.calm = mat(CALM, { uT: { value: this.raw.texture }, uPx: { value: new THREE.Vector2(1 / W, 1 / H) } });
-    this.U = { uSkyA: { value: this.maps[0].texture }, uSkyB: { value: this.maps[1].texture }, uSkyO: { value: new THREE.Vector4() }, uSkyT: { value: 1 }, uSkyP: { value: new THREE.Vector2() } };
+    this.U = { uSkyA: { value: this.maps[0].texture }, uSkyB: { value: this.maps[1].texture }, uSkyO: { value: new THREE.Vector4() }, uSkyT: { value: 1 }, uSkyP: { value: new THREE.Vector4() } };
   }
 
   // rows y..y+n of the picture that is being made
@@ -83,6 +89,6 @@ export class Clouds {
     if (jump) { this.begin(sun, w); for (let y = 0; y < this.H; y += 64) this.draw(y, 64); this.done(); this.blend = 1; this.ready = true; }
     else if (this.row >= 0) { const n = Math.max(4, Math.min(48, Math.round(this.H * dt / 1.3))); this.draw(this.row, Math.min(n, this.H - this.row)); this.row += n; if (this.row >= this.H) this.done(); }
     else { this.blend = Math.min(1, this.blend + dt / 1.6); this.wait -= dt; if (this.wait <= 0 && this.blend >= 1) this.begin(sun, w); }
-    const [A, B] = this.maps, U = this.U, s = this.blend; U.uSkyA.value = A.texture; U.uSkyB.value = B.texture; U.uSkyO.value.set(this.pos[0] - A.at[0], this.pos[1] - A.at[1], this.pos[0] - B.at[0], this.pos[1] - B.at[1]); U.uSkyT.value = s * s * (3 - 2 * s); U.uSkyP.value.set((this.pos[0] * 0.00036) % 1, (this.pos[1] * 0.00036) % 1);
+    const [A, B] = this.maps, U = this.U, s = this.blend; U.uSkyA.value = A.texture; U.uSkyB.value = B.texture; U.uSkyO.value.set(this.pos[0] - A.at[0], this.pos[1] - A.at[1], this.pos[0] - B.at[0], this.pos[1] - B.at[1]); U.uSkyT.value = s * s * (3 - 2 * s); U.uSkyP.value.set((A.at[0] * 0.0003) % 1, (A.at[1] * 0.0003) % 1, (B.at[0] * 0.0003) % 1, (B.at[1] * 0.0003) % 1);
   }
 }

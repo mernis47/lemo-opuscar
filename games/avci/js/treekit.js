@@ -8,7 +8,7 @@ export const CELL = { SPRUCE: 0, PINE: 1, BIRCH: 2, OAK: 3, BEECH: 4, TWIG: 5, F
 const BARK = { SPRUCE: 0, PINE: 1, BIRCH: 2, OAK: 3 };
 
 class Build {
-  constructor(seed) { this.p = []; this.n = []; this.u = []; this.a = []; this.i = []; this.r = mulberry(seed); }
+  constructor(seed) { this.ao = 1; this.p = []; this.n = []; this.u = []; this.a = []; this.i = []; this.r = mulberry(seed); }
   v(p, n, u, v, kind, flex, ao, layer) {
     this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, v);
     this.a.push(kind, flex, ao, layer);
@@ -29,7 +29,7 @@ class Build {
         n.copy(a).multiplyScalar(Math.cos(w)).addScaledVector(b, Math.sin(w)).normalize();
         q.copy(p).addScaledVector(n, rad[k] * g);
         if (lb) { const dg = -lb * (3.1 * Math.sin(w * 5 + o.ph) + 1.14 * Math.sin(w * 3 + o.ph * 1.7)); n.addScaledVector(a, Math.sin(w) * dg * 0.6 / g).addScaledVector(b, -Math.cos(w) * dg * 0.6 / g).addScaledVector(t, flare).normalize(); } // the hollows between the roots face one another
-        row.push(this.v(q, n, (s / sides) * rep, len * vScale, 0, flex0 + (flex1 - flex0) * f, 1, bark));
+        row.push(this.v(q, n, (s / sides) * rep, len * vScale, 0, flex0 + (flex1 - flex0) * f, this.ao, bark));
       }
       if (prev) for (let s = 0; s < sides; s++) this.i.push(prev[s], row[s + 1], prev[s + 1], prev[s], row[s], row[s + 1]);
       prev = row;
@@ -127,7 +127,8 @@ function crown(seed, lod, o) {
   // heights weighted by girth, so that clusters cover the crown evenly
   const Q = [0]; for (let k = 1; k <= 60; k++) Q.push(Q[k - 1] + envAt(o.env, (k - 0.5) / 60) + 0.10); const pick = (u) => { const v = u * Q[60]; let k = 1; while (k < 60 && Q[k] < v) k++; return (k - 1 + (v - Q[k - 1]) / (Q[k] - Q[k - 1])) / 60; };
   const cl = []; for (let i = 0; i < o.n0; i++) { const f = Math.min(0.99, Math.max(0.01, pick((i + 0.5) / o.n0) + (P() - 0.5) * 0.06)), a = i * 2.39996 + (P() - 0.5) * 0.7, inn = i % 3 === 2 ? 0.30 + 0.34 * P() : 0.76 + 0.22 * P(), r = R(a, f) * inn, c = axis(y0 + f * span); cl.push({ p: V(c.x + Math.cos(a) * r, y0 + f * span + (P() - 0.5) * 0.5, c.z + Math.sin(a) * r), f, a, inn }); }
-  // main limbs
+  // main limbs: they run in the shade of their own crown
+  B.ao = o.shade ?? 0.42;
   const nodes = []; for (let k = 0; k <= 8; k++) { const y = y0 + (span * k) / 8 * 0.96; nodes.push(axis(y)); }
   for (let i = 0; i < o.limbs; i++) {
     const f = 0.06 + 0.80 * (i / Math.max(1, o.limbs - 1)), a = i * 2.39996 + 0.5 + P() * 0.5, L = R(a, f) * 0.70, e = axis(y0 + f * span).add(pol(a, L, 0)), s = axis(Math.max(H * o.from * 0.72, y0 + f * span - L * o.rise)), m = s.clone().lerp(e, 0.5).add(V((P() - 0.5) * L * 0.16, -L * 0.07 * o.rise, (P() - 0.5) * L * 0.16)), r = o.r * (0.44 - 0.26 * f);
@@ -139,8 +140,8 @@ function crown(seed, lod, o) {
     if (!lod || o.stems) { const l = s.distanceTo(p); if (l > 0.35) B.tube([s, p], [0.014 + 0.009 * l, 0.007], 3, limb, 0.3, 0.6); }
     const out = p.clone().sub(ctr).multiply(V(1, 0.8, 1)).normalize(), local = p.clone().add(V(0, -1.1, 0)), nc = ctr.clone().lerp(local, o.local), ao = 0.30 + 0.70 * Math.pow(Math.min(1, c.inn * (0.86 + 0.16 * c.f)), 1.7);
     for (let i = 0; i < n; i++) {
-      const d = out.clone().multiplyScalar(o.out).add(V(B.r() - 0.5, B.r() - 0.5, B.r() - 0.5).multiplyScalar(o.mess)).add(V(0, o.lift, 0)).normalize(), sd = V(B.r() - 0.5, B.r() - 0.5, B.r() - 0.5).normalize(), z = z0 * (0.78 + 0.44 * B.r());
-      B.card(p.clone().addScaledVector(d, -z * 0.36), d, sd, z, z * (o.wid || 1), o.droop, lod ? 0 : 0.13, 1, o.cell, 0.7, ao * (0.9 + 0.2 * B.r()), nc, B.r() < 0.5);
+      const d = out.clone().multiplyScalar(o.out).add(V(B.r() - 0.5, B.r() - 0.5, B.r() - 0.5).multiplyScalar(o.mess)).add(V(0, o.lift, 0)).normalize(), sd = V(B.r() - 0.5, B.r() - 0.5, B.r() - 0.5).normalize(), z = z0 * (0.62 + 0.76 * B.r()), j = V(B.r() - 0.5, (B.r() - 0.5) * 0.8, B.r() - 0.5).multiplyScalar(2 * z0 * (o.loose || 0)); // loose: the sprays of one tuft spread, so that no round pompoms form
+      B.card(p.clone().add(j).addScaledVector(d, -z * 0.36), d, sd, z, z * (o.wid || 1), o.droop, lod ? 0 : 0.13, 1, o.cell, 0.7, ao * (0.9 + 0.2 * B.r()), nc, B.r() < 0.5);
     }
   }
   return B.geometry();
@@ -218,10 +219,10 @@ function reed(seed, lod) {
 export function makeTrees(winter) {
   const leafB = winter ? CELL.TWIG : CELL.BIRCH, leafO = winter ? CELL.TWIG : CELL.OAK, leafS = winter ? CELL.TWIG : CELL.BEECH;
   const tw = winter ? { fine: 1, n0: 40, n1: 30, c0: 2, c1: 2, size: 1.75, grow: 1.12, lift: 0.35, mess: 0.8 } : {}, thin = (n0, n1) => winter ? { n0, n1 } : {}; // bare crowns: few sprays, so that the sky is seen through them
-  const birch = { h: 16, from: 0.20, trunk: 0.95, r: 0.125, lean: 0.03, bark: BARK.BIRCH, limb: BARK.OAK, cell: leafB, env: [[0, 0.34], [0.18, 0.82], [0.40, 1], [0.66, 0.74], [0.86, 0.42], [1, 0.08]], R: 2.45, cy: 0.46, lump: 0.36, limbs: 11, rise: 0.95, n0: 72, n1: 60, c0: 3, c1: 2, size: 1.30, grow: 1.22, droop: 0.34, lift: -0.36, out: 0.8, mess: 1.9, local: 0.22, ...tw };
+  const birch = { h: 16, from: 0.20, trunk: 0.95, r: 0.125, lean: 0.03, bark: BARK.BIRCH, limb: BARK.OAK, cell: leafB, env: [[0, 0.34], [0.18, 0.82], [0.40, 1], [0.66, 0.74], [0.86, 0.42], [1, 0.08]], R: 2.45, cy: 0.46, lump: 0.36, limbs: 11, rise: 0.95, n0: 72, n1: 60, c0: 3, c1: 2, size: 1.30, grow: 1.22, droop: 0.34, lift: -0.36, out: 0.8, mess: 1.9, local: 0.22, loose: 0.36, ...tw };
   const birch2 = { ...birch, h: 12, R: 1.9, r: 0.10, lean: 0.07, n0: 52, n1: 44, limbs: 8, from: 0.16, ...thin(30, 24) };
-  const oak = { h: 15, from: 0.24, trunk: 0.72, r: 0.29, lean: 0.03, tip: 0.16, bark: BARK.OAK, cell: leafO, env: [[0, 0.46], [0.14, 0.86], [0.38, 1], [0.66, 0.88], [0.88, 0.55], [1, 0.16]], R: 5.0, cy: 0.42, lump: 0.32, limbs: 13, rise: 0.75, n0: 128, n1: 104, c0: 3, c1: 2, size: 1.50, grow: 1.20, droop: 0.10, lift: 0.05, out: 0.9, mess: 1.6, local: 0.35, ...tw, ...(winter ? { size: 2.3, n0: 62, n1: 46 } : {}) };
-  const pine = { h: 20, from: 0.50, trunk: 0.95, r: 0.24, lean: 0.035, tip: 0.08, bark: BARK.PINE, fine: 1.5, cell: CELL.PINE, env: [[0, 0.62], [0.16, 0.92], [0.42, 1], [0.72, 0.78], [0.92, 0.46], [1, 0.16]], R: 3.0, cy: 0.40, lump: 0.36, limbs: 10, rise: 0.42, n0: 66, n1: 40, c0: 4, c1: 2, size: 1.42, grow: 1.42, droop: 0.06, lift: 0.62, out: 0.75, mess: 1.25, local: 0.62, stems: 1 };
+  const oak = { h: 15, from: 0.24, trunk: 0.72, r: 0.29, lean: 0.03, tip: 0.16, bark: BARK.OAK, cell: leafO, env: [[0, 0.46], [0.14, 0.86], [0.38, 1], [0.66, 0.88], [0.88, 0.55], [1, 0.16]], R: 5.0, cy: 0.42, lump: 0.32, limbs: 13, rise: 0.75, n0: 128, n1: 104, c0: 3, c1: 2, size: 1.50, grow: 1.20, droop: 0.10, lift: 0.05, out: 0.9, mess: 1.6, local: 0.35, loose: 0.52, ...tw, ...(winter ? { size: 2.3, n0: 62, n1: 46 } : {}) };
+  const pine = { h: 20, from: 0.50, trunk: 0.95, r: 0.24, lean: 0.035, tip: 0.08, bark: BARK.PINE, fine: 1.5, cell: CELL.PINE, env: [[0, 0.62], [0.16, 0.92], [0.42, 1], [0.72, 0.78], [0.92, 0.46], [1, 0.16]], R: 3.0, cy: 0.40, lump: 0.36, limbs: 10, rise: 0.42, n0: 66, n1: 40, c0: 4, c1: 2, size: 1.42, grow: 1.42, droop: 0.06, lift: 0.62, out: 0.75, mess: 1.25, local: 0.62, stems: 1, shade: 0.80, loose: 0.22 };
   const kinds = [
     (l) => spruce(11, l), (l) => crown(23, l, pine), (l) => crown(37, l, birch), (l) => crown(41, l, oak),
     (l) => spruce(53, l, { h: 14, r: 2.9, base: 0.02 }), (l) => crown(61, l, birch2), (l) => dead(71, l), (l) => bush(83, l, leafS),
