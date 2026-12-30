@@ -30,7 +30,7 @@ ${SHADOW}
 uniform sampler2D uMap; uniform vec2 uMapN;
 uniform sampler2DArray uAlb; uniform sampler2DArray uNrm;
 uniform vec4 uSnowP;     // line height, amount, wetness, leaf litter
-uniform vec3 uTintGrass; uniform vec3 uTintDry; uniform vec3 uTintForest; uniform vec3 uCanopy; uniform vec4 uRepeat; uniform vec3 uBlade0; uniform vec3 uBlade1; uniform float uTufts;
+uniform vec3 uTintGrass; uniform vec3 uTintDry; uniform vec3 uTintForest; uniform vec3 uCanopy; uniform vec4 uRepeat; uniform vec3 uBlade0; uniform vec3 uBlade1; uniform float uTufts; uniform float uMid[7];
 vec3 TX(sampler2DArray s, vec3 u, float bias, vec2 gx, vec2 gy, bool g){ if (g) { float k = exp2(bias); return textureGrad(s, u, gx * k, gy * k).rgb; } return texture(s, u, bias).rgb; }
 void main(){
   vec2 tuv = (vT * (uMapN.x - 1.0) + 0.5) / uMapN.x;
@@ -51,14 +51,10 @@ void main(){
   float soil = smoothstep(0.77, 1.02, n1.g + jit * 0.55) * (1.0 - ff) * 0.6;
   soil = max(soil, smoothstep(0.10, 0.20, slope + jit * 0.12) * 0.55);
 
-  float w[6];
-  w[0] = (1.0 - dry); w[1] = dry; w[2] = 0.0; w[3] = 0.0; w[4] = 0.0; w[5] = 0.0;
-  w[0] *= 1.0 - ff; w[1] *= 1.0 - ff; w[2] = ff;
-  w[0] *= 1.0 - soil; w[1] *= 1.0 - soil; w[2] *= 1.0 - soil * 0.4; w[3] = soil;
-  for (int i = 0; i < 4; i++) w[i] *= (1.0 - rock) * (1.0 - shore);
-  w[4] = rock * (1.0 - shore * 0.5); w[5] = shore * (1.0 - rock * 0.5);
-  int a = 0, b = 1; float wa = -1.0, wb = -1.0;
-  for (int i = 0; i < 6; i++) { if (w[i] > wa) { wb = wa; b = a; wa = w[i]; a = i; } else if (w[i] > wb) { wb = w[i]; b = i; } }
+  float open = (1.0 - rock) * (1.0 - shore), mw = (1.0 - ff) * (1.0 - soil) * open, w0 = (1.0 - dry) * mw, w1 = dry * mw, w2 = ff * (1.0 - soil * 0.4) * open, w3 = soil * open, w4 = rock * (1.0 - shore * 0.5), w5 = shore * (1.0 - rock * 0.5);
+  int a = 0, b = 1; float wa = w0, wb = w1; if (w1 > w0) { a = 1; b = 0; wa = w1; wb = w0; } // the two that weigh most
+#define TOP(w, i) if (w > wb) { if (w > wa) { wb = wa; b = a; wa = w; a = i; } else { wb = w; b = i; } }
+  TOP(w2, 2) TOP(w3, 3) TOP(w4, 4) TOP(w5, 5)
 
   float rep = uRepeat.x;
   vec2 uvN = vP.xz * rep + uRepeat.zw, uvW = W * rep; // near: offset worked out exactly outside, so it stays sharp far from the start
@@ -80,18 +76,18 @@ void main(){
     float band = texture(uNoise, vec2((W.x + W.y) * 0.0006, vP.y * 0.0104 + n0.r * 0.10)).r, run = texture(uNoise, W * 0.0150 + vP.y * 0.0011 + 0.4).b, crack = texture(uNoise, W * 0.0061 + vP.y * vec2(0.0029, 0.0019) + 0.7).g; // these run on from one side of the rock to the next
     ca *= mix(vec3(1.0), (0.60 + 0.80 * band) * (0.72 + 0.56 * run) * (0.55 + 0.45 * smoothstep(0.24, 0.42, crack)) * 1.16 * mix(vec3(1.10, 1.0, 0.86), vec3(0.90, 0.98, 1.08), smoothstep(0.35, 0.65, n0.b)), fr);
   }
-  vec3 cb = ca, na = vec3(0.5, 0.5, 0.5), nb = na; bool two = wb > 0.015; // where one layer rules, the other is not even looked up
-  if (two) cb = mix(TX(uAlb, vec3(uvF, float(b)), b == 4 ? 0.0 : fb, fx, fy, side), TX(uAlb, vec3(uv1, float(b)), lb, ex, ey, side), m1);
+  vec3 cb = ca, na = vec3(0.5, 0.5, 0.5), nb = na; bool two = wb > 0.015 && wa - wb < 0.62; // where one layer rules, the other is not even looked up
   if (D < 160.0) { na = TX(uNrm, vec3(uvN, float(a)), 0.0, gx, gy, side); nb = na; if (two) nb = TX(uNrm, vec3(uvN, float(b)), 0.0, gx, gy, side); }
   else { na = D < 410.0 ? TX(uNrm, vec3(uvF, float(a)), lb, fx, fy, side) : TX(uNrm, vec3(uvG, float(a)), lb, ex, ey, side); nb = na; }
   float bk = D < 410.0 ? 1.0 - smoothstep(190.0, 400.0, D) : smoothstep(420.0, 900.0, D); na.b = mix(0.5, na.b, bk); nb.b = mix(0.5, nb.b, bk);
   float ha = na.b + wa * 1.4, hb = nb.b + wb * 1.4;
-  float k = smoothstep(-0.55, 0.55, ha - hb); if (wb < 0.02) k = 1.0;
+  float k = smoothstep(-0.55, 0.55, ha - hb); if (wb < 0.02) k = 1.0; if (k > 0.985) two = false;
+  if (two) cb = mix(TX(uAlb, vec3(uvF, float(b)), b == 4 ? 0.0 : fb, fx, fy, side), TX(uAlb, vec3(uv1, float(b)), lb, ex, ey, side), m1); else k = 1.0;
   // season tints
   vec3 ta = a == 0 ? uTintGrass : a == 1 ? uTintDry : a == 2 ? uTintForest : vec3(1.0);
   vec3 tb = b == 0 ? uTintGrass : b == 1 ? uTintDry : b == 2 ? uTintForest : vec3(1.0);
   vec3 alb = mix(cb * tb, ca * ta, k);
-  const vec3 LU = vec3(0.3, 0.59, 0.11); float det = clamp(dot(mix(cb, ca, k), LU) / max(dot(mix(textureLod(uAlb, vec3(0.5, 0.5, float(b)), 9.0).rgb, textureLod(uAlb, vec3(0.5, 0.5, float(a)), 9.0).rgb, k), LU), 0.01), 0.25, 2.2); // light and dark of the real meadow against its own middle
+  const vec3 LU = vec3(0.3, 0.59, 0.11); float det = clamp(dot(mix(cb, ca, k), LU) / mix(uMid[b], uMid[a], k), 0.25, 2.2); // light and dark of the real meadow against its own middle
   vec3 nn = mix(nb, na, k); nn.xy = nn.xy * 2.0 - 1.0;
   float hgt = nn.z; float moss = ff * smoothstep(0.50, 0.68, n2.b * 0.55 + n1.r * 0.45 + (hgt - 0.5) * 0.25) * (1.0 - far) * (1.0 - 0.55 * uSnowP.w); alb = mix(alb, vec3(0.040, 0.066, 0.016) * (0.55 + 0.9 * hgt), moss * 0.46);
   // small variations leave one after the other with distance, the finest first, before their repeats could show as a weave
@@ -104,8 +100,8 @@ void main(){
   float tf = 0.5 + (n2.r - 0.5) * 0.15 * q3;
   if (q1 > 0.0) tf += (texture(uNoise, W * 0.41).g - 0.5) * 0.56 * q1;
   if (q2 > 0.0) tf += (texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b - 0.5) * 0.26 * q2;
-  vec3 gav = mix(mix(uBlade0, uBlade1, 0.52), mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), 0.56) * uTintDry, clamp(dry * 0.80 + 0.05, 0.0, 1.0));
-  gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b) * mix(vec3(0.88, 1.03, 1.12), vec3(1.12, 1.0, 0.84), smoothstep(0.30, 0.70, n1.g)) * mix(0.30 + 1.05 * hgt, 1.0, smoothstep(8.0, 40.0, D)); gav *= mix(1.0, det, 0.40 + 0.45 * smoothstep(8.0, 40.0, D)); // stems, seed heads and gaps go on beyond the drawn blades
+  vec3 gav = mix(mix(uBlade0, uBlade1, 0.52), mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), 0.56) * uTintDry, clamp(mix(dry, 0.44, 0.48 * smoothstep(30.0, 170.0, D)) * 0.80 + 0.05, 0.0, 1.0)); // from afar the patches of green and straw run into each other
+  gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b) * mix(vec3(0.93, 1.02, 1.05), vec3(1.07, 1.0, 0.91), smoothstep(0.25, 0.75, n1.g)) * mix(0.30 + 1.05 * hgt, 1.0, smoothstep(8.0, 40.0, D)); gav *= mix(1.0, det, 0.40 + 0.45 * smoothstep(8.0, 40.0, D)); // stems, seed heads and gaps go on beyond the drawn blades
   alb = mix(alb, gav, gn * 0.88);
   if (D > 80.0 && uSnowP.y < 0.5) { float sh1 = texture(uNoise, W * 0.031 + 0.9).r, sh2 = texture(uNoise, W * 0.117 + 0.35).g; alb = mix(alb, uCanopy * (1.2 + 1.6 * sh2), smoothstep(0.60, 0.72, sh1 * 0.52 + sh2 * 0.48) * smoothstep(80.0, 260.0, D) * (1.0 - smoothstep(1500.0, 3600.0, D)) * clamp(gcov + 0.25 * (1.0 - rock), 0.0, 1.0) * 0.62); } // low scrub on far slopes
 
@@ -166,7 +162,7 @@ export class Terrain {
     this.TU = {
       uAlb: { value: textures.albedo }, uNrm: { value: textures.normal },
       uSnowP: { value: new THREE.Vector4(1e5, 0, 0, 0) }, uTintGrass: { value: new THREE.Vector3(1, 1, 1) }, uTintDry: { value: new THREE.Vector3(1, 1, 1) },
-      uTintForest: { value: new THREE.Vector3(1, 1, 1) }, uCanopy: { value: new THREE.Vector3(0.05, 0.08, 0.03) }, uBlade0: { value: new THREE.Vector3(0.08, 0.11, 0.03) }, uBlade1: { value: new THREE.Vector3(0.2, 0.2, 0.08) }, uTufts: { value: 1 }, uRepeat: { value: new THREE.Vector4(0.42, 0, 0, 0) }, uZoomK: { value: 1 }
+      uTintForest: { value: new THREE.Vector3(1, 1, 1) }, uCanopy: { value: new THREE.Vector3(0.05, 0.08, 0.03) }, uBlade0: { value: new THREE.Vector3(0.08, 0.11, 0.03) }, uBlade1: { value: new THREE.Vector3(0.2, 0.2, 0.08) }, uTufts: { value: 1 }, uMid: { value: textures.albedo.mean }, uRepeat: { value: new THREE.Vector4(0.42, 0, 0, 0) }, uZoomK: { value: 1 }
     };
     this.makeGrid();
     const n = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2));

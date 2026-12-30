@@ -93,7 +93,7 @@ export class App {
   // ---- every frame
   loop(t) {
     requestAnimationFrame((q) => this.loop(q)); if (!this.lost) this.coop.tick(); if (this.lost || this.hold || (this.pace.half && this.state === 'hunt' && this.last && t - this.last < 28)) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
-    if (this.state === 'hunt' && !this.busy) { this.hunt.frame(dt); if (!Q.has('fix')) this.pace.step(raw * 1000); return; }
+    if (this.state === 'hunt' && !this.busy) { const a = performance.now(); this.hunt.frame(dt); if (!Q.has('fix')) this.pace.step(raw * 1000, performance.now() - a); return; }
     // the others hunt on while this hunter looks at the map or the shop; the computer waits
     if (this.hunting && this.hunt.co && !this.busy) { const bot = this.coop.bot; if (!bot) this.hunt.frame(dt, true, this.state !== 'pause' && this.state !== 'end'); else if (this.state === 'end') this.hunt.frame(dt, true); }
     if (this.studioWant && this.studio && this.ui.open) { if (this.stageGun) { this.studio.show(this.stageGun.gun, this.stageGun.kit); const el = root.querySelector('.stage'); if (el) { let x = el.offsetLeft, y = el.offsetTop, p = el.offsetParent; while (p && p !== root) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } const top = this.w > this.h ? Math.min(46, el.offsetHeight * 0.34) : 0; this.studio.render(dt, { x, y: y + top, w: el.offsetWidth, h: el.offsetHeight - top }, this.w, this.h); } } }

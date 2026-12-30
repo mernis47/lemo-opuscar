@@ -31,7 +31,7 @@ export async function loadShared(engine, base = '') {
 export class World {
   static async load(engine, seasonId, seed, base = '') {
     const sh = await loadShared(engine, base);
-    const ground = await loadGround(base + 'assets/ground/', seasonId);
+    const ground = await loadGround(base + 'assets/ground/', seasonId, engine.qName === 'high' ? 4 : 2);
     return new World(engine, seasonId, seed, sh, ground);
   }
 

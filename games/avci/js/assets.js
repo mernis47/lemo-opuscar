@@ -71,11 +71,14 @@ export async function loadArray(urls, size, o = {}) {
   return t;
 }
 
-export async function loadGround(base, season) {
+// the middle brightness (linear) of every picture in the pile
+function middles(t) { const { data, width: n, depth } = t.image, lin = (v) => Math.pow(v / 255, 2.2), out = []; for (let k = 0; k < depth; k++) { let s = 0, c = 0; for (let i = k * n * n * 4, e = i + n * n * 4; i < e; i += 4 * 37) { s += 0.3 * lin(data[i]) + 0.59 * lin(data[i + 1]) + 0.11 * lin(data[i + 2]); c++; } out.push(Math.max(0.01, s / c)); } return out; }
+
+export async function loadGround(base, season, aniso = 4) {
   const L = ['meadow', 'dry', season === 'autumn' ? 'leaves' : 'forest', 'soil', 'rock', 'pebbles', 'snow'];
   const [albedo, normal] = await Promise.all([
-    loadArray(L.map((k) => base + k + '_c.webp'), 1024, { srgb: true }),
-    loadArray(L.map((k) => base + k + '_n.webp'), 512)
+    loadArray(L.map((k) => base + k + '_c.webp'), 1024, { srgb: true, aniso }),
+    loadArray(L.map((k) => base + k + '_n.webp'), 512, { aniso })
   ]);
-  return { albedo, normal };
+  albedo.mean = middles(albedo); return { albedo, normal };
 }
