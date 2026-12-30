@@ -91,6 +91,7 @@ void main(){
   vec3 ta = a == 0 ? uTintGrass : a == 1 ? uTintDry : a == 2 ? uTintForest : vec3(1.0);
   vec3 tb = b == 0 ? uTintGrass : b == 1 ? uTintDry : b == 2 ? uTintForest : vec3(1.0);
   vec3 alb = mix(cb * tb, ca * ta, k);
+  const vec3 LU = vec3(0.3, 0.59, 0.11); float det = clamp(dot(mix(cb, ca, k), LU) / max(dot(mix(textureLod(uAlb, vec3(0.5, 0.5, float(b)), 9.0).rgb, textureLod(uAlb, vec3(0.5, 0.5, float(a)), 9.0).rgb, k), LU), 0.01), 0.25, 2.2); // light and dark of the real meadow against its own middle
   vec3 nn = mix(nb, na, k); nn.xy = nn.xy * 2.0 - 1.0;
   float hgt = nn.z; float moss = ff * smoothstep(0.50, 0.68, n2.b * 0.55 + n1.r * 0.45 + (hgt - 0.5) * 0.25) * (1.0 - far) * (1.0 - 0.55 * uSnowP.w); alb = mix(alb, vec3(0.040, 0.066, 0.016) * (0.55 + 0.9 * hgt), moss * 0.46);
   // small variations leave one after the other with distance, the finest first, before their repeats could show as a weave
@@ -100,11 +101,11 @@ void main(){
   // beyond the drawn blades the ground takes the colour of its grass
   float gcov = uTufts * clamp(1.12 - forest * 1.15, 0.0, 1.0) * (1.0 - soil * 0.85) * (1.0 - rock) * (1.0 - shore) * (1.0 - smoothstep(430.0, 590.0, vP.y));
   float gk = gcov * smoothstep(5.0, 34.0, D), gn = max(gk, gcov * 0.62); // between the blades close by the ground is of their colour too, darker in the hollows
-  float tf = 0.5 + (n2.r - 0.5) * 0.24 * q3;
+  float tf = 0.5 + (n2.r - 0.5) * 0.15 * q3;
   if (q1 > 0.0) tf += (texture(uNoise, W * 0.41).g - 0.5) * 0.56 * q1;
-  if (q2 > 0.0) tf += (texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b - 0.5) * 0.44 * q2;
+  if (q2 > 0.0) tf += (texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b - 0.5) * 0.26 * q2;
   vec3 gav = mix(mix(uBlade0, uBlade1, 0.52), mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), 0.56) * uTintDry, clamp(dry * 0.80 + 0.05, 0.0, 1.0));
-  gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b) * mix(vec3(0.88, 1.03, 1.12), vec3(1.12, 1.0, 0.84), smoothstep(0.30, 0.70, n1.g)) * mix(0.30 + 1.05 * hgt, 1.0, smoothstep(8.0, 40.0, D));
+  gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b) * mix(vec3(0.88, 1.03, 1.12), vec3(1.12, 1.0, 0.84), smoothstep(0.30, 0.70, n1.g)) * mix(0.30 + 1.05 * hgt, 1.0, smoothstep(8.0, 40.0, D)); gav *= mix(1.0, det, 0.40 + 0.45 * smoothstep(8.0, 40.0, D)); // stems, seed heads and gaps go on beyond the drawn blades
   alb = mix(alb, gav, gn * 0.88);
   if (D > 80.0 && uSnowP.y < 0.5) { float sh1 = texture(uNoise, W * 0.031 + 0.9).r, sh2 = texture(uNoise, W * 0.117 + 0.35).g; alb = mix(alb, uCanopy * (1.2 + 1.6 * sh2), smoothstep(0.60, 0.72, sh1 * 0.52 + sh2 * 0.48) * smoothstep(80.0, 260.0, D) * (1.0 - smoothstep(1500.0, 3600.0, D)) * clamp(gcov + 0.25 * (1.0 - rock), 0.0, 1.0) * 0.62); } // low scrub on far slopes
 

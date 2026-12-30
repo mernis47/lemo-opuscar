@@ -361,7 +361,7 @@ export class Fauna {
   body(a) {
     if (a.body) return a.body; const s = a.sp, hide = this.kit(s.id); if (!hide) return null;
     if (s.bird) { a.body = new Bird(this.E, hide, s, a); return a.body; }
-    const look = { fur: s.fur, grain: s.grain, scale: a.scale, deep: s.deep, hue: s.hue, tone: (s.tone[this.season] || s.tone.any).slice() }; look.tone[0] *= a.tint; look.tone[1] *= a.tint; look.tone[2] *= a.tint; if (!a.male && s.horn) look.tone[3] *= 0.92;
+    const look = { fur: s.fur, grain: s.grain, scale: a.scale, deep: s.deep, hue: s.hue, even: s.even, tone: (s.tone[this.season] || s.tone.any).slice() }; look.tone[0] *= a.tint; look.tone[1] *= a.tint; look.tone[2] *= a.tint; if (!a.male && s.horn) look.tone[3] *= 0.92;
     if (s.horn && (a.male || s.horn.both)) { const q = hide.j.poll, lv = a.rack > 0.72 ? 2 : a.rack > 0.38 ? 1 : 0; look.horn = { geo: hornGeo(s.horn.kind, lv), size: mix(0.62, 1.12, a.rack) * (s.horn.scale || 1), at: [0, q[1] + s.horn.at[1] * s.h, q[2] + s.horn.at[2] * s.h], a: s.horn.a, b: s.horn.b }; }
     a.body = new Beast(this.E, hide, this.defs[s.id], look); a.body.rig.phase = a.seed; if (a.state === 'bed') a.body.rig.s.lie = 1; if (a.state === 'dead') a.want.dead = 1; for (const w of a.marks || []) a.body.wound(...w); return a.body;
   }
