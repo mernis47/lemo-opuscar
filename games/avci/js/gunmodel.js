@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.js';
 import { COMMON } from './glsl.js';
 
-export const MAT = { BLUE: 0, BLACK: 1, WOOD: 2, POLY: 3, GREEN: 4, TAN: 5, RUBBER: 6, GLASS: 7, STEEL: 8, LAM: 9, GREY: 10, BRASS: 11, DARKWOOD: 12, GLOVE: 13, CLOTH: 14, RED: 15 };
+export const MAT = { BLUE: 0, BLACK: 1, WOOD: 2, POLY: 3, GREEN: 4, TAN: 5, RUBBER: 6, GLASS: 7, STEEL: 8, LAM: 9, GREY: 10, BRASS: 11, DARKWOOD: 12, GLOVE: 13, CLOTH: 14, RED: 15, WHITE: 16, KNURL: 17 };
 const M = MAT;
 
 class Kit {
@@ -12,13 +12,13 @@ class Kit {
   quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
   // turned shape around an axis parallel to x: list of [x, r]
   lathe(prof, mat, o = {}) {
-    const { y = 0, z = 0, s = 18, flute = 0, a0 = 0 } = o; let prev = null;
+    const { y = 0, z = 0, s = 18, flute = 0, a0 = 0, inn = false } = o; let prev = null; // inn: the shape also turns inward, as the lip of a tube does
     for (let k = 0; k < prof.length; k++) {
       const [x, r] = prof[k], A = prof[Math.max(0, k - 1)], B = prof[Math.min(prof.length - 1, k + 1)];
       const sharp = o.hard ? 1 : 0, rows = sharp && k > 0 && k < prof.length - 1 ? 2 : 1;
       for (let q = 0; q < rows; q++) {
         const P = rows === 2 ? (q ? [prof[k], B] : [A, prof[k]]) : [A, B], dx = P[1][0] - P[0][0], dr = P[1][1] - P[0][1], l = Math.hypot(dx, dr) || 1, nx = -dr / l, nr = dx / l, row = [];
-        for (let j = 0; j <= s; j++) { const a = a0 + (j / s) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), rr = flute && k > 0 && k < prof.length - 1 ? r * (1 - 0.10 * Math.pow(Math.max(0, Math.cos(a * flute)), 3)) : r; row.push(this.v(x, y + c * rr, z + d * rr, nx * Math.sign(nr || 1), c * Math.abs(nr), d * Math.abs(nr), mat)); }
+        for (let j = 0; j <= s; j++) { const a = a0 + (j / s) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), rr = flute && k > 0 && k < prof.length - 1 ? r * (1 - 0.10 * Math.pow(Math.max(0, Math.cos(a * flute)), 3)) : r; const sg = inn ? 1 : Math.sign(nr || 1); row.push(this.v(x, y + c * rr, z + d * rr, nx * sg, c * nr * sg, d * nr * sg, mat)); }
         if (prev && !(rows === 2 && q === 1)) for (let j = 0; j < s; j++) this.quad(prev[j], prev[j + 1], row[j + 1], row[j]);
         prev = row;
       }
@@ -36,6 +36,28 @@ class Kit {
       if (prev) for (let j = 0; j < s; j++) (ax === 'y') ? this.quad(prev[j], row[j], row[j + 1], prev[j + 1]) : this.quad(prev[j], prev[j + 1], row[j + 1], row[j]);
       prev = row;
     }
+    return this;
+  }
+  // a grip ring or cap cut into flat ridges: every ridge catches the light by itself. ax 'x' lies along the barrel, 'y' up, 'z' sideways
+  knurl(ax, at, h, r, n, mat, depth = 0.05) {
+    const m = n * 2, P = (j, q) => { const a = (j / m) * 6.28319, rr = r * (j % 2 ? 1 - depth : 1), c = Math.cos(a) * rr, d = Math.sin(a) * rr; return ax === 'x' ? [at[0] + h * q, at[1] + c, at[2] + d] : ax === 'y' ? [at[0] + c, at[1] + h * q, at[2] + d] : [at[0] + c, at[1] + d, at[2] + h * q]; };
+    for (let j = 0; j < m; j++) { const A = P(j, 0), B = P(j + 1, 0), C = P(j + 1, 1), D = P(j, 1), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w = [D[0] - A[0], D[1] - A[1], D[2] - A[2]]; let x = u[1] * w[2] - u[2] * w[1], y = u[2] * w[0] - u[0] * w[2], z = u[0] * w[1] - u[1] * w[0]; const l = Math.hypot(x, y, z) || 1, mx = (A[0] + C[0]) / 2 - at[0] - (ax === 'x' ? h / 2 : 0), my = (A[1] + C[1]) / 2 - at[1] - (ax === 'y' ? h / 2 : 0), mz = (A[2] + C[2]) / 2 - at[2] - (ax === 'z' ? h / 2 : 0), s = x * mx + y * my + z * mz < 0 ? -1 : 1; x *= s / l; y *= s / l; z *= s / l; const k = [A, B, C, D].map((p) => this.v(...p, x, y, z, mat)); if (s > 0) this.quad(...k); else this.quad(k[3], k[2], k[1], k[0]); }
+    return this;
+  }
+  // a pane of glass, flat but with the normals of a dome. dir -1 looks back to the eye, 1 to the front
+  lens(x, y, R, dir, mat = MAT.GLASS) {
+    let prev = null; for (const q of [0, 0.35, 0.7, 1]) { const row = [], t = q * 0.5; for (let j = 0; j <= 28; j++) { const a = (j / 28) * 6.28319, c = Math.cos(a), d = Math.sin(a); row.push(this.v(x + dir * 0.0012 * (1 - q * q), y + c * R * q, d * R * q, dir * Math.cos(t), c * Math.sin(t), d * Math.sin(t), mat)); } if (prev) for (let j = 0; j < 28; j++) dir > 0 ? this.quad(prev[j], row[j], row[j + 1], prev[j + 1]) : this.quad(prev[j + 1], row[j + 1], row[j], prev[j]); prev = row; }
+    return this;
+  }
+  // a painted line on a round cap (axis y or z), n of them around it
+  ticks(ax, at, r, h, n, a0, a1) { const w = 0.00045; for (let k = 0; k < n; k++) { const a = a0 + ((a1 - a0) * k) / Math.max(1, n - 1), c = Math.cos(a), d = Math.sin(a), H = k % 5 ? h * 0.55 : h, P = (s, q) => ax === 'y' ? [at[0] + c * r - d * w * s, at[1] + q, at[2] + d * r + c * w * s] : [at[0] + c * r - d * w * s, at[1] + d * r + c * w * s, at[2] + q], N = ax === 'y' ? [c, 0, d] : [c, d, 0], q = [P(-1, 0), P(1, 0), P(1, H), P(-1, H)].map((p) => this.v(...p, ...N, MAT.WHITE)); this.quad(...q); this.quad(q[3], q[2], q[1], q[0]); } return this; }
+  // a finger, an arm, a sleeve: one smooth skin through points with a radius at each, round at both ends. fold(t, a) swells and creases it
+  limb(pts, rad, mat, o = {}) {
+    const { s = 14, seg = 14, fold = null, y1 = 1 } = o, V = (x, y, z) => new THREE.Vector3(x, y, z), c = new THREE.CatmullRomCurve3(pts.map((p) => V(...p))), n = pts.length - 1, st = [], g = (k) => rad[Math.max(0, Math.min(n, k))]; let U = null;
+    for (let i = 0; i <= seg; i++) { const t = i / seg, x = t * n, k = Math.min(n - 1, x | 0), f = x - k, a = g(k - 1), b = g(k), d = g(k + 1), e = g(k + 2), r = 0.5 * (2 * b + (d - a) * f + (2 * a - 5 * b + 4 * d - e) * f * f + (3 * b - a - 3 * d + e) * f * f * f), T = c.getTangent(t).normalize(); U = U || (Math.abs(T.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)); U = U.clone().addScaledVector(T, -U.dot(T)).normalize(); st.push({ p: c.getPoint(t), T, U, W: V(0, 0, 0).crossVectors(T, U), r, t }); }
+    const A = st[0], B = st[seg], cap = (q, d, ks) => ks.map((k) => ({ ...q, p: q.p.clone().addScaledVector(q.T, d * q.r * Math.sin(k)), r: q.r * Math.cos(k) })); const R = [...cap(A, -1, [1.57, 1.2, 0.75, 0.35]), ...st, ...cap(B, 1, [0.35, 0.75, 1.2, 1.57])];
+    const P = R.map((q) => { const row = []; for (let j = 0; j <= s; j++) { const a = (j / s) * 6.28319, k = q.r * (1 + (fold ? fold(q.t, a) : 0)); row.push(q.p.clone().addScaledVector(q.U, Math.cos(a) * k * y1).addScaledVector(q.W, Math.sin(a) * k)); } return row; }); let prev = null; const a = V(0, 0, 0), b = V(0, 0, 0), m = V(0, 0, 0), L = P.length - 1;
+    for (let i = 0; i <= L; i++) { const row = []; for (let j = 0; j <= s; j++) { a.subVectors(P[Math.min(L, i + 1)][j], P[Math.max(0, i - 1)][j]); b.subVectors(P[i][(j + 1) % s === 0 && j === s ? 1 : Math.min(s, j + 1)], P[i][j === 0 ? s - 1 : j - 1]); m.crossVectors(b, a); if (m.lengthSq() < 1e-14) m.copy(R[i].T).multiplyScalar(i < L / 2 ? -1 : 1); m.normalize(); const out = P[i][j].clone().sub(R[i].p); if (out.lengthSq() > 1e-10 && m.dot(out) < 0) m.negate(); row.push(this.v(P[i][j].x, P[i][j].y, P[i][j].z, m.x, m.y, m.z, mat)); } if (prev) for (let j = 0; j < s; j++) this.quad(prev[j], prev[j + 1], row[j + 1], row[j]); prev = row; }
     return this;
   }
   // block with softened edges; k slants the front and rear faces
@@ -168,7 +190,7 @@ function ahsap(K, G, k, sup) {
   action(K, G, { r: 0.0158, rail: false, ang: o.ang, out: o.out, km: o.km, m: o.steel ? M.STEEL : M.BLUE }); guard(K, -0.03, 0.045, -0.050, M.BLUE); if (o.mag) mag(K, o.mag[0], o.mag[1], o.mag[2], -0.04, 0.0125, M.BLUE, o.mag[2] < -0.1 ? 0.012 : 0.02);
   if (o.sight) { K.box(end - 0.028, end - 0.012, 0.006, 0.019, 0.0014, 0.0012, M.BLUE); K.curve([[end - 0.02, 0.007, -0.006], [end - 0.02, 0.022, -0.0085], [end - 0.02, 0.028, 0], [end - 0.02, 0.022, 0.0085], [end - 0.02, 0.007, 0.006]], 0.0012, M.BLUE, 5, 8); K.box(c + 0.05, c + 0.09, 0.014, 0.021, 0.0075, 0.0075, M.BLUE); }
   if (o.disc) K.peg('z', butt + 0.12, -0.075, 0.0212, 0.0012, 0.013, 0.013, M.BRASS, 16);
-  K.curve([[c + G.brl * 0.36, -0.044, -0.004], [0.10, -0.098, -0.014], [-0.08, -0.135, -0.016], [butt + 0.10, -0.130, -0.004]], 0.0036, M.CLOTH, 6, 14); // sling
+  K.limb([[c + G.brl * 0.36, -0.040, 0], [0.17, -0.120, 0.014], [-0.05, -0.168, 0.018], [butt + 0.17, -0.156, 0.010], [butt + 0.10, -0.122, 0]], [0.0115, 0.0115, 0.0115, 0.0115, 0.0115], M.GLOVE, { s: 10, seg: 26, y1: 0.13 }); // the sling, a flat strap
   K.box(-0.02, 0.05, 0.004, 0.030, 0.0030, 0.0030, M.BLUE, { z: -0.0195 }); K.box(0.0, 0.03, 0.028, 0.040, 0.012, 0.012, M.BLUE, { z: -0.008 });
   return { end, butt, ry: 0.0395, rx: 0.02, c };
 }
@@ -260,56 +282,85 @@ function buttFrame(K, butt, x, m, wood = 0, heavy = false) {
 // ---- scopes ------------------------------------------------------------------------------------------------------
 const GLASSES = { pu: { l: 0.168, t: 0.013, o: 0.0135, e: 0.0140, tur: 1 }, s6: { l: 0.315, t: 0.0130, o: 0.0245, e: 0.0190 }, s39: { l: 0.325, t: 0.0130, o: 0.0245, e: 0.0205 }, s412: { l: 0.352, t: 0.0150, o: 0.0295, e: 0.0215 }, s525: { l: 0.385, t: 0.0170, o: 0.0325, e: 0.0225 }, s636: { l: 0.420, t: 0.0175, o: 0.0325, e: 0.0235 }, ter: { l: 0.30, t: 0.0220, o: 0.0330, e: 0.0220, box: 1 } };
 export function addScope(K, id, x, y) {
-  const s = GLASSES[id] || GLASSES.pu, h = y + s.o + 0.006 > y + s.t + 0.010 ? y + s.o + 0.006 : y + s.t + 0.010, L = s.l, x0 = x - L * 0.46, m = M.BLACK; K.part = 6;
-  K.lathe([[x0, s.e * 0.9], [x0 + 0.002, s.e], [x0 + L * 0.16, s.e], [x0 + L * 0.21, s.e * 0.92], [x0 + L * 0.27, s.t], [x0 + L * 0.68, s.t], [x0 + L * 0.80, s.o], [x0 + L - 0.002, s.o], [x0 + L, s.o * 0.94], [x0 + L - 0.004, s.o * 0.86], [x0 + L - 0.03, s.o * 0.84]], m, { y: h, s: 26 });
-  K.lathe([[x0 + L - 0.0045, s.o * 0.865], [x0 + L - 0.003, 0]], M.GLASS, { y: h, s: 26 }); K.lathe([[x0 - 0.0002, 0], [x0 + 0.0008, s.e * 0.91]], M.GLASS, { y: h, s: 26 }); K.lathe([[x0 + L * 0.165, s.e * 1.04], [x0 + L * 0.205, s.e * 1.04]], M.RUBBER, { y: h, s: 24 });
-  const tx = x0 + L * 0.47; K.box(tx - 0.016, tx + 0.016, h - s.t * 1.05, h + s.t * 1.05, s.t * 1.06, s.t * 1.06, m); K.peg('y', tx, h + s.t, 0, 0.020, 0.0125, 0.0120, m, 22, 1); K.peg('z', tx, h, s.t, 0.018, 0.0120, 0.0115, m, 22, 1); if (id !== 'pu') K.peg('z', tx, h, -s.t, -0.015, 0.0125, 0.0120, m, 22, 1);
-  if (s.box) K.box(x0 + L * 0.30, x0 + L * 0.70, h - 0.026, h + 0.026, 0.026, 0.026, m);
-  for (const q of [0.33, 0.62]) { const rx = x0 + L * q; K.cyl(rx - 0.010, rx + 0.010, s.t + 0.0036, s.t + 0.0036, m, { y: h, s: 22 }); K.box(rx - 0.010, rx + 0.010, y - 0.001, h - s.t * 0.6, 0.0105, 0.0100, m); for (const z of [-1, 1]) K.peg('z', rx, y + 0.004, z * 0.0100, z * 0.0030, 0.0045, 0.0045, M.STEEL, 8); }
-  K.part = 0; return { y: h, x0 };
+  const s = GLASSES[id] || GLASSES.pu, h = y + s.o + 0.006 > y + s.t + 0.010 ? y + s.o + 0.006 : y + s.t + 0.010, L = s.l, x0 = x - L * 0.46, m = M.BLACK, pu = id === 'pu', X = (q) => x0 + L * q; K.part = 6;
+  // the tube: a rubber rim at the eye, the eyepiece, a grip ring for the zoom, the body, the bell
+  K.lathe([[x0 + 0.0085, s.e * 0.78], [x0 + 0.0020, s.e * 0.84], [x0 + 0.0002, s.e * 0.90], [x0 + 0.0003, s.e * 0.97], [x0 + 0.0022, s.e * 1.02], [x0 + 0.0100, s.e * 1.02], [x0 + 0.0112, s.e * 0.985]], M.RUBBER, { y: h, s: 32, inn: true });
+  K.lathe([[x0 + 0.0106, s.e * 0.97], [X(0.128), s.e * 0.985], [X(0.133), s.e * 0.93], [X(0.139), s.e * 0.93], [X(0.142), s.e * 0.98], [X(0.225), s.e * 0.95], [X(0.236), s.e * 0.88], [X(0.275), s.t], [X(0.68), s.t], [X(0.70), s.t * 1.03], [X(0.80), s.o * 0.985], [X(0.815), s.o], [X(0.965), s.o], [X(0.970), s.o * 0.975], [X(0.976), s.o * 0.975], [X(0.981), s.o * 1.01], [X(1) - 0.0012, s.o * 1.01], [X(1), s.o * 0.97]], m, { y: h, s: 32 }); K.lathe([[X(1) - 0.0008, s.o * 0.99], [X(1), s.o * 0.95], [X(1) - 0.002, s.o * 0.90], [X(1) - 0.016, s.o * 0.86]], m, { y: h, s: 32, inn: true });
+  K.lens(x0 + 0.0072, h, s.e * 0.80, -1); K.lens(X(1) - 0.0120, h, s.o * 0.875, 1);
+  if (!pu) { K.knurl('x', [X(0.150), h, 0], L * 0.050, s.e * 1.035, 30, M.KNURL, 0.045); for (const q of [0.150, 0.200]) K.lathe([[X(q), s.e * 0.94], [X(q) + (q < 0.17 ? -0.0004 : 0.0004), s.e * 1.0]], M.KNURL, { y: h, s: 32 }); K.box(X(0.236), X(0.236) + 0.0045, h + s.e * 0.86, h + s.e * 0.90, 0.0006, 0.0006, M.WHITE); }
+  // the saddle and its caps: a smooth foot, a ridged grip, a flat top with a coin slot, painted lines
+  const tx = X(0.47), st = s.t, cap = (ax, sg, r, H) => { const at = ax === 'y' ? [tx, h + st * 1.02, 0] : [tx, h, sg * st * 1.02], q = (d) => ax === 'y' ? [at[0], at[1] + d, 0] : [at[0], at[1], at[2] + sg * d]; K.peg(ax, ...q(0), sg * 0.0050, r * 1.10, r * 1.08, m, 26); K.ticks(ax, q(sg < 0 && ax === 'z' ? 0.0046 : 0.0018), r * 1.098, 0.0028, 21, 0.2, 6.0); K.knurl(ax, q(0.0050), sg * (H - 0.0070), r, 20, M.KNURL, 0.055); K.peg(ax, ...q(H - 0.0020), sg * 0.0020, r * 0.97, r * 0.93, m, 26); };
+  K.loft([[tx - 0.0195, h + st * 0.70, h - st * 0.70, st * 0.70, 3.4], [tx - 0.0150, h + st * 1.02, h - st * 1.02, st * 1.02, 4.6], [tx + 0.0150, h + st * 1.02, h - st * 1.02, st * 1.02, 4.6], [tx + 0.0195, h + st * 0.70, h - st * 0.70, st * 0.70, 3.4]], m, { sub: 3, s: 28 });
+  cap('y', 1, 0.0118, 0.0195); cap('z', 1, 0.0112, 0.0175); if (!pu) cap('z', -1, 0.0118, 0.0150);
+  if (s.box) K.box(X(0.30), X(0.70), h - 0.026, h + 0.026, 0.026, 0.026, m, { b: 0.003 });
+  for (const q of [0.33, 0.62]) { const rx = X(q), R = st + 0.0034; K.lathe([[rx - 0.0095, st * 0.99], [rx - 0.0095, R - 0.0008], [rx - 0.0087, R], [rx + 0.0087, R], [rx + 0.0095, R - 0.0008], [rx + 0.0095, st * 0.99]], m, { y: h, s: 30, hard: true }); K.loft([[rx - 0.0095, h - st * 0.5, y - 0.001, 0.0102, 6], [rx + 0.0095, h - st * 0.5, y - 0.001, 0.0102, 6]], m, { sub: 1, s: 20 }); for (const z of [-1, 1]) { K.box(rx - 0.0095, rx + 0.0095, h - 0.0034, h + 0.0034, 0.0030, 0.0030, m, { z: z * (R + 0.0012) }); for (const e of [-0.0050, 0.0050]) K.peg('y', rx + e, h + 0.0030, z * (R + 0.0014), 0.0013, 0.0019, 0.0018, M.STEEL, 10); K.peg('z', rx, y + 0.0045, z * 0.0100, z * 0.0030, 0.0048, 0.0046, M.STEEL, 14); } }
+  K.part = 0; return { y: h, x0, L, r: [s.e, s.t, s.o] };
 }
 
 const FAM = { ahsap, avci, sasi, yari, bullpup, amr };
 export function buildGun(gun, o = {}) {
   const G = { ...gun, len: gun.len / 1000, brl: gun.brl / 1000 }, K = new Kit(), [fam, k] = G.shape.split(':'), r = FAM[fam](K, G, k, o.supp);
   const sc = o.scope ? addScope(K, o.scope, r.rx, r.ry) : null; if (o.bipod && r.bip) bipod(K, r.bip[0], r.bip[1], r.big ? 0.27 : 0.23);
-  return { geo: K.geometry(), info: { ...r, eye: sc ? sc.y : 0.03, scopeX: sc ? sc.x0 : -0.05, muzzle: r.end } };
+  return { geo: K.geometry(), info: { ...r, eye: sc ? sc.y : 0.03, scopeX: sc ? sc.x0 : -0.05, muzzle: r.end, sc } };
 }
 
 // ---- material -----------------------------------------------------------------------------------------------------
-//             colour (linear)            metal rough pattern (0 none 1 wood 2 speckle 3 cloth 4 layers)
-export const TABLE = [[0.020, 0.022, 0.027, 0.9, 0.34, 0], [0.018, 0.018, 0.019, 0.55, 0.52, 2], [0.128, 0.060, 0.022, 0, 0.54, 1], [0.017, 0.017, 0.018, 0, 0.62, 2], [0.062, 0.070, 0.038, 0, 0.66, 2], [0.27, 0.205, 0.125, 0, 0.62, 2], [0.012, 0.012, 0.012, 0, 0.85, 0], [0.012, 0.02, 0.05, 0.2, 0.06, 0], [0.38, 0.38, 0.37, 0.95, 0.30, 0], [0.20, 0.12, 0.06, 0, 0.45, 4], [0.13, 0.13, 0.13, 0.8, 0.42, 2], [0.62, 0.42, 0.16, 0.95, 0.32, 0], [0.066, 0.031, 0.014, 0, 0.50, 1], [0.030, 0.029, 0.026, 0, 0.75, 3], [0.075, 0.078, 0.050, 0, 0.92, 3], [0.4, 0.02, 0.01, 0, 0.5, 0]];
+//             colour (linear)       metal rough pattern coat grain   pattern: 0 none 1 wood 2 speckle 3 cloth 4 layers 5 leather; coat: varnish or oil on top
+export const TABLE = [[0.080, 0.078, 0.080, 1, 0.26, 0, 0.30, 0.04], [0.030, 0.030, 0.031, 0.75, 0.45, 0, 0, 0.16], [0.122, 0.053, 0.0155, 0, 0.50, 1, 0.50, 0.04], [0.016, 0.016, 0.017, 0, 0.58, 2, 0, 0.32], [0.056, 0.066, 0.034, 0, 0.62, 2, 0, 0.32], [0.24, 0.180, 0.108, 0, 0.60, 2, 0, 0.30], [0.011, 0.011, 0.011, 0, 0.78, 0, 0, 0.14], [0.006, 0.008, 0.010, 0, 0.05, 0, 0, 0], [0.46, 0.45, 0.43, 1, 0.28, 0, 0, 0.03], [0.20, 0.12, 0.06, 0, 0.45, 4, 0.8, 0.02], [0.15, 0.15, 0.155, 1, 0.40, 0, 0, 0.10], [0.66, 0.44, 0.17, 1, 0.30, 0, 0, 0.02], [0.058, 0.028, 0.0115, 0, 0.48, 1, 0.55, 0.04], [0.026, 0.021, 0.017, 0, 0.56, 5, 0, 0.10], [0.060, 0.062, 0.036, 0, 0.92, 3, 0, 0], [0.4, 0.02, 0.01, 0, 0.5, 0, 0.4, 0], [0.62, 0.62, 0.58, 0, 0.6, 0, 0, 0], [0.024, 0.024, 0.026, 0.6, 0.44, 0, 0, 0.10]];
 const GV = /* glsl */ `
-in float aM; in float aT; out vec3 vP; out vec3 vN; out vec3 vO; flat out float vM; uniform vec4 uMove; uniform vec4 uMove2;
+in float aM; in float aT; out vec3 vP; out vec3 vN; out vec3 vO; out vec3 vR; out vec3 vQ; flat out float vM; flat out vec3 vL; uniform vec4 uMove; uniform vec4 uMove2; uniform mat4 uRoot; uniform mat3 uToWorld; uniform vec3 uSun;
 void main(){ vec3 p = position; float t = aT;
   if (t > 0.5 && t < 1.5) { float a = uMove.y, c = cos(a), s = sin(a); p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); p.x -= uMove.x; }
   else if (t > 1.5 && t < 2.5) p.x -= uMove.z; else if (t > 2.5 && t < 3.5) p.y -= uMove.w; else if (t > 4.5 && t < 5.5) { p = mix(p, vec3(p.x, p.y, p.z), 1.0); if (uMove2.x > 0.0) p *= 1.0 - uMove2.x; }
-  vO = position; vM = aM; vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+  vO = position; vM = aM; vQ = normal; vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vR = (uRoot * w).xyz; vL = normalize(mat3(uRoot) * (uSun * uToWorld)); vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const GF = /* glsl */ `
-precision highp float; in vec3 vP; in vec3 vN; in vec3 vO; flat in float vM; out vec4 outColor;
+precision highp float; in vec3 vP; in vec3 vN; in vec3 vO; in vec3 vR; in vec3 vQ; flat in float vM; flat in vec3 vL; out vec4 outColor;
 ${COMMON}
-uniform vec4 uTab[32]; uniform sampler2D uWood; uniform vec3 uEye; uniform mat3 uToWorld; uniform float uShade; uniform vec3 uKey; uniform float uStudio;
+uniform vec4 uTab[36]; uniform sampler2D uWood; uniform vec3 uEye; uniform mat3 uToWorld; uniform mat4 uRoot; uniform float uShade; uniform vec3 uKey; uniform vec4 uScp; uniform vec3 uScR; uniform vec3 uCamo[4];
 float D(float h, float a){ float q = h * h * (a * a - 1.0) + 1.0; return a * a / (PI * q * q); }
+// what a surface mirrors: the land below, the sky above; the rougher the surface, the softer the line between them
+vec3 world(vec3 R, float rough){ float w = 0.05 + rough * 0.70; vec3 s = mix(skyLut(normalize(vec3(R.x, max(R.y, 0.03), R.z))) * 1.15, ambient(vec3(0.0, 1.0, 0.0)) / PI, clamp(rough * 1.2, 0.0, 0.9)); return mix(uAmbDown * 0.24, s, smoothstep(0.08 - w, 0.12 + w, R.y)); }
+float rad(float u){ return u < 0.24 ? uScR.x : u < 0.72 ? uScR.y : uScR.z; }
+// the scope and the stock are simple round bars to the light: they throw a shadow on what lies behind them and keep the sky from what lies close
+float bar(vec3 p, vec2 c, float x0, float x1, float r0, bool sc){
+  vec2 q = c - p.yz, d = vL.yz; float dd = max(dot(d, d), 1e-4), t = dot(q, d) / dd; if (t < 0.004) return 1.0; float x = p.x + vL.x * t, r = sc ? rad((x - x0) / (x1 - x0)) : r0, soft = 0.0012 + t * 0.025;
+  return 1.0 - smoothstep(r + soft, r - soft, abs(q.x * d.y - q.y * d.x) / sqrt(dd)) * smoothstep(x0 - 0.004, x0 + 0.002, x) * smoothstep(x1 + 0.004, x1 - 0.002, x); }
+float under(vec3 p, vec3 n, vec2 c, float x0, float x1, float r0, bool sc){ vec2 q = c - p.yz; float l = length(q), r = sc ? rad((p.x - x0) / (x1 - x0)) : r0; return 1.0 - r / max(l, r) * max(dot(n.yz, q) / max(l, 1e-4), 0.0) * smoothstep(x0 - 0.03, x0 + 0.01, p.x) * smoothstep(x1 + 0.03, x1 - 0.01, p.x); }
 void main(){
-  int m = int(vM + 0.5); vec4 A = uTab[m * 2], Bq = uTab[m * 2 + 1]; vec3 alb = A.rgb; float metal = A.a, rough = Bq.x, pat = Bq.y; vec3 N = normalize(vN); vec3 v = normalize(uEye - vP); if (dot(N, v) < 0.0) N = -N;
-  vec2 u1 = vO.xy, u2 = vO.xz; float n = texture(uNoise, vO.xy * 9.0 + vO.z * 5.0).g, f = texture(uNoise, (vO.xy + vO.z) * 27.3).b * 0.5 + texture(uNoise, (vO.yx * vec2(1.0, 1.3) + vO.z) * 43.7 + 0.37).b * 0.5;
-  if (pat > 0.5 && pat < 1.5) { vec3 w = texture(uWood, vec2(vO.x * 1.15 + 0.2, (vO.y + vO.z * 0.6) * 3.4)).rgb; float l = dot(w, vec3(0.333)) / 0.163, str = texture(uNoise, vec2(vO.x * 0.9, (vO.y + vO.z * 0.7) * 21.0)).g; alb *= clamp(l * l * l, 0.3, 1.9) * (0.72 + 0.56 * str) * mix(vec3(1.0), w / max(l * 0.163, 0.05), 0.35); rough += (n - 0.5) * 0.16 + (0.5 - str) * 0.1; }
-  else if (pat > 3.5) { float k = vO.y * 260.0 + vO.z * 60.0 + (n - 0.5) * 1.4; float s = step(0.5, fract(k * 0.5)); alb = mix(vec3(0.125, 0.072, 0.038), vec3(0.066, 0.052, 0.036), s) * (0.75 + 0.5 * f); }
-  else if (pat > 2.5) { alb *= 0.6 + 0.8 * f; alb = mix(alb, alb * vec3(0.55, 0.5, 0.45), smoothstep(0.5, 0.6, n)); }
-  else if (pat > 1.5) { alb *= 0.82 + 0.36 * f; rough = clamp(rough + (f - 0.5) * 0.25, 0.1, 1.0); }
-  if (metal > 0.5) { alb *= 0.85 + 0.3 * n; rough = clamp(rough + (n - 0.5) * 0.18, 0.08, 1.0); }
-  vec3 Nw = uToWorld * N, Vw = uToWorld * v, L = uSun; vec3 F0 = mix(vec3(0.04), alb * 1.0 + 0.02 * metal, metal); vec3 dif = alb * (1.0 - metal);
-  float nv = max(dot(Nw, Vw), 0.02), a = rough * rough; vec3 col = vec3(0.0);
-  for (int i = 0; i < 2; i++) { vec3 lc = i == 0 ? uSunCol * uShade : uKey; vec3 ld = i == 0 ? L : normalize(uToWorld * vec3(-0.35, 0.8, 0.5)); float nl = max(dot(Nw, ld), 0.0); if (nl <= 0.0) continue; vec3 h = normalize(ld + Vw); float nh = max(dot(Nw, h), 0.0), vh = max(dot(Vw, h), 0.0); vec3 F = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0); float k = a * 0.5 + 0.0001; float G = 1.0 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k) * 4.0); col += lc * nl * (dif / PI + F * D(nh, max(a, 0.02)) * G * 1.0); }
-  vec3 R = reflect(-Vw, Nw); vec3 F = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - nv, 5.0);
-  vec3 env = R.y > 0.0 ? skyLut(normalize(vec3(R.x, max(R.y, 0.02), R.z))) * 1.2 : uAmbDown * 0.30; vec3 amb = ambient(R) / PI; env = mix(env, amb, clamp(rough * 1.25, 0.0, 1.0));
-  float ao = 0.55 + 0.45 * smoothstep(-0.7, 0.6, Nw.y); col += dif * ambient(Nw) * ao / PI + env * F * ao;
-  if (m == 7) col += skyLut(normalize(vec3(R.x, abs(R.y) + 0.05, R.z))) * vec3(0.30, 0.22, 0.42) * 0.8;
+  int m = int(vM + 0.5); vec4 A = uTab[m * 2], Bq = uTab[m * 2 + 1]; vec3 alb = A.rgb; float metal = A.a, rough = Bq.x, pat = Bq.y, coat = Bq.z; vec3 N = normalize(vN), v = normalize(uEye - vP); if (dot(N, v) < 0.0) N = -N; vec3 Vw = uToWorld * v;
   if (uThermal > 0.5) { outColor = vec4(vec3(0.10) / uExposure, 1.0); return; }
+  if (m == 7) { // coated glass: a dark tube, sky and land mirrored on its front and once more, faint and upside down, on the glass behind; close to the eye the bright round picture swims in
+    mat3 G = mat3(uRoot); vec3 Nw = uToWorld * N, N2 = uToWorld * (normalize(vec3(vQ.x, -vQ.yz * 0.8)) * G), R1 = reflect(-Vw, Nw), R2 = reflect(-Vw, normalize(dot(N2, Vw) < 0.0 ? -N2 : N2)), Vg = G * v; vec2 p = vQ.yz / 0.479; float q = length(p), nv = max(dot(Nw, Vw), 0.0);
+    vec3 c = uAmbSide * 0.004 + world(R1, 0.02) * mix(vec3(0.050, 0.075, 0.110), vec3(0.120, 0.060, 0.105), smoothstep(0.35, 1.0, q)) * (0.7 + 5.0 * pow(1.0 - nv, 4.0)) + world(R2, 0.10) * vec3(0.020, 0.042, 0.030);
+    if (vQ.x < 0.0) { vec2 o = p + Vg.yz / max(-Vg.x, 0.05) * 2.4; float e = smoothstep(0.42, 0.30, length(o)); c += mix(uAmbDown * 0.20, uAmbUp / PI, smoothstep(-0.10, 0.12, o.x)) * e * 0.75; }
+    c += uSunCol * uShade * (pow(max(dot(R1, uSun), 0.0), 900.0) * 0.7 + pow(max(dot(R2, uSun), 0.0), 500.0) * vec3(0.10, 0.22, 0.14)); c *= mix(1.0, 0.25, smoothstep(0.80, 1.0, q)); outColor = vec4(c, 1.0); return; }
+  float ck = length(fwidth(vQ)) / max(length(fwidth(vO)), 1e-6); // how sharply the surface bends: paint and blueing wear off there first
+  float n = texture(uNoise, vO.xy * 9.0 + vO.z * 5.0).g, f = texture(uNoise, (vO.xy + vO.z) * 27.3).b * 0.5 + texture(uNoise, (vO.yx * vec2(1.0, 1.3) + vO.z) * 43.7 + 0.37).b * 0.5; vec3 N0 = N, bump = vec3(0.0);
+  if (pat > 0.5 && pat < 1.5) { // walnut: broad figure, dark pores along the grain
+    vec3 w = texture(uWood, vec2(vO.x * 1.15 + 0.2, (vO.y + vO.z * 0.6) * 3.4)).rgb; float l = dot(w, vec3(0.333)) / 0.163, str = texture(uNoise, vec2(vO.x * 0.9, (vO.y + vO.z * 0.7) * 21.0)).g, por = texture(uNoise, vec2(vO.x * 6.0, (vO.y + vO.z * 0.7) * 88.0)).r; alb *= clamp(l * l * 0.6 + l * 0.4, 0.4, 1.7) * (0.80 + 0.40 * str) * mix(vec3(1.0), w / max(l * 0.163, 0.05), 0.35) * (1.0 - 0.45 * smoothstep(0.58, 0.74, por)); rough += (0.5 - str) * 0.1; }
+  else if (pat > 4.5) { float g1 = texture(uNoise, (vO.xy + vO.zx * 0.7) * 31.0).g, g2 = texture(uNoise, (vO.zy + vO.xz * 0.6) * 11.0 + 0.4).r; alb *= 0.65 + 0.7 * g1; rough += (0.5 - g1) * 0.25; bump = (texture(uNoise, (vO.xy + vO.z * 0.8) * 13.0).rgb - 0.5) * 0.55; alb *= 0.75 + 0.5 * g2; }
+  else if (pat > 3.5) { float k = vO.y * 330.0 + (n - 0.5) * 0.9, s = smoothstep(0.42, 0.50, abs(fract(k * 0.5) - 0.5) * 2.0), str = texture(uNoise, vec2(vO.x * 0.9, (vO.y + vO.z * 0.7) * 21.0)).g; alb = mix(vec3(0.150, 0.072, 0.026), vec3(0.074, 0.032, 0.012), s) * (0.70 + 0.6 * str); }
+  else if (pat > 2.5) { // printed cloth: four colours with sharp borders, soft creases, a fine square weave
+    vec2 c = vec2(vO.x + vO.y * 0.55, vO.z * 1.1 - vO.y * 0.62); float a1 = texture(uNoise, c * 2.7).r * 0.62 + texture(uNoise, c * 9.1 + 0.3).g * 0.38, b1 = texture(uNoise, c * 3.3 + 0.55).g * 0.62 + texture(uNoise, c * 10.7 + 0.1).r * 0.38, d1 = texture(uNoise, c * 4.4 + 0.2).b * 0.6 + texture(uNoise, c * 13.1 + 0.8).g * 0.4;
+    alb = uCamo[0]; alb = mix(alb, uCamo[1], smoothstep(0.500, 0.512, a1)); alb = mix(alb, uCamo[2], smoothstep(0.545, 0.557, b1)); alb = mix(alb, uCamo[3], smoothstep(0.590, 0.602, d1)); vec2 r = abs(fract(vec2(vO.x + vO.y, vO.z - vO.y) * 170.0) - 0.5); alb *= (0.80 + 0.4 * f) * (1.0 - 0.16 * smoothstep(0.40, 0.48, max(r.x, r.y))); bump = (texture(uNoise, c * 6.5 + 0.6).rgb - 0.5) * 0.75 + (texture(uNoise, c * 17.0).gbr - 0.5) * 0.30; }
+  else if (pat > 1.5) alb *= 0.84 + 0.32 * f;
+  if (metal > 0.5) { float sm = texture(uNoise, vO.xz * 3.1 + vO.y * 2.0).r; rough = clamp(rough + (sm - 0.5) * 0.10 + (f - 0.5) * 0.08, 0.10, 1.0); float ed = m == 8 || m == 11 ? 0.0 : smoothstep(260.0, 700.0, ck) * smoothstep(0.34, 0.66, f * 0.55 + n * 0.55); alb = mix(alb, vec3(0.30, 0.29, 0.28), ed * 0.5); rough = mix(rough, 0.30, ed); coat *= 1.0 - ed; }
+  { vec2 g1 = vO.xy * 41.0 + vO.z * 23.0, g2 = vO.zx * 39.0 + vO.y * 27.0; bump += (vec3(texture(uNoise, g1).rg, texture(uNoise, g2).g) - vec3(textureLod(uNoise, g1, 4.0).rg, textureLod(uNoise, g2, 4.0).g)) * Bq.w; } // only the fine grain, not the clouds in it N = normalize(N + bump - N * dot(N, bump));
+  vec3 Nw = uToWorld * N, Nc = uToWorld * N0, L = uSun, ng = mat3(uRoot) * N0; vec3 F0 = mix(vec3(0.04), alb, metal), dif = alb * (1.0 - metal);
+  float sh = 1.0, ao = 0.55 + 0.45 * smoothstep(-0.7, 0.6, Nw.y); if (uScp.w > 0.5) { vec2 c = vec2(uScp.z, 0.0); sh *= bar(vR, c, uScp.x, uScp.x + uScp.y, 0.0, true); ao *= 0.25 + 0.75 * under(vR, ng, c, uScp.x, uScp.x + uScp.y, 0.0, true); } if (m == 13 || m == 14) { vec2 c = vec2(-0.016, 0.0); sh *= bar(vR, c, -0.30, 0.52, 0.025, false); ao *= 0.15 + 0.85 * under(vR, ng, c, -0.30, 0.52, 0.027, false); }
+  float nv = max(dot(Nw, Vw), 0.02), a = rough * rough; vec3 col = vec3(0.0);
+  for (int i = 0; i < 2; i++) { vec3 lc = i == 0 ? uSunCol * uShade * sh : uKey; vec3 ld = i == 0 ? L : normalize(uToWorld * vec3(-0.35, 0.8, 0.5)); float nl = max(dot(Nw, ld), 0.0); if (nl <= 0.0) continue; vec3 h = normalize(ld + Vw); float nh = max(dot(Nw, h), 0.0), vh = max(dot(Vw, h), 0.0); vec3 F = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0); float k = a * 0.5 + 0.0001; float G = 1.0 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k) * 4.0); col += lc * nl * (dif / PI + F * D(nh, max(a, 0.02)) * G); if (coat > 0.0) col += lc * max(dot(Nc, ld), 0.0) * coat * 0.045 * min(D(max(dot(Nc, h), 0.0), 0.035), 30.0) * 0.6; }
+  vec3 R = reflect(-Vw, Nw), F = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - nv, 5.0);
+  col += dif * ambient(Nw) * ao / PI + world(R, rough) * F * ao; if (coat > 0.0) { float fc = (0.04 + 0.96 * pow(1.0 - max(dot(Nc, Vw), 0.0), 5.0)) * coat; col = mix(col, world(reflect(-Vw, Nc), 0.10) * ao, fc); }
+  if (pat > 2.5 && pat < 3.5) col += alb * ambient(Nw) * pow(1.0 - nv, 3.0) * 0.35 * ao; // loose fibres at the rim of the cloth
   outColor = vec4(col, 1.0);
 }`;
+// the hunter's sleeve: a plain jacket, or the suit bought for the season
+export const CAMO = { none: [[0.060, 0.060, 0.034], [0.053, 0.053, 0.031], [0.066, 0.063, 0.038], [0.045, 0.043, 0.027]], camoG: [[0.082, 0.098, 0.040], [0.034, 0.050, 0.020], [0.092, 0.066, 0.036], [0.020, 0.020, 0.013]], camoA: [[0.150, 0.100, 0.044], [0.075, 0.040, 0.018], [0.190, 0.098, 0.026], [0.028, 0.020, 0.013]], camoW: [[0.66, 0.68, 0.71], [0.50, 0.53, 0.57], [0.24, 0.25, 0.27], [0.10, 0.10, 0.10]] };
 export function gunMaterial(engine, wood) {
-  const tab = []; TABLE.forEach((t) => { tab.push(new THREE.Vector4(t[0], t[1], t[2], t[3]), new THREE.Vector4(t[4], t[5], 0, 0)); });
-  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GV, fragmentShader: GF, uniforms: { ...engine.U, uTab: { value: tab }, uWood: { value: wood }, uEye: { value: new THREE.Vector3() }, uToWorld: { value: new THREE.Matrix3() }, uShade: { value: 1 }, uKey: { value: new THREE.Vector3() }, uStudio: { value: 0 }, uMove: { value: new THREE.Vector4(0, 0, 0, 0) }, uMove2: { value: new THREE.Vector4(0, 0, 0, 0) } } });
+  const tab = []; TABLE.forEach((t) => { tab.push(new THREE.Vector4(t[0], t[1], t[2], t[3]), new THREE.Vector4(t[4], t[5], t[6], t[7])); });
+  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GV, fragmentShader: GF, uniforms: { ...engine.U, uTab: { value: tab }, uWood: { value: wood }, uEye: { value: new THREE.Vector3() }, uToWorld: { value: new THREE.Matrix3() }, uShade: { value: 1 }, uKey: { value: new THREE.Vector3() }, uRoot: { value: new THREE.Matrix4() }, uScp: { value: new THREE.Vector4() }, uScR: { value: new THREE.Vector3() }, uCamo: { value: CAMO.none.map((c) => new THREE.Vector3(...c)) }, uMove: { value: new THREE.Vector4(0, 0, 0, 0) }, uMove2: { value: new THREE.Vector4(0, 0, 0, 0) } } });
 }
+// what the shader has to know about the rifle: where the scope sits
+export function gunSet(mat, info) { const s = info.sc, U = mat.uniforms; if (s) { U.uScp.value.set(s.x0, s.L, s.y, 1); U.uScR.value.fromArray(s.r); } else U.uScp.value.set(0, 1, 0, 0); }
 export { Kit };

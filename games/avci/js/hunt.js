@@ -112,7 +112,7 @@ export class Hunt {
   // ------------------------------------------------------------------ equipment
   outfit() {
     const s = this.save.s, P = this.pl, g = this.gun = GUN[s.gun] || GUN.mosin, own = (k) => !!s.gear[k]; let sc = SCOPE[s.scope[g.id]]; if (!sc || !s.scopes.includes(sc.id)) sc = SCOPE[s.scopes[0]]; this.scope = sc; this.zoom = cl(this.zoom || 0, sc.zoom[0], sc.zoom[1]); if (!this.zoomSet) this.zoom = Math.min(sc.zoom[1], Math.max(sc.zoom[0], 6)); const kit = { scope: sc, supp: own('supp') && s.use.supp, bipod: own('bipod') && s.use.bipod };
-    s.ammo = s.ammo || {}; this.wp.equip(g, kit, Math.min(g.mag, s.ammo[g.id] ?? g.mag)); if (this.wp.mag <= 0) this.wp.mag = g.mag; const sea = this.world.S.id; P.camo = GEAR.some((q) => q.camo && q.camo.includes(sea) && own(q.id)) ? 0.72 : 1; P.boots = own('boots'); P.bipod = kit.bipod; P.steady = 1 - 0.12 * s.perks.hands; P.air = 1 + 0.18 * s.perks.lungs; P.sneak = 1 - 0.12 * s.perks.steps;
+    s.ammo = s.ammo || {}; this.wp.equip(g, kit, Math.min(g.mag, s.ammo[g.id] ?? g.mag)); if (this.wp.mag <= 0) this.wp.mag = g.mag; const sea = this.world.S.id; const suit = GEAR.find((q) => q.camo && q.camo.includes(sea) && own(q.id)); P.camo = suit ? 0.72 : 1; this.wp.dress(suit?.id); P.boots = own('boots'); P.bipod = kit.bipod; P.steady = 1 - 0.12 * s.perks.hands; P.air = 1 + 0.18 * s.perks.lungs; P.sneak = 1 - 0.12 * s.perks.steps;
     s.zero = s.zero || {}; this.setZero(s.zero[g.id] || 100);
   }
   setZero(z) { const g = this.gun; z = ZEROS.filter((q) => q <= Math.max(200, g.range)).reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)); this.save.s.zero[g.id] = z; this.solveT = this.world.temperature(); this.wp.solve(z, this.solveT, Math.max(0, this.pl.y)); }
