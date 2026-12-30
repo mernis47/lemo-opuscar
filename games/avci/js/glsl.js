@@ -14,9 +14,10 @@ uniform sampler2D uNoise;
 uniform vec4 uFog;        // haze density, blue share, mist density, height the mist lies at
 uniform float uTime;
 uniform vec4 uWind;       // direction x z, strength, gust phase
-uniform float uClip;      // reflection pass: drop everything under the water
 uniform float uThermal;
 uniform float uExposure;
+uniform vec4 uCs; uniform vec3 uRoof; // light that has come through the leaves of a wood
+         // shadows of clouds: shift, strength, how much sky is open
 
 vec3 skyLut(vec3 d){
   float y = clamp(d.y, -1.0, 1.0);
@@ -45,6 +46,12 @@ vec3 haze(vec3 col, vec3 p){
   vec3 hd = normalize(vec3(dir.x, max(dir.y, 0.0) * 0.6 + 0.03, dir.z));
   vec3 air = skyLut(hd);
   return col * T + air * (1.0 - T);
+}
+// sun that comes through the clouds at a place: asked at the corners of a shape, for the shadows are hundreds of metres wide
+float cloudSun(vec3 p){
+  if (uCs.z < 0.01) return 1.0; vec2 q = (p.xz + uOrg + uSun.xz / max(uSun.y, 0.25) * (300.0 - p.y)) * 0.0011 + uCs.xy;
+  float n = textureLod(uNoise, q, 0.0).r * 0.62 + textureLod(uNoise, q * 3.0 + 0.37, 0.0).g * 0.38;
+  return 1.0 - uCs.z * smoothstep(uCs.w, uCs.w + 0.10, n);
 }
 vec3 thermal(vec3 c, float heat){
   float l = dot(c, vec3(0.3, 0.6, 0.1));

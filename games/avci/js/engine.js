@@ -17,7 +17,19 @@ void main(){
   vec3 c = texture(tSrc, vUv + uTx * vec2(-1.0, -1.0)).rgb + texture(tSrc, vUv + uTx * vec2(1.0, -1.0)).rgb + texture(tSrc, vUv + uTx * vec2(-1.0, 1.0)).rgb + texture(tSrc, vUv + uTx * vec2(1.0, 1.0)).rgb;
   c *= 0.25; c = min(c, vec3(60.0));
   if (uTh > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(uTh * 0.55, uTh * 2.2, l); }
-  o = vec4(c, 1.0);
+  o = vec4(c, (texture(tSrc, vUv + uTx * vec2(-1.0, -1.0)).a + texture(tSrc, vUv + uTx * vec2(1.0, 1.0)).a) * 0.5); // alpha: 0 where the open sky is seen
+}`;
+// light that falls through gaps: every point looks along the line to the sun and counts how much open sky lies on it
+const SHAFT = /* glsl */ `
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tSrc; uniform vec2 uAt; uniform vec3 uK; // sun on the screen; length of the way, first pass, width of the picture
+void main(){
+  vec2 q = (uAt - vUv) * uK.x; float s = 0.0, w = 0.0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  for (int i = 0; i < 12; i++) {
+    vec2 p = vUv + q * (float(i) + j) / 12.0; float k = 1.0 - 0.45 * float(i) / 12.0, a;
+    if (uK.y > 0.5) { vec2 e = (p - uAt) * vec2(uK.z, 1.0); vec2 b = smoothstep(vec2(-0.02), vec2(0.04), p) * smoothstep(vec2(1.02), vec2(0.96), p); a = clamp(1.0 - texture(tSrc, p).a, 0.0, 1.0) * exp(-dot(e, e) * 2.6) * mix(0.55, 1.0, b.x * b.y); } else a = texture(tSrc, p).r;
+    s += a * k; w += k;
+  }
+  o = vec4(s / w, 0.0, 0.0, 1.0);
 }`;
 const BLUR = /* glsl */ `
 precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tSrc; uniform vec2 uTx;
@@ -29,7 +41,7 @@ void main(){
 const COMP = /* glsl */ `
 precision highp float; in vec2 vUv; out vec4 o;
 uniform sampler2D tScene; uniform sampler2D tBloom;
-uniform float uExp; uniform float uBloom; uniform vec4 uScope; uniform vec4 uScopeOff; uniform vec3 uHurt; uniform float uSat; uniform vec3 uGrade; uniform float uTherm; uniform float uFade; uniform float uAspect; uniform vec4 uRush; uniform float uWhite; uniform float uPhase;
+uniform float uExp; uniform float uBloom; uniform vec4 uScope; uniform vec4 uScopeOff; uniform vec3 uHurt; uniform float uSat; uniform vec3 uGrade; uniform float uTherm; uniform float uFade; uniform float uAspect; uniform vec4 uRush; uniform float uWhite; uniform float uPhase; uniform sampler2D tShaft; uniform vec3 uShaft; uniform vec3 uCool; uniform vec3 uWarm; uniform float uPunch;
 vec3 agx(vec3 v){ // filmic curve close to AgX "medium high contrast"
   const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
   const mat3 I = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
@@ -56,9 +68,12 @@ void main(){
     vec2 q = uv - uRush.xy; float r = length(q * vec2(uAspect, 1.0)); uv += q / max(r, 1e-3) * sin(r * 46.0 - uPhase) * 0.0012 * uRush.w * smoothstep(0.12, 0.6, r); float k = uRush.z * smoothstep(0.10, 0.85, r); c = vec3(0.0); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); for (int i = 0; i < 9; i++) c += texture(tScene, uv - q * k * (float(i) + j) / 9.0).rgb; c /= 9.0;
   } else c = texture(tScene, uv).rgb;
   c += texture(tBloom, uv).rgb * uBloom;
+  if (uShaft.r > 0.0) { float s = texture(tShaft, uv).r; c += uShaft * s * s * (1.6 - 0.6 * s); }
   c *= uExp;
   if (uTherm > 0.5) { float l = clamp(dot(c, vec3(0.333)), 0.0, 1.0); c = vec3(l) * vec3(0.93, 1.0, 0.97); c = pow(c, vec3(1.7)); }
-  else { c = agx(c); c *= uGrade; }
+  else { // film: cool shade, warm light, a little more depth in the middle tones
+    c = agx(c) * uGrade; float y = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(uCool, uWarm, smoothstep(0.02, 0.42, y));
+    vec3 g = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); g = min(g, vec3(1.0)); g = mix(g, g * g * (3.0 - 2.0 * g), uPunch); c = pow(g, vec3(2.2)); }
   c = mix(vec3(0.0), c, mask);
   vec2 v = vUv - 0.5; float vig = 1.0 - dot(v, v) * 0.42 * (1.0 - uScope.w); c *= vig;
   if (uScope.w > 0.001) {
@@ -109,22 +124,24 @@ export class Engine {
       uSun: { value: new THREE.Vector3(0.4, 0.7, 0.3).normalize() }, uSunCol: { value: new THREE.Vector3(10, 9, 8) },
       uAmbUp: { value: new THREE.Vector3(1, 1.3, 2) }, uAmbSide: { value: new THREE.Vector3(1, 1.1, 1.2) }, uAmbDown: { value: new THREE.Vector3(0.4, 0.4, 0.3) },
       uCam: { value: new THREE.Vector3() }, uOrg: { value: new THREE.Vector2() }, uSkyLut: { value: null }, uNoise: { value: null },
-      uFog: { value: new THREE.Vector4(6e-5, 1, 0, 18) }, uTime: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0.4, 0) }, uClip: { value: -1e4 }, uThermal: { value: 0 }, uExposure: { value: 1 },
+      uFog: { value: new THREE.Vector4(6e-5, 1, 0, 18) }, uTime: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0.4, 0) }, uThermal: { value: 0 }, uExposure: { value: 1 }, uCs: { value: new THREE.Vector4(0, 0, 0, 0.5) }, uRoof: { value: new THREE.Vector3(0.6, 0.68, 0.5) },
       uSh0: { value: null }, uSh1: { value: null }, uShM0: { value: I() }, uShM1: { value: I() }, uShP: { value: new THREE.Vector4(1 / 1024, 1 / 1024, 1, 0) }
     };
     this.fsCam = new THREE.Camera(); this.fsScene = new THREE.Scene();
     this.fsMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.fsMesh.frustumCulled = false; this.fsScene.add(this.fsMesh);
     const mk = (f, u) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
     this.mDown = mk(DOWN, { tSrc: { value: null }, uTx: { value: new THREE.Vector2() }, uTh: { value: 0 } });
+    this.mShaft = mk(SHAFT, { tSrc: { value: null }, uAt: { value: new THREE.Vector2() }, uK: { value: new THREE.Vector3() } });
     this.mBlur = mk(BLUR, { tSrc: { value: null }, uTx: { value: new THREE.Vector2() } });
     this.C = {
       tScene: { value: null }, tBloom: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.05 },
       uScope: { value: new THREE.Vector4(0, 0, 0.5, 0) }, uScopeOff: { value: new THREE.Vector4() }, uHurt: { value: new THREE.Vector3() }, uSat: { value: 1.12 }, uGrade: { value: new THREE.Vector3(1, 1, 1) },
-      uTherm: { value: 0 }, uFade: { value: 1 }, uAspect: { value: 1 }, uRush: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uWhite: { value: 0 }, uPhase: { value: 0 }
+      uTherm: { value: 0 }, uFade: { value: 1 }, uAspect: { value: 1 }, uRush: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uWhite: { value: 0 }, uPhase: { value: 0 }, tShaft: { value: null }, uShaft: { value: new THREE.Vector3() }, uCool: { value: new THREE.Vector3(1, 1, 1) }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uPunch: { value: 0.2 }
     };
     this.mComp = mk(COMP, this.C);
     this.L = { tSrc: { value: null }, uSize: { value: new THREE.Vector2() }, uEdge: { value: 1.5 }, uTime: this.U.uTime, uGrain: { value: 0.007 } }; this.mLast = mk(LAST, this.L);
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
+    this.C.tShaft.value = this.black; this.rays = 0; this.cut = new THREE.Plane(); this.cutV = new THREE.Vector4(); this.cutQ = new THREE.Vector4(); this.at = new THREE.Vector4();
     this.shCam = [0, 1].map(() => { const c = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900); c.layers.set(LAYER.SHADOW); return c; });
     this.shFocus = null;
     this.scale = 1; this.frame = 0; this.msaaOk = this.probe();
@@ -162,11 +179,12 @@ export class Engine {
     this.r.setSize(W, H, false);
     const rw = Math.max(2, Math.round(w * dpr * cap)), rh = Math.max(2, Math.round(h * dpr * cap));
     if (this.rt && this.rt.width === rw && this.rt.height === rh) return;
-    this.rt?.dispose(); this.ldr?.dispose(); this.b1?.dispose(); this.b2?.dispose(); this.b3?.dispose(); this.mir?.dispose();
+    this.rt?.dispose(); this.ldr?.dispose(); this.b1?.dispose(); this.b2?.dispose(); this.b3?.dispose(); this.s1?.dispose(); this.s2?.dispose(); this.mir?.dispose();
     this.rt = new THREE.WebGLRenderTarget(rw, rh, { type: THREE.HalfFloatType, samples: this.q.msaa, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, resolveDepthBuffer: false });
     this.ldr = new THREE.WebGLRenderTarget(rw, rh, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     const bw = Math.max(2, rw >> 2), bh = Math.max(2, rh >> 2), o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
     this.b1 = new THREE.WebGLRenderTarget(bw, bh, o); this.b2 = new THREE.WebGLRenderTarget(bw >> 1, bh >> 1, o); this.b3 = new THREE.WebGLRenderTarget(bw >> 1, bh >> 1, o);
+    this.s1 = new THREE.WebGLRenderTarget(bw >> 1, bh >> 1, o); this.s2 = new THREE.WebGLRenderTarget(bw >> 1, bh >> 1, o);
     this.mir = this.q.mirror ? new THREE.WebGLRenderTarget(Math.max(2, Math.round(rw * this.q.mirror)), Math.max(2, Math.round(rh * this.q.mirror)), { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true }) : null;
     this.L.uSize.value.set(rw, rh); this.C.uAspect.value = w / h;
     this.cam.aspect = this.viewCam.aspect = this.mirCam.aspect = w / h;
@@ -207,13 +225,14 @@ export class Engine {
     m.position.set(c.position.x, 2 * waterY - c.position.y, c.position.z);
     const f = new THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
     f.y *= -1; u.y *= -1;
-    // a mirrored view keeps its up vector; the picture is flipped back when sampled
+    // left and right stay as they are, top and bottom change places: the water looks each of its points up where this camera sees it
     const mm = new THREE.Matrix4().lookAt(new THREE.Vector3(), f, u.negate());
     m.quaternion.setFromRotationMatrix(mm); m.updateMatrixWorld();
     m.layers.set(LAYER.MAIN);
-    this.U.uClip.value = waterY - 0.05;
+    // the near plane is tilted onto the water: what lies under it is cut off without any shader having to ask, so hidden points cost nothing
+    const p = m.projectionMatrix.elements, v = this.cutV, q = this.cutQ, pl = this.cut.setComponents(0, 1, 0, 0.05 - waterY).applyMatrix4(m.matrixWorldInverse); v.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
+    q.set((Math.sign(v.x) + p[8]) / p[0], (Math.sign(v.y) + p[9]) / p[5], -1, (1 + p[10]) / p[14]); v.multiplyScalar(2 / v.dot(q)); p[2] = v.x; p[6] = v.y; p[10] = v.z + 1; p[14] = v.w;
     this.r.setRenderTarget(this.mir); this.r.clear(true, true, false); this.r.render(this.scene, m);
-    this.U.uClip.value = -1e4;
     this.mirVP = this.mirVP || new THREE.Matrix4();
     this.mirVP.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse);
   }
@@ -239,9 +258,17 @@ export class Engine {
         this.mBlur.uniforms.tSrc.value = this.b2.texture; this.mBlur.uniforms.uTx.value.set((1 + i) / this.b2.width, 0); this.pass(this.mBlur, this.b3);
         this.mBlur.uniforms.tSrc.value = this.b3.texture; this.mBlur.uniforms.uTx.value.set(0, (1 + i) / this.b2.height); this.pass(this.mBlur, this.b2);
       }
-      this.C.tBloom.value = this.b2.texture;
-    } else this.C.tBloom.value = this.black;
+      this.C.tBloom.value = this.b2.texture; this.shafts();
+    } else { this.C.tBloom.value = this.black; this.C.uShaft.value.set(0, 0, 0); }
     this.show();
+  }
+
+  // rays of the sun, while it stands in front of the hunter. rays: how much the air shows them (world.js)
+  shafts() {
+    const s = this.U.uSun.value, a = this.at.set(s.x, s.y, s.z, 0).applyMatrix4(this.cam.matrixWorldInverse), f = -a.z, C = this.C.uShaft.value; if (!(this.rays > 0) || f < 0.12) { C.set(0, 0, 0); return; }
+    const e = this.cam.projectionMatrix.elements, x = 0.5 + 0.5 * (a.x * e[0]) / f, y = 0.5 + 0.5 * (a.y * e[5]) / f, off = Math.max(0, -x, x - 1, -y, y - 1), k = this.rays * Math.min(1, (f - 0.12) / 0.4) * Math.max(0, 1 - off / 0.6); if (k <= 0.002) { C.set(0, 0, 0); return; }
+    const u = this.mShaft.uniforms; u.uAt.value.set(x, y); u.tSrc.value = this.b1.texture; u.uK.value.set(0.92, 1, this.C.uAspect.value); this.pass(this.mShaft, this.s1); u.tSrc.value = this.s1.texture; u.uK.value.set(0.92 / 12, 0, 1); this.pass(this.mShaft, this.s2);
+    this.C.tShaft.value = this.s2.texture; C.copy(this.U.uSunCol.value).multiplyScalar(k);
   }
 
   // grade the finished picture and put it on the screen

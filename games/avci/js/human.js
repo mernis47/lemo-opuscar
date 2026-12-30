@@ -43,7 +43,7 @@ ${SHADOW}
 uniform sampler2D uTex; uniform vec4 uSnowB;
 ${LIT}
 void main(){
-  if (vP.y < uClip) discard; vec3 N = normalize(vN), rn = normalize(vRn), v = normalize(uCam - vP);
+  vec3 N = normalize(vN), rn = normalize(vRn), v = normalize(uCam - vP);
   // the picture is seen from the front (left half) and from behind (right half); the sides take the colour of the shape itself
   vec3 tex = texture(uTex, vec2(clamp(vT.x, 0.004, 0.996) * 0.5 + (rn.z < 0.0 ? 0.5 : 0.0), vT.y)).rgb, alb = mix(vC.rgb * vC.rgb, tex, smoothstep(0.16, 0.5, abs(rn.z)));
   float n = texture(uNoise, vR.xy * 7.0 + vR.z * 3.7).g, f = texture(uNoise, vR.zy * 31.0 + vR.x * 23.0).b; alb *= (0.86 + 0.28 * n) * (0.90 + 0.2 * f);
@@ -60,7 +60,7 @@ ${COMMON}
 ${SHADOW}
 uniform vec4 uTab[16];
 ${LIT}
-void main(){ if (vP.y < uClip) discard; vec4 A = uTab[int(vM + 0.5)]; vec3 N = normalize(vN), v = normalize(uCam - vP); if (dot(N, v) < 0.0) N = -N; float n = texture(uNoise, vR.xy * vec2(3.0, 21.0) + vR.z * 5.0).g;
+void main(){ vec4 A = uTab[int(vM + 0.5)]; vec3 N = normalize(vN), v = normalize(uCam - vP); if (dot(N, v) < 0.0) N = -N; float n = texture(uNoise, vR.xy * vec2(3.0, 21.0) + vR.z * 5.0).g;
   vec3 alb = A.rgb * (0.7 + 0.6 * n) + 0.012; if (uThermal > 0.5) { outColor = vec4(thermal(alb, 0.12), 1.0); return; } outColor = vec4(air(lit(alb, N, v, mix(0.02, 0.16, A.a), 42.0)), 1.0); }`;
 const GSV = 'void main(){ gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }';
 

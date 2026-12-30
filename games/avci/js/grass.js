@@ -18,6 +18,7 @@ in vec4 iB;  // turn / pi, ground slope x z
 in vec4 iC;  // tint, dryness, height left by poor soil
 ${COMMON}
 ${SHADOW}
+uniform float uStalk;   // how many tufts carry a dry stalk
 uniform vec4 uGr;       // fade start, fade end, height, amount of flowers
 uniform vec4 uGs;       // all tufts stand up to here, half width, half width per metre that still fills a pixel, blades are straight from here
 uniform float uEff; uniform float uNearCut; uniform vec4 uBlk; uniform float uSnowG; uniform vec4 uBeast[${BEASTS}];
@@ -31,7 +32,7 @@ void main(){
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0);
   if (fade < 0.02) return;
   float turn = iB.x * PI, c = cos(turn), s = sin(turn), dry = iC.y;
-  vec2 o = vec2(c * aB.x - s * aB.y, s * aB.x + c * aB.y) * sz;
+  float wide = sqrt(clamp(d / uGs.x, 1.0, 7.0)); vec2 o = vec2(c * aB.x - s * aB.y, s * aB.x + c * aB.y) * sz * wide; // further off fewer tufts are drawn, but they spread wider: the meadow stays full
   float h = aB.w * uGr.z * sz * fade * iC.z * (1.0 + dry * 0.25);
   h *= smoothstep(uNearCut * 0.45, uNearCut, distance(b.xz + o, uCam.xz) + step(1.2, uCam.y - b.y) * 9.0);
   for (int i = 0; i < ${BEASTS}; i++) h *= 1.0 - uBeast[i].w * smoothstep(uBeast[i].z, uBeast[i].z * 0.55, distance(b.xz, uBeast[i].xy)); // trodden down around an animal
@@ -44,24 +45,34 @@ void main(){
   float w = uWind.z * (0.18 + 0.62 * gust * gust) + 0.014 * sin(uTime * 1.3 + W.x * 0.9000663 + aB.x * 9.0) * (0.3 + uWind.z) * (1.0 - far); // slow waves, no quivering
   vec2 lean = fd * aC.z + uWind.xy * w * 0.95; float ll = min(length(lean), 1.05); lean = lean / max(length(lean), 1e-3) * ll;
   vec3 p = b + vec3(o.x, -(iB.y * o.x + iB.z * o.y), o.y);
-  float dv = max(0.0, -(viewMatrix * vec4(b, 1.0)).z), wd = max(uGs.y * (0.78 + 0.44 * fract(aB.z * 3.7)) * (0.6 + 0.4 * sz), dv * uGs.z), fl = 0.0; // depth from the camera itself: the bullet's view stands far from the hunter's eye
-  if (aC.w > 0.5) { // a flower head on its stem, only on some tufts
-    fl = step(1.0 - uGr.w * 0.42, fract(iC.x * 17.3)) * smoothstep(0.35, 0.6, iC.z); float near = 1.0 - smoothstep(19.0, 36.0, d); if (fl < 0.5 || near < 0.02) return;
-    float a = (aC.w - 2.0) * 0.6283185, r = aC.w < 1.5 ? 0.0 : max(0.0135 * (0.8 + iC.x), dv * uGs.z * 1.25) * near * (mod(aC.w, 2.0) < 0.5 ? 1.0 : 0.62), hh = h * 1.12;
-    p.y += hh * (1.0 - ll * ll * 0.4); p.xz += lean * hh * 0.8; vec2 q = vec2(cos(a), sin(a)) * r; p += vec3(vr.x * q.x, q.y * 0.85, vr.y * q.x);
+  float dv = max(0.0, -(viewMatrix * vec4(b, 1.0)).z), wd = max(uGs.y * (0.78 + 0.44 * fract(aB.z * 3.7)) * (0.6 + 0.4 * sz) * sqrt(wide), dv * uGs.z), fl = 0.0; vec4 pt = vec4(textureLod(uNoise, W * 0.0137 + 0.31, 0.0).g, textureLod(uNoise, W * 0.0205, 0.0).gb, 0.0); // patches: tone of the green, where flowers grow, and which ones
+  float kd = 0.0, code = aC.w; // depth from the camera itself: the bullet's view stands far from the hunter's eye
+  if (code > 39.5) { // a dry stalk with its seed head
+    float near = 1.0 - smoothstep(17.0, 32.0, d); if (step(1.0 - uStalk, fract(iC.x * 53.7 + 0.13)) * smoothstep(0.25, 0.5, iC.z) * near < 0.02) return;
+    float H = h * 1.75; p.xz += lean * H * 0.42 * t * t + vr * aC.y * max(code > 40.5 ? 0.0052 : 0.0018, dv * uGs.z * (code > 40.5 ? 1.2 : 0.62)) * near; p.y += H * t * near; fl = 2.0;
+  } else if (code > 0.5) { // a flower, only on some tufts: it looks up and a little toward the light
+    fl = step(1.0 - uGr.w * 1.05 * smoothstep(0.44, 0.66, pt.y), fract(iC.x * 17.3)) * smoothstep(0.35, 0.6, iC.z); float near = 1.0 - smoothstep(19.0, 36.0, d); if (fl < 0.5 || near < 0.02) return;
+    kd = pt.z + (fract(iC.x * 41.0) - 0.5) * 0.16; float hh = h * 1.12, disc = step(19.5, code), a = (disc > 0.5 ? (code - 20.0) * 1.0471976 : (code - 2.0) * (uGs.w > d ? 0.5235988 : 0.6283185)), lobe = kd > 0.60 ? 0.62 : 0.84;
+    float r = code < 1.5 ? 0.0 : max(0.0125 * (0.75 + 0.9 * iC.x), dv * uGs.z * 1.25) * near * (disc > 0.5 ? 0.36 : mod(code, 2.0) < 0.5 ? 1.0 : lobe);
+    p.y += hh * (1.0 - ll * ll * 0.4); p.xz += lean * hh * 0.8; vec2 q = vec2(cos(a), sin(a)) * r, vh = normalize(uCam.xz - b.xz + 1e-4);
+    p += vec3(vr.x, 0.0, vr.y) * q.x + normalize(vec3(-vh.x, 0.95, -vh.y)) * q.y + normalize(vec3(vh.x * 0.95, 1.0, vh.y * 0.95)) * (disc > 0.5 || code < 1.5 ? 0.0035 : r * 0.22);
   } else { // bent near by, straight from where the simpler shape takes over
     float m = smoothstep(uGs.w * 0.70, uGs.w * 0.96, d);
     p.xz += sd * aC.y * wd * mix(1.0 - t * t, 1.0 - t, m) + lean * h * mix(t * t, t, m); p.y += h * t * (1.0 - 0.42 * ll * ll * mix(t, 1.0, m));
   }
   vec3 N = normalize(vec3(iB.y, 1.0, iB.z) + vec3(fd.x, 0.0, fd.y) * 0.34 * (1.0 - dry * 0.3) * (1.0 - far));
-  float sh = sunShadow(b + vec3(o.x, h * t + 0.05, o.y), vec3(0.0, 1.0, 0.0));
+  float sh = sunShadow(b + vec3(o.x, h * t + 0.05, o.y), vec3(0.0, 1.0, 0.0)) * cloudSun(b);
   vec3 alb;
-  if (fl > 0.5) { float k = fract(iC.x * 41.0); alb = aC.w < 1.5 ? vec3(0.55, 0.38, 0.03) : k < 0.35 ? vec3(0.75, 0.76, 0.72) : k < 0.62 ? vec3(0.82, 0.55, 0.03) : k < 0.82 ? vec3(0.34, 0.16, 0.60) : vec3(0.68, 0.07, 0.06); }
+  if (fl > 1.5) alb = mix(vec3(0.20, 0.165, 0.075), code > 40.5 ? vec3(0.27, 0.195, 0.100) : vec3(0.29, 0.235, 0.125), t) * (0.75 + 0.5 * iC.x) * uTintDry;
+  else if (fl > 0.5) { // daisies, buttercups, bellflowers, clover: each in its own patches, darker toward the middle
+    bool eye = code < 1.5 || code > 19.5; vec3 petal = kd < 0.42 ? vec3(0.74, 0.74, 0.70) : kd < 0.52 ? vec3(0.80, 0.56, 0.03) : kd < 0.60 ? vec3(0.27, 0.17, 0.56) : vec3(0.50, 0.17, 0.34);
+    alb = eye ? (kd < 0.42 ? vec3(0.62, 0.40, 0.03) : petal * vec3(0.55, 0.45, 0.40)) : petal * (0.80 + 0.35 * iC.x);
+  }
   else {
     vec3 g = mix(uBase, uTip, t * t * 0.8 + 0.2 * t), dr = mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), t) * uTintDry;
     float dk = clamp(dry * 0.75 + (fract(iC.x * 23.7) - 0.72) * 0.9, 0.0, 1.0);
-    alb = mix(g, dr, dk) * (0.82 + 0.36 * iC.x);
-    vec3 av = mix(mix(uBase, uTip, 0.52), vec3(0.241, 0.189, 0.086) * uTintDry, clamp(dry * 0.80 + 0.05, 0.0, 1.0)) * 0.90; // the colour the ground takes beyond the blades
+    vec3 tone = mix(vec3(0.88, 1.03, 1.12), vec3(1.12, 1.0, 0.84), smoothstep(0.30, 0.70, pt.x)); g *= tone; alb = mix(g, dr, dk) * (0.78 + 0.44 * iC.x);
+    vec3 av = mix(mix(uBase, uTip, 0.52), vec3(0.241, 0.189, 0.086) * uTintDry, clamp(dry * 0.80 + 0.05, 0.0, 1.0)) * tone * 0.90; // the colour the ground takes beyond the blades
     alb = mix(alb, av * (0.70 + 0.55 * t), far * 0.70);
     alb = mix(alb, vec3(0.8, 0.84, 0.9), uSnowG * smoothstep(0.35, 0.0, t) * 0.9);
   }
@@ -76,7 +87,7 @@ const FRAG = /* glsl */ `
 precision highp float; centroid in vec3 vC; out vec4 outColor;
 void main(){ outColor = vec4(vC, 1.0); }`;
 
-function tuft(segs, spread, seed, flower) {
+function tuft(segs, spread, seed, flower, stalk) {
   const r = mulberry(seed), a = [], c = [], ix = [];
   for (let k = 0; k < BLADES; k++) {
     const an = r() * 6.283, rr = Math.sqrt(r()) * spread, ox = Math.cos(an) * rr, oz = Math.sin(an) * rr, f = r() * 6.283, h = 0.15 + 0.26 * r() * r() + (r() < 0.2 ? 0.12 + 0.2 * r() : 0), bend = 0.12 + r() * 0.58;
@@ -90,10 +101,15 @@ function tuft(segs, spread, seed, flower) {
   }
   if (flower) {
     const an = r() * 6.283, rr = r() * spread, ox = Math.cos(an) * rr, oz = Math.sin(an) * rr, h = 0.36 + r() * 0.12, fa = r() * 6, b0 = a.length / 4;
-    // five petals nearby, a small lozenge further off
-    const ring = segs > 1 ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [2, 4.5, 7, 9.5]; a.push(ox, oz, fa, h); c.push(1, 0, 0.2, 1);
+    // a scalloped ring of petals with a disc in the middle nearby, a small lozenge further off
+    const ring = segs > 1 ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] : [2, 4.5, 7, 9.5]; a.push(ox, oz, fa, h); c.push(1, 0, 0.2, 1);
     for (const q of ring) { a.push(ox, oz, fa, h); c.push(1, 0, 0.2, q); } ring.forEach((_, i) => ix.push(b0, b0 + 1 + i, b0 + 1 + ((i + 1) % ring.length)));
+    if (segs > 1) { const m = a.length / 4; a.push(ox, oz, fa, h); c.push(1, 0, 0.2, 1); for (let q = 0; q < 6; q++) { a.push(ox, oz, fa, h); c.push(1, 0, 0.2, 20 + q); ix.push(m, m + 1 + q, m + 1 + ((q + 1) % 6)); } }
     if (segs > 1) { const e = a.length / 4; a.push(ox, oz, fa, h * 1.12, ox, oz, fa, h * 1.12, ox, oz, fa, h * 1.12); c.push(0, -1, 0.2, 0, 0, 1, 0.2, 0, 1, 0, 0.2, 0); ix.push(e, e + 1, e + 2); }
+  }
+  if (stalk && segs > 1) {
+    const an = r() * 6.283, rr = r() * spread, ox = Math.cos(an) * rr, oz = Math.sin(an) * rr, h = 0.40 + r() * 0.1, fa = r() * 6, e = a.length / 4;
+    for (const [t, s, w] of [[0, -1, 40], [0, 1, 40], [0.88, 0, 40], [0.80, 0, 41], [0.87, 1, 41], [1.02, 0, 41], [0.87, -1, 41]]) { a.push(ox, oz, fa, h); c.push(t, s, 0.3, w); } ix.push(e, e + 1, e + 2, e + 3, e + 4, e + 5, e + 3, e + 5, e + 6);
   }
   return { aB: new THREE.Float32BufferAttribute(a, 4), aC: new THREE.Float32BufferAttribute(c, 4), position: new THREE.Float32BufferAttribute(new Float32Array(a.length / 4 * 3), 3), ix: new THREE.BufferAttribute(new Uint16Array(ix), 1) };
 }
@@ -106,10 +122,10 @@ export class Grass {
     this.N = Math.round((w ? 330 : 1250) * q); this.d0 = 6.2; this.far = w ? 32 : 58 + 18 * q; this.near = 15;
     this.gu = {
       uGr: { value: new THREE.Vector4(w ? 15 : this.far * 0.70, this.far, season.bladeH, season.flowers) }, uGs: { value: new THREE.Vector4(this.d0, 0.0072 / Math.sqrt(q), 0.0015, this.near) },
-      uEff: { value: 1 }, uNearCut: { value: 0.9 }, uSnowG: { value: w ? 1 : 0 }, uBeast: { value: Array.from({ length: BEASTS }, () => new THREE.Vector4(0, 0, 1, 0)) },
+      uStalk: { value: season.stalks }, uEff: { value: 1 }, uNearCut: { value: 0.9 }, uSnowG: { value: w ? 1 : 0 }, uBeast: { value: Array.from({ length: BEASTS }, () => new THREE.Vector4(0, 0, 1, 0)) },
       uBase: { value: new THREE.Vector3().fromArray(season.blade) }, uTip: { value: new THREE.Vector3().fromArray(season.bladeTip) }, uTintDry: { value: new THREE.Vector3().fromArray(season.dry) }
     };
-    const fl = season.flowers > 0; this.geo = [tuft(2, 0.34, 3, fl), tuft(1, 0.34, 3, fl)];
+    const fl = season.flowers > 0; this.geo = [tuft(2, 0.34, 3, fl, true), tuft(1, 0.34, 3, fl)];
     this.pool = []; this.live = new Map(); this.turn = 0;
   }
 
@@ -143,13 +159,13 @@ export class Grass {
       if (this.white && r2 > 0.05 + 0.95 * cl((noiseAt(x * 0.031 + 0.2, z * 0.031 + 0.6, 1) - 0.585) * 7)) continue;
       const h = H(x, z); if (h < 0.35) continue;
       const nx = (h - H(x + 0.6, z)) / 0.6, nz = (h - H(x, z + 0.6)) / 0.6, sl = Math.hypot(nx, nz); if (sl > 0.85) continue;
-      const fo = (f[0] * (1 - u) + f[1] * u) * (1 - v) + (f[2] * (1 - u) + f[3] * u) * v; if (r3 < fo * 1.15 - 0.12) continue;
+      const fo = (f[0] * (1 - u) + f[1] * u) * (1 - v) + (f[2] * (1 - u) + f[3] * u) * v; if (r3 < Math.min(0.78, fo * 1.15 - 0.12)) continue; // thin and low, but not gone, under the trees
       if (!this.white && h > this.S.snowLine - 235 && snowAt(this.S, x, z, h, nx, nz) > 0.35) continue;
       const n1r = noiseAt(x * 0.0137 + 0.31, z * 0.0137 + 0.31, 0), n2g = noiseAt(x * 0.093 + 0.7, z * 0.093 + 0.7, 1), jit = (n1r - 0.5) * 0.5 + (n2g - 0.5) * 0.35;
-      const dv = (noiseAt(x * 0.0021, z * 0.0021, 1) * 0.55 + noiseAt(x * 0.0137 + 0.31, z * 0.0137 + 0.31, 2) * 0.45 + jit * 0.3 + lit - 0.36) / 0.36, sv = (noiseAt(x * 0.0137 + 0.31, z * 0.0137 + 0.31, 1) + jit * 0.55 - 0.66) / 0.26;
-      const size = (0.82 + 0.45 * r1) * (1 - fo * 0.35) * Math.min(1, 0.4 + h * 0.5) * (1 - sl * 0.4) * (h > 430 ? Math.max(0, 1 - (h - 430) / 160) : 1); if (size < 0.1) continue;
+      const dv = (noiseAt(x * 0.0021, z * 0.0021, 1) * 0.55 + noiseAt(x * 0.0137 + 0.31, z * 0.0137 + 0.31, 2) * 0.45 + jit * 0.3 + lit - 0.36) / 0.36, sv = (noiseAt(x * 0.0137 + 0.31, z * 0.0137 + 0.31, 1) + jit * 0.55 - 0.77) / 0.25;
+      const size = (0.82 + 0.45 * r1) * (1 - fo * 0.42) * Math.min(1, 0.4 + h * 0.5) * (1 - sl * 0.4) * (h > 430 ? Math.max(0, 1 - (h - 430) / 160) : 1); if (size < 0.1) continue;
       const e = q++ * 4; A[e] = x - x0; A[e + 1] = h - 0.02; A[e + 2] = z - z0; A[e + 3] = Math.min(4095, Math.floor((k + 0.5) / this.N * 4096)) + Math.min(0.998, size / 2);
-      C[e] = (r3 * 2 - 1) * 127; C[e + 1] = Math.max(-1, Math.min(1, nx)) * 127; C[e + 2] = Math.max(-1, Math.min(1, nz)) * 127; D[e] = hash2(k, i, 53 + j) * 255; D[e + 1] = cl(dv) * 255; D[e + 2] = cl((1 - 0.8 * cl(sv)) * (0.62 + 0.75 * noiseAt(x * 0.093 + 0.7, z * 0.093 + 0.7, 0))) * 255;
+      C[e] = (r3 * 2 - 1) * 127; C[e + 1] = Math.max(-1, Math.min(1, nx)) * 127; C[e + 2] = Math.max(-1, Math.min(1, nz)) * 127; D[e] = hash2(k, i, 53 + j) * 255; D[e + 1] = cl(dv - fo * 0.7) * 255; D[e + 2] = cl((1 - 0.62 * cl(sv)) * (0.62 + 0.75 * noiseAt(x * 0.093 + 0.7, z * 0.093 + 0.7, 0))) * 255;
       b.cum[k + 1] = q; if (h < b.y0) b.y0 = h; if (h > b.y1) b.y1 = h;
     }
     b.done = to; b.q = q; if (q > from) { for (const a of [b.A, b.C, b.D]) { a.addUpdateRange(from * 4, (q - from) * 4); a.needsUpdate = true; } this.place(b); }

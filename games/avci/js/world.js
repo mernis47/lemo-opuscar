@@ -38,7 +38,7 @@ export class World {
   constructor(engine, seasonId, seed, sh, ground) {
     const E = this.E = engine, S = this.S = SEASONS[seasonId];
     this.seed = seed; this.ground = ground; this.land = new Land(seed);
-    if (!engine.sky) { engine.sky = new Sky(E.r, E.U, sh.noise); E.scene.add(engine.sky.dome); }
+    if (!engine.sky) { engine.sky = new Sky(E.r, E.U, sh.noise, E.qName === 'low'); E.scene.add(engine.sky.dome); }
     this.sky = engine.sky;
     this.terrain = new Terrain(E.scene, E.U, seed, ground, this.land);
     this.terrain.viewDist = E.q.view;
@@ -53,9 +53,10 @@ export class World {
     this.fall = new Fall(E, E.qName === 'low' ? 1600 : 3400);
     this.origin = { x: 0, z: 0 }; this.hour = S.startHour; this.day = 1; this.speed = 30; // game seconds per second
     this.time = 0; this.farShadow = 0; this.shC = new THREE.Vector3(1e9, 0, 0);
-    E.C.uSat.value = S.sat; E.C.uGrade.value.fromArray(S.grade);
+    E.C.uSat.value = S.sat; E.C.uGrade.value.fromArray(S.grade); E.C.uCool.value.fromArray(S.cool); E.C.uWarm.value.fromArray(S.warm); E.C.uPunch.value = S.punch; E.U.uRoof.value.fromArray(S.roof);
     this.expo = 0; this.shade = this.shadeTo = 0; this.rel = new THREE.Vector3(); this.dir = new THREE.Vector3();
     this.focus = null; // point a scope is looking at
+    this.cs = [Math.random(), Math.random()]; // where the shadows of the clouds are
     this.mist = 0; this.mistBase = 0; this.mistT = 0; this.mistAt = null;
   }
 
@@ -85,10 +86,15 @@ export class World {
     const above = (this.eye ? this.eye.y : 0) - this.mistBase; this.mist = n.mist * 1e-3 * Math.exp(above > 0 ? -above / 16 : above / 45); U.uFog.value.set(n.haze * 1e-5, Math.max(0.1, 1 - n.fog), n.mist * 1e-3, this.mistBase);
     // by moonlight the eye sees little colour
     const nk = Math.min(1, Math.max(0, (-this.sky.sunDir.y - 0.015) / 0.10)), G = this.E.C.uGrade.value, g = this.S.grade; this.E.C.uSat.value = this.S.sat + (0.40 - this.S.sat) * nk; G.set(g[0] + (0.88 - g[0]) * nk, g[1] + (0.98 - g[1]) * nk, g[2] + (1.13 - g[2]) * nk);
+    // rays of the sun show in damp air, under trees and when it stands low; hardly at all on a clear noon
+    const sy = this.sky.sunDir.y, low = 1 - Math.min(1, Math.max(0, (sy - 0.06) / 0.55)); this.E.rays = U.uThermal.value > 0.5 ? 0 : (0.008 + 0.020 * low + 0.040 * n.fog + 0.020 * this.shade) * Math.min(1, Math.max(0, (sy + 0.01) / 0.05)) * (this.zoom > 1.5 ? 0.35 : 1);
+    // shadows of clouds wander over the land under a broken sky
+    const br = Math.min(1, n.cover / 0.30) * (1 - Math.min(1, Math.max(0, (n.cover - 0.45) / 0.22))); this.cs[0] = (this.cs[0] + w.wx * w.speed * dt * 0.0011 * 2.2) % 1; this.cs[1] = (this.cs[1] + w.wz * w.speed * dt * 0.0011 * 2.2) % 1; U.uCs.value.set(this.cs[0], this.cs[1], 0.62 * br * Math.min(1, Math.max(0, sy * 6)), 0.60 - 0.22 * n.cover);
     this.water.WU.uRain.value = n.rain;
     this.sky.domeU.uDrift.value.x += w.wx * w.speed * dt * 0.00006; this.sky.domeU.uDrift.value.y += w.wz * w.speed * dt * 0.00006;
     this.sky.update(this.hour, (this.S.noonEl * Math.PI) / 180, this.S.dayLen, n, this.S.ground);
-    const goal = this.sky.targetExposure * (1 + 0.55 * this.shade); this.expo = this.expo ? this.expo + (goal - this.expo) * Math.min(1, dt * 1.4) : goal;
+    n.dx = w.wx; n.dz = w.wz; this.sky.clouds.tick(dt, U.uSun.value, n);
+    const goal = this.sky.targetExposure * (1 + 0.80 * this.shade); this.expo = this.expo ? this.expo + (goal - this.expo) * Math.min(1, dt * 1.4) : goal;
     this.E.C.uExp.value = this.expo;
     const wet = this.S.wet + n.rain * 0.7; this.terrain.TU.uSnowP.value.z += (wet - this.terrain.TU.uSnowP.value.z) * Math.min(1, dt * 0.05);
   }

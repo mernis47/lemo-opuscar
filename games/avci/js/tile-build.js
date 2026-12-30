@@ -55,9 +55,11 @@ export function buildTile(land, x0, z0, size, n) {
   return { verts, tex, min, max };
 }
 
+// bare height in steps of 10 cm; what is left over tells how thick the wood is (0..1)
+const thick = (bare, f) => Math.round(bare * 10) / 10 + Math.min(0.99, Math.max(0, f)) * 0.0999;
 // Tree and prop positions for a square. Trees: x,y,z,scale,rot,kind,tint,bare height  Props: x,y,z,scale,rot,kind,tint,-
 export const TREE = { SPRUCE: 0, PINE: 1, BIRCH: 2, OAK: 3, SPRUCE2: 4, BIRCH2: 5, DEAD: 6, BUSH: 7 };
-export const PROP = { ROCK_A: 0, ROCK_B: 1, ROCK_C: 2, LOG: 3, STUMP: 4, FERN: 5, SHRUB: 6, REED: 7 };
+export const PROP = { ROCK_A: 0, ROCK_B: 1, ROCK_C: 2, LOG: 3, STUMP: 4, FERN: 5, SHRUB: 6, REED: 7, HERB: 8, BRANCH: 9 };
 
 export function buildPlants(land, x0, z0, size, opt) {
   const seed = land.seed;
@@ -78,6 +80,15 @@ export function buildPlants(land, x0, z0, size, opt) {
     const gx = (land.height(x + e, z) - h) / e, gz = (land.height(x, z + e) - h) / e;
     const sl = Math.hypot(gx, gz);
     const f = land.forest(x, z, h, sl);
+    // the floor of the wood: ferns in damp hollows, low shrubs where it is lighter, branches that have come down
+    if (f > 0.2 && h > 0.6 && sl < 0.75) {
+      const damp = land.B.n2(x / 41, z / 41);
+      for (let u = 0; u < 3; u++) {
+        const e1 = hash2(a * 3 + u, b, seed + 21), e2 = hash2(a * 3 + u, b, seed + 22), e3 = hash2(a * 3 + u, b, seed + 23), e4 = hash2(a * 3 + u, b, seed + 24); if (e1 > 0.42 * sstep(0.2, 0.55, f)) continue;
+        const px = x0 + (i + e2) * cs, pz = z0 + (j + e3) * cs, ph = land.height(px, pz), kind = e4 > 0.95 && sl < 0.22 ? PROP.BRANCH : e4 < 0.42 + 0.9 * damp ? PROP.FERN : PROP.HERB;
+        if (ph > 0.6) R.push(px, ph - 0.03, pz, kind === PROP.BRANCH ? 0.7 + e1 : 0.6 + e4 * 0.7, e2 * 77 % 6.283, kind, e3, thick(0, f));
+      }
+    }
     const p = f * f * 0.62 + f * 0.08 + (h < TREE_LINE && sl < 0.7 ? 0.0065 : 0);
     if (r3 < p) {
       const leaf = land.leafy(x, z, h);
@@ -91,15 +102,16 @@ export function buildPlants(land, x0, z0, size, opt) {
       if (edge) s *= 0.55 + 0.6 * hash2(a, b, seed + 7);
       s *= 1 - 0.45 * sstep(TREE_LINE - 160, TREE_LINE, h);
       const up = kind === TREE.SPRUCE || kind === TREE.SPRUCE2 ? hash2(a, b, seed + 12) : 0, bare = up > 0.18 ? sstep(0.40, 0.68, f) * (2.7 + 2.5 * up) * Math.min(1, s) : 0; // in a thick wood spruces lose their low branches
-      T.push(x, h - 0.12 - sl * 0.25, z, s, r5 * 6.283 * 7 % 6.283, kind, hash2(a, b, seed + 8), bare);
+      T.push(x, h - 0.12 - sl * 0.25, z, s, r5 * 6.283 * 7 % 6.283, kind, hash2(a, b, seed + 8), thick(bare, f));
       if (h < min) min = h;
       if (h + 24 > max) max = h + 24;
       continue;
     }
     // undergrowth, rocks, fallen wood
     const q = hash2(a, b, seed + 9), q2 = hash2(a, b, seed + 10), q3 = hash2(a, b, seed + 11);
-    if (f > 0.25 && q < 0.055) R.push(x, h - 0.03, z, 0.7 + q2 * 0.8, q3 * 6.283, PROP.FERN, q2, 0);
-    else if (f > 0.03 && f < 0.55 && q < 0.12 && sl < 0.6) T.push(x, h - 0.05, z, 0.55 + q2 * 0.75, q3 * 6.283, TREE.BUSH, q2, 0);
+    if (f > 0.25 && q < 0.055) R.push(x, h - 0.03, z, 0.7 + q2 * 0.8, q3 * 6.283, PROP.FERN, q2, thick(0, f));
+    else if (f > 0.35 && q > 0.955 && q < 0.980 && sl < 0.6) { const ss = 0.10 + 0.13 * q2; T.push(x, h - 0.02, z, ss, q3 * 6.283, q3 < 0.6 ? TREE.SPRUCE2 : TREE.BUSH, q2, thick(0, f)); if (h < min) min = h; if (h + 24 > max) max = h + 24; } // young trees
+    else if (f > 0.03 && f < 0.55 && q < 0.12 && sl < 0.6) T.push(x, h - 0.05, z, 0.55 + q2 * 0.75, q3 * 6.283, TREE.BUSH, q2, thick(0, f));
     else if (f > 0.35 && q > 0.988) R.push(x, h - 0.04, z, 0.8 + q2 * 0.5, q3 * 6.283, q2 < 0.5 ? PROP.LOG : PROP.STUMP, q2, sl);
     else {
       const rocky = 0.0022 + 0.03 * sstep(0.35, 0.8, sl) + 0.02 * sstep(300, 480, h) + 0.012 * sstep(2.2, 0.6, h);

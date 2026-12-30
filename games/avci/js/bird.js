@@ -19,7 +19,7 @@ precision highp float; in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vT; in float 
 ${COMMON}
 ${SHADOW}
 uniform sampler2D uTex; uniform float uHeat; uniform float uFloat;
-void main(){ if (vP.y < uClip || vY < uFloat) discard; vec3 N = normalize(vN); vec3 alb = mix(vC.rgb * vC.rgb, texture(uTex, vT).rgb, smoothstep(0.2, 0.6, abs(vNx)));
+void main(){ if (vY < uFloat) discard; vec3 N = normalize(vN); vec3 alb = mix(vC.rgb * vC.rgb, texture(uTex, vT).rgb, smoothstep(0.2, 0.6, abs(vNx)));
 ${LIGHT}`;
 // flying: x along the wing (-1..1), z from tail to beak
 const FV = /* glsl */ `
@@ -34,7 +34,7 @@ precision highp float; in vec3 vP; in vec3 vN; in vec2 vT; in float vS; out vec4
 ${COMMON}
 ${SHADOW}
 uniform sampler2D uTex; uniform float uHeat; uniform vec3 uUnder;
-void main(){ if (vP.y < uClip) discard; vec4 t = texture(uTex, vT); if (t.a < 0.45 && abs(vS) < 1.1) discard; vec3 N = normalize(vN), alb = t.rgb; if (vS < 0.0) alb = mix(vec3(dot(alb, vec3(0.33))), alb, 0.45) * uUnder + 0.03;
+void main(){ vec4 t = texture(uTex, vT); if (t.a < 0.45 && abs(vS) < 1.1) discard; vec3 N = normalize(vN), alb = t.rgb; if (vS < 0.0) alb = mix(vec3(dot(alb, vec3(0.33))), alb, 0.45) * uUnder + 0.03;
 ${LIGHT}`;
 const FS = 'precision mediump float; in vec2 vT; in float vS; uniform sampler2D uTex; out vec4 o; void main(){ if (abs(vS) < 1.1 && texture(uTex, vT).a < 0.45) discard; o = vec4(1.0); }';
 

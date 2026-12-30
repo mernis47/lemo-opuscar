@@ -20,7 +20,6 @@ ${COMMON}
 ${SHADOW}
 uniform sampler2DArray uC; uniform sampler2DArray uN; uniform float uLayer; uniform float uSnowT; uniform float uWetP;
 void main(){
-  if (vP.y < uClip) discard;
   vec3 N = normalize(vN), q1 = dFdx(vP), q2 = dFdy(vP); vec2 s1 = dFdx(vUv), s2 = dFdy(vUv);
   vec3 a = cross(q2, N), b = cross(N, q1); vec3 T = a * s1.x + b * s2.x, Bt = a * s1.y + b * s2.y; float inv = inversesqrt(max(max(dot(T, T), dot(Bt, Bt)), 1e-12));
   vec3 m = texture(uN, vec3(vUv, uLayer)).rgb * 2.0 - 1.0; vec3 Nn = dot(q1, q1) + dot(q2, q2) < 0.004 ? normalize(T * inv * m.x + Bt * inv * m.y + N * max(m.z, 0.2)) : N; if (!(dot(Nn, Nn) < 2.0)) Nn = vec3(0.0, 1.0, 0.0);

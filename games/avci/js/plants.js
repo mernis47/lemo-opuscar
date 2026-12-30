@@ -4,8 +4,10 @@ import { COMMON, SHADOW } from './glsl.js';
 import { makeTrees } from './treekit.js';
 import { TREE, PROP } from './tile-build.js';
 import { LAYER } from './engine.js';
+import { UNDER_F } from './beast.js';
 
-const CH = 256, KINDS = 8, ALL = 10, VIEWS = 8; // kinds 8 and 9 (fern, reed) are drawn only nearby
+const CH = 256, KINDS = 8, ALL = 12, VIEWS = 8; // kinds from 8 on (fern, reed, low shrub, fallen branch) are drawn only nearby
+const LOW = { [PROP.FERN]: 8, [PROP.REED]: 9, [PROP.HERB]: 10, [PROP.BRANCH]: 11 }, FEET = 96;
 
 const WIND = /* glsl */ `
 vec3 sway(vec3 p, vec3 base, float leaf, float flex, float s){
@@ -22,7 +24,7 @@ const T_VERT = /* glsl */ `
 in vec4 aInfo; in vec4 iA; in vec4 iB;
 ${COMMON}
 uniform float uEff; uniform vec2 uFadeR; uniform vec3 uNear;
-out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vI; out vec2 vF;
+out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vI; out vec4 vF;
 ${WIND}
 void main(){
   vec3 p = position * iA.w; float c = iB.x, s = iB.y;
@@ -34,8 +36,8 @@ void main(){
   // from the near to the middle shape and on to the far picture: the new one comes in over the old one, then the old one goes, so that one of them is always whole
   float on = 1.0 - smoothstep(mix(uFadeR.x, uFadeR.y, 0.5), uFadeR.y, d), g = clamp((length(iA.xz - uCam.xz) - uNear.x) / max(uNear.y - uNear.x, 0.01), 0.0, 1.0);
   on *= uNear.z > 0.5 ? 1.0 - smoothstep(0.5, 1.0, g) : uNear.z < -0.5 ? smoothstep(0.0, 0.5, g) : 1.0;
-  vF = vec2(on, position.y);
-  gl_Position = on < 0.01 || aInfo.x > 0.5 && (aInfo.x - 1.0) * 100.0 * iA.w < iB.w ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vP, 1.0); // iB.w: bare trunk up to here
+  vF = vec4(on, position.y, cloudSun(iA.xyz), fract(iB.w * 10.0) * (1.0 - smoothstep(4.0, 13.0, p.y))); // last: how much of the sky the wood takes away here
+  gl_Position = on < 0.01 || aInfo.x > 0.5 && (aInfo.x - 1.0) * 100.0 * iA.w < floor(iB.w * 10.0) * 0.1 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vP, 1.0); // iB.w: bare trunk up to here
 }`;
 
 const LEAF = /* glsl */ `
@@ -57,18 +59,17 @@ vec3 leafColor(vec4 t, float tint, float cell){
   }
   if (cell > 4.5 && cell < 5.5) c = t.rgb * vec3(1.05, 0.92, 0.84) + vec3(0.020, 0.016, 0.014); // bare twigs
   if (cell > 5.5) { float l = dot(t.rgb, vec3(0.30, 0.58, 0.12)), old = max(uAutumn, uSnowT); bool f = cell < 6.5; // ferns are a dull green, both turn to straw: rust is left to the deer
-    if (f) c = mix(vec3(l), c, 0.74) * vec3(0.52, 0.52, 0.42); c = mix(c, l * (f ? vec3(0.80, 0.60, 0.26) : vec3(1.05, 0.84, 0.48)), old * (f ? 0.75 + 0.25 * step(0.35, tint) : 0.65)); }
+    if (f) c = mix(vec3(l), c, 0.70) * vec3(0.50, 0.47, 0.36); c = mix(c, l * (f ? vec3(0.80, 0.60, 0.26) : vec3(1.05, 0.84, 0.48)), old * (f ? 0.75 + 0.25 * step(0.35, tint) : 0.65)); }
   return c * (0.80 + 0.42 * fract(tint * 7.31));
 }`;
 
 const T_FRAG = /* glsl */ `
 precision highp float;
-in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vI; in vec2 vF; out vec4 outColor;
+in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vI; in vec4 vF; out vec4 outColor;
 ${COMMON}
 ${SHADOW}
 ${LEAF}
 void main(){
-  if (vP.y < uClip) discard;
   float on = uCov > 0.5 ? vF.x : 1.0; if (on > vF.x && ign(gl_FragCoord.xy) > vF.x) discard;
   vec3 alb; float a = 1.0, grain = 1.0; vec3 N = normalize(vN); float leaf = step(0.5, vI.x);
   float nk = 1.0; if (leaf > 0.5) { float nd = distance(vP, uCam); nk = uCov > 0.5 ? smoothstep(0.9, 2.9, nd) : smoothstep(1.5, 2.0, nd); if (nk < 0.12 || (nk < 0.98 && uCov < 0.5 && ign(gl_FragCoord.xy + 31.0) >= nk)) discard; } // branches right in front of the face give way
@@ -76,14 +77,22 @@ void main(){
     vec4 t = texture(uLeaf, vUv); float ce = cellOf(vUv);
     if (ce > 4.5 && ce < 5.5) { a = twigA(t.a, vUv); if (uCov < 0.5) a = step(ign(gl_FragCoord.xy + 17.0), a); if (a < 0.10) discard; } // fine twigs cover a part of each pixel
     else {
-      float hole = ce > 0.5 && ce < 4.5 ? 0.52 + 0.96 * (0.45 * texture(uNoise, vUv * vec2(7.0, 3.5) + vI.y * 3.0).b + 0.55 * texture(uNoise, vUv * vec2(2.7, 1.35) + vI.y * 7.0).g) : 1.0, l = leafMip(vUv);
+      float hole = ce > 0.5 && ce < 1.5 ? 0.52 + 0.96 * (0.45 * texture(uNoise, vUv * vec2(7.0, 3.5) + vI.y * 3.0).b + 0.55 * texture(uNoise, vUv * vec2(2.7, 1.35) + vI.y * 7.0).g) : 1.0, l = leafMip(vUv);
       a = t.a * (1.0 + max(l, 0.0) * 0.07) * hole; float hard = clamp((a - 0.46) / max(fwidth(a), 0.06) + 0.5, 0.0, 1.0);
       a = mix(hard, min(1.0, t.a * 1.18 * hole), uCov * smoothstep(1.2, 3.2, l)); if (a < 0.12) discard; // from afar foliage has soft, see-through edges
     }
-    alb = leafColor(t, vI.z, ce);
+    alb = leafColor(t, vI.z, ce) * (0.70 + 0.60 * texture(uNoise, vUv * vec2(1.6, 0.8) + vI.y * 11.0).r); // no two sprays have the same green
   } else {
-    alb = texture(uBark, vec3(vUv, vI.w)).rgb; float e = smoothstep(9.0, 2.5, distance(vP, uCam)); // close to the eye the bark gets finer grain on top, so that it never looks smeared
-    if (e > 0.0) { const vec3 L = vec3(0.3, 0.6, 0.1); float m = dot(textureLod(uBark, vec3(vUv, vI.w), 7.0).rgb, L), f = dot(texture(uBark, vec3(vUv * vec2(3.0, 4.3) + 0.37, vI.w)).rgb, L) / m, g = dot(texture(uBark, vec3(vUv * vec2(9.0, 11.7) + 0.11, vI.w)).rgb, L) / m; grain = mix(1.0, clamp(0.12 + 0.50 * f + 0.38 * g, 0.35, 1.9), e); alb *= grain; }
+    const vec3 L = vec3(0.3, 0.6, 0.1); vec2 bu = vUv + vec2(0.0, vI.z * 5.3); float bd = distance(vP, uCam), ly = vI.w > 9.5 ? vI.w - 10.0 : vI.w, m = dot(textureLod(uBark, vec3(bu, ly), 7.0).rgb, L); // every tree shows another stretch of the bark
+    alb = texture(uBark, vec3(bu, ly)).rgb; float h0 = dot(alb, L); alb *= 0.62 + 0.38 * dot(texture(uBark, vec3(bu * vec2(1.0, 0.27) + 0.31, ly), 3.0).rgb, L) / m; // and no stretch looks quite like the next
+    if (ly < 0.5) alb *= vec3(1.06, 1.0, 0.92); else if (ly < 1.5) alb *= mix(vec3(0.56, 0.74, 0.92), vec3(1.18, 0.98, 0.70), smoothstep(2.0, 9.0, vF.y)); // pines are grey below and glow red further up
+    else if (ly < 2.5) { float rough = smoothstep(1.5, 0.1, vF.y + (h0 - m) * 1.2 + (texture(uNoise, vUv * vec2(1.0, 0.6) + vI.z * 3.0).g - 0.5) * 2.2); if (rough > 0.0) alb = mix(alb, texture(uBark, vec3(bu * vec2(1.0, 0.8), 3.0)).rgb * vec3(0.72, 0.74, 0.78), rough); } // old birches have dark, torn feet
+    float e = smoothstep(9.0, 2.5, bd), e2 = smoothstep(26.0, 7.0, bd); // close to the eye the bark gets finer grain on top, so that it never looks smeared
+    if (e > 0.0) { float f = dot(texture(uBark, vec3(bu * vec2(3.0, 4.3) + 0.37, ly)).rgb, L) / m, g = dot(texture(uBark, vec3(bu * vec2(9.0, 11.7) + 0.11, ly)).rgb, L) / m; grain = mix(1.0, clamp(0.12 + 0.50 * f + 0.38 * g, 0.35, 1.9), e); alb *= grain; }
+    if (e2 > 0.0) { // ridges and cracks catch the light: the picture's own brightness serves as height
+      vec2 dh = h0 - vec2(dot(texture(uBark, vec3(bu + vec2(0.006, 0.0), ly)).rgb, L), dot(texture(uBark, vec3(bu + vec2(0.0, 0.006), ly)).rgb, L));
+      vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N) + 1e-4), U = cross(N, T); N = normalize(N + (T * dh.x + U * dh.y) / m * (ly > 1.5 && ly < 2.5 ? 0.45 : 1.15) * e2);
+    }
   }
   vec3 v = normalize(uCam - vP);
   if (dot(N, v) < 0.0 && leaf > 0.5) N = normalize(mix(N, -N, 0.35));
@@ -95,16 +104,26 @@ void main(){
     else { float nz = texture(uNoise, vP.xz * 0.23 + vP.y * 0.11 + uOrg * 0.23).g + (1.0 - grain) * 0.16; sn = uSnowT * (smoothstep(0.45, 0.85, up + nz * 0.4 - 0.1) * 0.9 + 0.25 * smoothstep(0.62, 0.8, nz) * step(0.2, dot(N.xz, uWind.xy))); }
     alb = mix(alb, white, sn);
   }
-  float nl = dot(N, uSun), ao = vI.y;
-  float sh = sunShadow(vP, N * 0.6 + uSun * 0.4);
+  float nl = dot(N, uSun), ao = vI.y; if (leaf < 0.5 && vI.w < 9.5) ao = mix(0.34, 1.0, smoothstep(-0.05, 0.75, vF.y)) * mix(0.70, 1.0, smoothstep(0.0, 8.0, vF.y)); // little sky reaches the foot of a trunk
+  float sh = sunShadow(vP, N * 0.6 + uSun * 0.4) * vF.z;
   float wrap = leaf > 0.5 ? clamp((nl + 0.35) / 1.35, 0.0, 1.0) : max(nl, 0.0);
-  vec3 col = alb * (uSunCol * wrap * sh * mix(1.0, 0.55 + 0.45 * ao, leaf) + ambient(N) * ao) / PI;
+  vec3 col = alb * (uSunCol * wrap * sh * mix(1.0, 0.55 + 0.45 * ao, leaf) + ambient(N) * ao * mix(vec3(1.0), uRoof * 1.05, vF.w)) / PI;
   if (leaf > 0.5) { // light shining through the leaves
     float tr = pow(clamp(dot(-v, uSun), 0.0, 1.0), 3.0) * 0.9 + 0.22;
     col += alb * vec3(1.15, 1.2, 0.55) * uSunCol * sh * tr * ao * 0.32 * (1.0 - sn) * clamp(1.0 - wrap * 0.6, 0.0, 1.0) / PI * 1.6;
+    col += alb * vec3(0.95, 1.12, 0.42) * uAmbUp * (0.12 + 0.20 * ao) * (1.0 - sn) / PI; // and the light of the sky: a roof of leaves glows from below
   }
   if (uThermal > 0.5) { outColor = vec4(thermal(alb * 0.7, 0.0), a * on); return; }
   outColor = vec4(haze(col, vP), uCov > 0.5 ? a * nk * on : a);
+}`;
+
+// soft shade on the ground around the foot of each trunk
+const FOOT_V = /* glsl */ `
+in vec4 iF; in vec4 iG; out vec2 vU; out vec3 vP; uniform vec3 uCam;
+void main(){
+  vU = position.xy; float h = gl_VertexID == 0 ? iG.x : gl_VertexID == 1 ? iG.y : gl_VertexID == 2 ? iG.z : iG.w;
+  vec3 p = vec3(iF.x + position.x * iF.z, h, iF.y + position.y * iF.z); float d = distance(p, uCam); p.y += 0.03 + d * 0.0012; vP = p; vU *= 1.0 + 1.6 * smoothstep(24.0, 34.0, d);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_Position.z -= 0.012;
 }`;
 
 const SH_FRAG = /* glsl */ `
@@ -124,14 +143,14 @@ void main(){
   if (vI.x > 0.5) { vec4 t = texture(uLeaf, vUv); float ce = cellOf(vUv); if (ce > 4.5 && ce < 5.5 ? twigA(t.a, vUv) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : t.a * (ce > 0.5 && ce < 4.5 ? 0.66 + 0.68 * texture(uNoise, vUv * vec2(7.0, 3.5) + vI.z * 3.0).b : 1.0) < 0.36) discard; alb = leafColor(t, uTint, cellOf(vUv)); if (dot(N, uView) < 0.0) N = normalize(mix(N, -N, 0.35)); }
   else alb = texture(uBark, vec3(vUv, vI.w)).rgb;
   if (uSnowT > 0.0) { float nz = texture(uNoise, vUv * 3.0 + vY * 0.13).g; float s = vI.x > 0.5 ? leafSnow(clamp(N.y, 0.0, 1.0), nz, cellOf(vUv)) : uSnowT * smoothstep(0.45, 0.85, N.y + nz * 0.4 - 0.1); alb = mix(alb, vec3(0.82, 0.86, 0.92) * (vI.x > 0.5 ? 0.74 + 0.46 * nz : 1.0), s); }
-  ${n ? 'o = vec4(N * 0.5 + 0.5, 1.0); o.rgb *= 1.0; ' : 'o = vec4(sqrt(clamp(alb * mix(1.0, vI.z, 0.0), 0.0, 1.0)), 1.0);'}
+  ${n ? 'o = vec4(N * 0.5 + 0.5, 1.0); o.rgb *= 1.0; ' : 'o = vec4(sqrt(clamp(alb * mix(1.0, vI.z, 0.55), 0.0, 1.0)), 1.0);'}
 }`;
 
 const I_VERT = /* glsl */ `
 in vec4 iA; in vec4 iB; // position scale | cos sin tint kind
 ${COMMON}
 uniform vec4 uKind[${KINDS}]; uniform float uEff; uniform vec2 uFadeR; uniform vec4 uChunk; uniform float uAtl;
-uniform float uBare; out vec2 vUv; out vec3 vP; out vec4 vR; out vec2 vC; out float vB;
+uniform float uBare; out vec2 vUv; out vec3 vP; out vec4 vR; out vec3 vC; out float vB;
 void main(){
   vB = uBare * ((iB.w > 1.5 && iB.w < 3.5) || iB.w > 4.5 ? 1.0 : 0.0);
   vec4 K = uKind[int(iB.w + 0.5)];
@@ -148,17 +167,16 @@ void main(){
   vec2 l = vec2(iB.x * dir.x + iB.y * dir.y, -iB.y * dir.x + iB.x * dir.y);
   float a = atan(l.y, l.x) / 6.2831853 * float(${VIEWS}); float v = mod(floor(a + 0.5), float(${VIEWS}));
   vUv = (vec2(v, iB.w) + vec2(position.x + 0.5, position.y) * 0.992 + 0.004) / float(${VIEWS});
-  vP = p; vR = vec4(iB.xy, iB.z, f); vC = vec2(position.x, position.y);
+  vP = p; vR = vec4(iB.xy, iB.z, f); vC = vec3(position.x, position.y, cloudSun(b));
   gl_Position = f <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const I_FRAG = /* glsl */ `
 precision highp float;
-in vec2 vUv; in vec3 vP; in vec4 vR; in vec2 vC; in float vB; out vec4 outColor; uniform float uCov;
+in vec2 vUv; in vec3 vP; in vec4 vR; in vec3 vC; in float vB; out vec4 outColor; uniform float uCov;
 ${COMMON}
 ${SHADOW}
 uniform sampler2D uImpC; uniform sampler2D uImpN; uniform float uLeafy;
 void main(){
-  if (vP.y < uClip) discard;
   vec4 t = texture(uImpC, vUv); vec2 dx = dFdx(vUv) * 2048.0, dy = dFdy(vUv) * 2048.0; float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
   float a = t.a * (1.0 + lod * 0.16);
   a = clamp((a - 0.45) / max(fwidth(a), 0.08) + 0.5, 0.0, 1.0);
@@ -174,7 +192,7 @@ void main(){
   vec3 vd = normalize(uCam - vP);
   float sh = mix(1.0, 0.45 + 0.55 * smoothstep(0.15, 0.7, vC.y), uLeafy); // lower branches sit in the shade of neighbours
   float d = distance(vP, uCam);
-  if (d < 220.0) sh *= sunShadow(vP, uSun);
+  sh *= vC.z; if (d < 220.0) sh *= sunShadow(vP, uSun);
   vec3 col = alb * (uSunCol * nl * sh * 0.86 + ambient(N) * ao) / PI;
   col += alb * vec3(1.1, 1.15, 0.6) * uSunCol * (pow(clamp(dot(-vd, uSun), 0.0, 1.0), 3.0) * 0.30 + 0.05) * sh / PI;
   if (uThermal > 0.5) { outColor = vec4(thermal(alb * 0.7, 0.0), a); return; }
@@ -201,6 +219,7 @@ export class Plants {
     const mk = (fade, near) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: T_FRAG, side: THREE.DoubleSide, alphaToCoverage: a2c, uniforms: { ...U, ...this.TU, uFadeR: fade, uNear: near } });
     const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (z) => ({ value: new THREE.Vector3(0, 1, z) }), never = v2(1e5, 1e6);
     this.bandT = [v3(1), v3(-1)]; this.bandF = [v3(1), v3(-1)]; // where trees, and where ferns and reeds, go from the near to the middle shape
+    this.feet = this.makeFeet(engine);
     const fern = v2(40, 60), reed = v2(80, 120); this.mats = { tree: [mk(never, this.bandT[0]), mk(this.fade3, this.bandT[1])], fern: [mk(never, this.bandF[0]), mk(fern, this.bandF[1])], reed: [mk(never, this.bandF[0]), mk(reed, this.bandF[1])] };
     this.matS = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: SH_FRAG, side: THREE.DoubleSide, uniforms: { ...U, ...this.TU, uFadeR: never, uNear: v3(0) } });
     this.matS.colorWrite = false;
@@ -218,7 +237,7 @@ export class Plants {
         // shadows: the simpler shape, and only the trees that can reach the shadow map being drawn
         const gs = new THREE.InstancedBufferGeometry(), low = this.kits[k].lod[1]; for (const n of ['position', 'normal', 'uv', 'aInfo']) gs.setAttribute(n, low.attributes[n]);
         gs.setIndex(low.index); gs.setAttribute('iA', A); gs.setAttribute('iB', B); gs.instanceCount = 0;
-        const m = new THREE.Mesh(g, this.mats[k > 8 ? 'reed' : k > 7 ? 'fern' : 'tree'][l]); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = l ? 11 : 10;
+        const m = new THREE.Mesh(g, this.mats[k === 9 ? 'reed' : k > 7 ? 'fern' : 'tree'][l]); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = l ? 11 : 10;
         m.layers.set(LAYER.NOMIRROR);
         this.group.add(m);
         const s = new THREE.Mesh(gs, this.matS); s.frustumCulled = false; s.matrixAutoUpdate = false; s.layers.set(LAYER.SHADOW); this.group.add(s);
@@ -229,6 +248,17 @@ export class Plants {
     this.quadA = new THREE.BufferAttribute(this.quad, 3); this.quadI = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
     this.lastPos = new THREE.Vector3(1e9, 0, 0); this.lastDir = new THREE.Vector3(); this.lastZoom = 0;
     this.bake();
+  }
+
+  makeFeet(engine) { // not marked as transparent: it has to be drawn before the trunks
+    const g = new THREE.InstancedBufferGeometry(), F = new THREE.InstancedBufferAttribute(new Float32Array(FEET * 4), 4), G = new THREE.InstancedBufferAttribute(new Float32Array(FEET * 4), 4); F.setUsage(THREE.DynamicDrawUsage); G.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 2, 1, 0, 3, 2]); g.setAttribute('iF', F); g.setAttribute('iG', G); g.instanceCount = 0;
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FOOT_V, fragmentShader: UNDER_F, uniforms: engine.U, blending: THREE.CustomBlending, depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 7; m.layers.set(LAYER.NOMIRROR); this.group.add(m); return { g, F, G, m, n: 0 };
+  }
+  // T, k: a tree nearby
+  foot(T, k) {
+    const f = this.feet, kd = T[k + 5]; if (f.n >= FEET) return; const x = T[k], z = T[k + 2], r = (kd === TREE.BUSH ? 1.25 : kd === TREE.OAK ? 1.7 : kd === TREE.BIRCH || kd === TREE.BIRCH2 ? 0.85 : 1.2) * T[k + 3], o = this.T.origin, q = f.n++ * 4, H = (a, b) => this.T.heightAt(x + a * r, z + b * r);
+    f.F.array[q] = x - o.x; f.F.array[q + 1] = z - o.z; f.F.array[q + 2] = r; f.F.array[q + 3] = 1; f.G.array[q] = H(-1, -1); f.G.array[q + 1] = H(1, -1); f.G.array[q + 2] = H(1, 1); f.G.array[q + 3] = H(-1, 1);
   }
 
   bake() {
@@ -330,7 +360,7 @@ export class Plants {
     this.lastPos.copy(eye); this.lastZoom = zoom; this.lastDir.copy(dir);
     const o = this.T.origin, z6 = Math.pow(zoom, 0.6), r0 = this.nearR[0] * z6, w0 = 3 * z6, f0 = 14 * reach, fw = 2 * reach, r1 = this.nearR[1] * reach, max = r1 + 2, sx = focus ? focus.x + o.x : eye.x, sz = focus ? focus.z + o.z : eye.z;
     const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)) + (zoom > 1.2 ? 0.05 / Math.sqrt(zoom) : 0.16), all = zoom > 1.5 ? 0 : 34;
-    for (const p of this.sets) for (const s of p) { s.n = 0; s.L[0].length = s.L[1].length = s.L[2].length = 0; }
+    for (const p of this.sets) for (const s of p) { s.n = 0; s.L[0].length = s.L[1].length = s.L[2].length = 0; } this.feet.n = 0;
     for (const m of this.bandT) { m.value.x = r0 - w0; m.value.y = r0 + w0; } for (const m of this.bandF) { m.value.x = f0 - fw; m.value.y = f0 + fw; }
     const put = (s, T, k, twin) => { if (s.n >= s.cap) return; s.n++; const x = T[k] - sx, z = T[k + 2] - sz, d = x * x + z * z; s.L[twin ? 2 : d < 6400 ? 0 : d < 48400 ? 1 : 2].push(T, k); };
     // both shapes where one goes over into the other, with some room for the steps until the next choice; only one of them throws the shadow
@@ -345,15 +375,15 @@ export class Plants {
         if (d2 > max * max) continue;
         const d = Math.sqrt(d2);
         if (d > all) { const dy = T[k + 1] + 8 - eye.y; if (out(dx, dy, dz, Math.sqrt(d2 + dy * dy) + 0.01, 11)) continue; }
-        both(this.sets[T[k + 5]], d, r0, w0, T, k);
+        both(this.sets[T[k + 5]], d, r0, w0, T, k); if (d < 34) this.foot(T, k);
       }
       const P = c.props, lim = 62 * reach;
       for (let k = 0; k < P.length; k += 8) {
-        const kd = P[k + 5]; if (kd !== PROP.FERN && kd !== PROP.REED) continue;
+        const kd = P[k + 5], low = LOW[kd]; if (!low) continue;
         const dx = P[k] - eye.x, dz = P[k + 2] - eye.z, d2 = dx * dx + dz * dz, lm = kd === PROP.REED ? lim * 2 : lim;
         if (d2 > lm * lm) continue; const d = Math.sqrt(d2), dy = P[k + 1] - eye.y;
         if (d > 12 && out(dx, dy, dz, Math.sqrt(d2 + dy * dy), 2)) continue;
-        both(this.sets[kd === PROP.FERN ? 8 : 9], d, f0, fw, P, k);
+        both(this.sets[low], d, f0, fw, P, k);
       }
     }
     for (const p of this.sets) for (const s of p) {
@@ -362,6 +392,7 @@ export class Plants {
       s.g.instanceCount = s.n; s.m.visible = s.n > 0; s.s.visible = s.n1 > 0;
       if (s.n) { s.A.clearUpdateRanges(); s.A.addUpdateRange(0, s.n * 4); s.A.needsUpdate = true; s.B.clearUpdateRanges(); s.B.addUpdateRange(0, s.n * 4); s.B.needsUpdate = true; }
     }
+    { const f = this.feet; f.g.instanceCount = f.n; f.m.visible = f.n > 0; if (f.n) { f.F.needsUpdate = true; f.G.needsUpdate = true; } }
   }
 
   // trees whose trunk is near a point: for bumping into, hiding behind, stopping bullets
@@ -379,7 +410,7 @@ export class Plants {
 
   dispose() {
     for (const c of this.chunks.values()) { if (c.job) c.job.dead = true; if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.material.dispose(); } }
-    this.chunks.clear(); this.E.scene.remove(this.group); this.bakeC.dispose(); this.bakeN.dispose();
+    this.feet.g.dispose(); this.feet.m.material.dispose(); this.chunks.clear(); this.E.scene.remove(this.group); this.bakeC.dispose(); this.bakeN.dispose();
     for (const p of this.sets) for (const s of p) { s.g.dispose(); s.gs.dispose(); }
     [...Object.values(this.mats).flat(), this.matS].forEach((m) => m.dispose());
   }

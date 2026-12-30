@@ -2,6 +2,7 @@
 // lookup map each time the sun moves; clouds, sun, moon and stars on a dome.
 import * as THREE from '../lib/three.module.js';
 import { COMMON, FS_VERT } from './glsl.js';
+import { Clouds, CLOUD_READ } from './clouds.js';
 
 const RP = 6360e3, RA = 6460e3;
 const BR = [5.8e-6, 13.5e-6, 33.1e-6], BO = [0.65e-6, 1.88e-6, 0.085e-6];
@@ -66,13 +67,7 @@ uniform vec4 uCloud;    // cover, thickness, high cloud cover, dimming
 uniform vec3 uMoon; uniform float uStars; uniform float uSunDisk; uniform vec4 uMoonCol; // a = how clear the sky is
 uniform vec2 uDrift;
 float n(vec2 p){ return texture(uNoise, p).r; }
-float shape(vec2 p){
-  float a = n(p * 0.045 + uDrift * 0.045) * 0.54;
-  a += n(p * 0.13 + uDrift * 0.14) * 0.26;
-  a += n(p * 0.39 + uDrift * 0.41) * 0.13;
-  a += n(p * 1.17 + uDrift * 1.3) * 0.07;
-  return a;
-}
+${CLOUD_READ}
 void main(){
   vec3 d = normalize(vDir);
   vec3 col = skyLut(d);
@@ -88,39 +83,26 @@ void main(){
   // sun disk
   float disk = smoothstep(0.999945, 0.99997, mu);
   vec3 sunc = uSunCol * uSunDisk;
-  // clouds on a high plane
+  // clouds
   float T = 1.0; vec3 cl = vec3(0.0);
-  if (d.y > 0.012){
-    vec2 p = d.xz / (d.y + 0.055) * 1.65;
-    float far = smoothstep(0.02, 0.16, d.y);
-    float base = shape(p);
-    float cov = 1.0 - uCloud.x;
-    float dens = smoothstep(cov, cov + 0.22, base);
-    if (dens > 0.001){
-      vec2 ld = uSun.xz / (abs(uSun.y) + 0.25) * 0.09;
-      float sh = smoothstep(cov, cov + 0.30, shape(p + ld)) * 0.62 + smoothstep(cov, cov + 0.35, shape(p + ld * 2.4)) * 0.38;
-      float thick = dens * uCloud.y;
-      float lit = exp(-sh * uCloud.y * 1.35);
-      float silver = pow(max(mu, 0.0), 14.0) * 1.7 * exp(-thick * 1.5);
-      vec3 amb = mix(uAmbSide, uAmbUp, 0.6) * 0.36;
-      vec3 c = uSunCol * (0.115 * lit + 0.13 * silver) + amb * (1.0 - 0.35 * thick * dens);
-      c *= uCloud.w * (1.0 - (base - 0.5) * 1.1 * smoothstep(0.80, 0.92, uCloud.x)); // a closed sky keeps its lighter and darker parts
-      float al = 1.0 - exp(-thick * 2.6);
-      T = 1.0 - al * far; cl = c * al * far;
-    }
+  if (d.y > 0.004){
+    float far = smoothstep(0.004, 0.10, d.y), mq = max(mu, 0.0), q8 = mq * mq; q8 *= q8; q8 *= q8;
     // thin high cloud
-    float hi = n(p * vec2(0.03, 0.085) + uDrift * 0.02) * n(p * vec2(0.09, 0.27) + uDrift * 0.05 + 0.37);
-    float hc = smoothstep(0.22, 0.55, hi) * uCloud.z * far;
-    col += (uSunCol * (0.035 + 0.10 * pow(max(mu, 0.0), 8.0)) + uAmbUp * 0.05) * hc;
+    vec2 p = d.xz / (d.y + 0.055) * 1.65; float hi = n(p * vec2(0.03, 0.085) + uDrift * 0.02) * n(p * vec2(0.09, 0.27) + uDrift * 0.05 + 0.37);
+    col += (uSunCol * (0.035 + 0.10 * q8) + uAmbUp * 0.05) * smoothstep(0.22, 0.55, hi) * uCloud.z * smoothstep(0.02, 0.16, d.y);
+    vec4 k = clouds(d); // light of the sun, of the sky, light that has wandered through the cloud, how much it covers
+    cl = (uSunCol * (k.r * (0.112 + 0.42 * q8) + k.b * (0.050 + 0.10 * q8)) + mix(uAmbSide, uAmbUp, 0.6) * 0.40 * k.g) * uCloud.w; T = 1.0 - k.a;
+    float air = 1.0 - exp(-0.030 / (d.y + 0.012)); cl = mix(cl, col * k.a, air) * far; T = 1.0 - k.a * far; // the further away, the more air lies in front of them
   }
-  col = col * T + cl + sunc * disk * T * T * 60.0;
+  float mp = max(mu, 0.0), glow = pow(mp, 900.0) * 0.50 + pow(mp, 90.0) * 0.050 + pow(mp, 14.0) * 0.010; // light scattered around the sun
+  col = (col + sunc * glow) * T + cl + sunc * disk * T * T * 60.0;
   if (uFog.z > 1e-5) col = mix(skyLut(normalize(vec3(d.x, max(d.y, 0.0) * 0.6 + 0.03, d.z))), col, exp(-min(uFog.z * (16.0 - mistF(abs(uCam.y))) / max(d.y + 0.02, 0.012), 9.0)));
   if (uThermal > 0.5) col = thermal(col * 0.2, 0.0);
-  outColor = vec4(col, 1.0);
+  outColor = vec4(col, (1.0 - T) * 0.85); // alpha 0: open sky, for the rays of the sun
 }`;
 
 export class Sky {
-  constructor(renderer, U, noiseTex) {
+  constructor(renderer, U, noiseTex, small) {
     this.r = renderer;
     this.U = U;
     this.rt = new THREE.WebGLRenderTarget(192, 96, {
@@ -140,9 +122,10 @@ export class Sky {
       uCloud: { value: new THREE.Vector4(0.35, 1, 0.4, 1) }, uMoon: { value: new THREE.Vector3(0, -1, 0) }, uStars: { value: 0 },
       uSunDisk: { value: 1 }, uMoonCol: { value: new THREE.Vector4(1, 1, 1, 1) }, uDrift: { value: new THREE.Vector2() }
     };
+    this.clouds = new Clouds(renderer, noiseTex, small);
     const mat = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, side: THREE.BackSide, depthWrite: false,
-      uniforms: { ...U, ...this.domeU }
+      uniforms: { ...U, ...this.domeU, ...this.clouds.U }
     });
     this.dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), mat);
     this.dome.frustumCulled = false;

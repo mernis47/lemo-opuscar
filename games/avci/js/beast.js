@@ -41,7 +41,6 @@ float blood(vec4 w, vec3 r, float nz){
   return clamp(a + run * 0.85, 0.0, 1.0);
 }
 void main(){
-  if (vP.y < uClip) discard;
   vec3 N = normalize(vN), rn = normalize(vRn);
   vec3 tex = texture(uTex, vT).rgb; vec3 vc = vC.rgb * vC.rgb;
   float side = smoothstep(0.22, 0.62, abs(rn.x)); vec3 alb = pow(max(mix(vc, tex, side), vec3(1e-4)), vec3(uDeep)); // dark parts deepen, white marks stay white
@@ -83,7 +82,7 @@ precision highp float; in vec3 vP; in vec3 vN; in vec3 vR; in float vG; out vec4
 ${COMMON}
 ${SHADOW}
 uniform vec3 uHornA; uniform vec3 uHornB;
-void main(){ if (vP.y < uClip) discard; vec3 N = normalize(vN); float n = texture(uNoise, vec2(vR.x + vR.z, vR.y) * 3.1).g, n2 = texture(uNoise, vR.zy * 9.0).b;
+void main(){ vec3 N = normalize(vN); float n = texture(uNoise, vec2(vR.x + vR.z, vR.y) * 3.1).g, n2 = texture(uNoise, vR.zy * 9.0).b;
   vec3 alb = mix(uHornA, uHornB, smoothstep(0.55, 1.0, vG)) * (0.62 + 0.75 * n * n2 * 1.8);
   vec3 v = normalize(uCam - vP), h = normalize(v + uSun); float sh = sunShadow(vP, N), nl = max(dot(N, uSun), 0.0);
   vec3 col = alb * (uSunCol * nl * sh + ambient(N) * 0.85) / PI + uSunCol * sh * nl * pow(max(dot(N, h), 0.0), 40.0) * 0.05;

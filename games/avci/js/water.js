@@ -55,7 +55,7 @@ void main(){
   vec3 R = reflect(-v, Nr); R.y = abs(R.y);
   vec3 refl = skyLut(R);
   if (uHasMir > 0.5 && vM.w > 0.0) {
-    vec2 m = vM.xy / vM.w * 0.5 + 0.5; m.x = 1.0 - m.x; m += Nr.xz * vec2(0.055, 0.085) * (0.35 + 0.65 * fade);
+    vec2 m = vM.xy / vM.w * 0.5 + 0.5; m += Nr.xz * vec2(0.055, 0.085) * (0.35 + 0.65 * fade);
     refl = mix(texture(uMir, clamp(m, 0.002, 0.998)).rgb, refl, smoothstep(900.0, 1400.0, dist));
   }
   // body colour: shallow water shows the bed, deep water swallows it
