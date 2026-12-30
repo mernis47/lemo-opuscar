@@ -25,7 +25,7 @@ class Bot {
   constructor(L) { this.L = L; this.co = L.co; this.x = this.z = this.y = this.yaw = this.pitch = 0; this.v = 0; this.vx = this.vz = 0; this.stance = 0; this.aim = false; this.hp = 100; this.still = 0; this.b = 0; this.q = 0; this.ev = []; this.k = 0; this.placed = false; this.noise = 1.5; this.gun = GUN.mosin; this.round(); }
   round() { this.money = this.n = 0; this.mine = []; this.fly = null; this.a = null; this.do = 'pick'; this.t = 0.6 + rnd(); this.eyes = 0; this.view = 0; this.down = 0; this.hp = 100; this.shots = 0; this.turn = 0; }
   // 0 clumsy .. 1 sharp; it grows with every race it loses
-  get skill() { return cl(this.co.app.save.s.stats.rival ?? 0.3, 0, 1); }
+  get skill() { return cl(this.co.app.save.s.stats.rival ?? 0.4, 0, 1); }
   say(t, ...d) { this.ev.push({ at: now(), d: [++this.q, t, ...d] }); }
 
   // everything another phone would tell about its hunter
@@ -49,7 +49,7 @@ class Bot {
     const F = H.fauna, L = H.world.land, w = H.world.weather, s = this.skill, a = this.a; this.t -= dt; this.eyes -= dt; this.bolt = Math.max(0, (this.bolt || 0) - dt);
     if (this.do === 'pick') {
       this.aim = false; if (this.t > 0) return [0, this.yaw]; let b = null, bs = -1e9; for (const h of F.herds) { if (h.sp.bird) continue; let m = 1e9, one = null, n = 0; for (const q of h.all) { if (!q.alive) continue; n++; const d = Math.hypot(q.x - this.x, q.z - this.z); if (d < m) { m = d; one = q; } } if (!one || m > 1500) continue; const v = Math.min(1.2, h.sp.pay / 7000) + Math.min(5, n) * 0.06 - m * 0.0013 - (h.sp.fierce ? 0.3 : 0) - (h.alarm ? 0.35 : 0) + rnd() * 0.5; if (v > bs) { bs = v; b = one; } }
-      if (!b) { this.t = 2; return [1.6, this.yaw]; } this.a = b; this.do = 'go'; this.t = 170; this.side = rnd() < 0.5 ? -1 : 1; this.shots = 0; this.reach = 95 + 95 * s + rnd() * 35;
+      if (!b) { this.t = 2; return [1.6, this.yaw]; } this.a = b; this.do = 'go'; this.t = 170; this.spot = null; this.blind = 0; this.since = 0; this.side = rnd() < 0.5 ? -1 : 1; this.shots = 0; this.reach = 95 + 95 * s + rnd() * 35;
     }
     if (!a || !a.alive || a.claimed) { this.do = 'pick'; this.t = 0.8 + rnd() * (3 - 2 * s); this.aim = false; return [0, this.yaw]; }
     const dx = a.x - this.x, dz = a.z - this.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), fled = a.state === 'flee' || a.state === 'charge';
@@ -59,11 +59,16 @@ class Bot {
       if (this.t <= 0 && this.bolt <= 0 && !this.fly) { this.shoot(a, d); this.shots++; if (this.shots > 2 + s * 2) { this.do = 'pick'; this.t = 3; } else this.t = 1.7 - s * 0.7 + rnd(); } return [0, this.yaw];
     }
     // on the way: quickly while far off, bent low when close, and round to the lee side when the wind would give it away
-    if (this.t <= 0 || d > 1700 || (fled && d > 380)) { this.do = 'pick'; this.t = 1; return [0, this.yaw]; } this.aim = false; this.pitch *= 0.95;
-    if (d < this.reach && this.view > 0.28 && (!fled || (s > 0.35 && a.speed < 9))) { this.do = 'aim'; this.t = (fled ? 1.2 : 3.9) - 2.1 * s + rnd() * 1.4; return [0, to]; }
+    if (this.t <= 0 || d > 1700 || (fled && d > 380)) { this.do = 'pick'; this.t = 1; return [0, this.yaw]; } this.aim = false; this.pitch *= 0.95; this.since += dt;
+    const reach = this.reach + cl((this.since - 45) * (0.35 + 0.4 * s), 0, 80); // after a long stalk a longer shot will do
+    if (d < reach && this.view > 0.28 && (!fled || (s > 0.35 && a.speed < 9))) { this.do = 'aim'; this.t = (fled ? 1.2 : 3.9) - 2.1 * s + rnd() * 1.4; return [0, to]; }
+    // near enough but nothing to be seen: a rise or a bush is in the way, so look for a better place close by instead of stumbling into the herd
+    this.blind = d < reach && this.view < 0.2 && !fled ? this.blind + dt : 0;
+    if (!this.spot && this.blind > 3 - 2 * s) { this.blind = 0; let bs = 1e9; for (let i = 0; i < 14; i++) { const g = to + (i - 6.5) * 0.36, r = 10 + 13 * (i % 3), x = this.x + Math.sin(g) * r, z = this.z + Math.cos(g) * r, y = H.world.heightAt(x, z); if (y < 0.1 || Math.hypot(a.x - x, a.z - z) < 55) continue; const v = clear(L, a.x, a.y + a.sp.h * a.scale * 0.8, a.z, x, y + 1.05, z, (X, Z) => H.world.heightAt(X, Z)), c = r - Math.min(0.7, v) * 90; if (v > 0.3 && c < bs) { bs = c; this.spot = { x, z, t: r / 1.3 + 4 }; } } }
+    if (this.spot) { const q = this.spot, sx = q.x - this.x, sz = q.z - this.z; if ((q.t -= dt) <= 0 || Math.hypot(sx, sz) < 1.5 || fled) this.spot = null; else { this.stance = 1; return [a.aware > 0.6 ? 0.8 : 1.35, Math.atan2(sx, sz)]; } }
     // the way it would be seen, upright and moving, from here; a wary herd makes a good hunter stop for a moment
     const smell = (dx * w.wx + dz * w.wz) / (d || 1), bend = !fled && d < 420 && smell > 0.55 && d > 60 ? this.side * 0.95 : 0, seen = Math.max(this.reach + 55, Math.min(400, a.sp.eye * (0.9 + 0.35 * s))); this.run = ((this.run || 0) + dt) % 13; const hid = this.view < 0.02 && d > 150 && a.aware < 0.3; /* out of sight there is no need to creep */ this.stance = d < seen && !fled && !hid ? 1 : 0; this.wait = Math.max(0, (this.wait || 0) - dt); if (this.stance && this.wait <= 0 && a.aware > 0.55 && a.state !== 'flee' && rnd() < dt * (0.3 + 1.5 * s)) this.wait = 3 + 4 * s;
-    return [this.wait > 0 && this.stance ? 0 : this.stance ? 1.3 : d > seen + 90 ? (this.run < 8 ? 4.4 : 2.1) : 2.2, to + bend];
+    return [this.wait > 0 && this.stance ? 0 : this.stance ? (d > 130 && a.aware < 0.3 ? 1.9 : 1.3) : d > seen + 90 || (hid && d > 270) ? (this.run < 7 + 5 * s ? 4.7 + 1.3 * s : 2.3) : hid || fled ? 2.9 : 2.2, to + bend];
   }
 
   // walk there on dry ground, round trees and rocks
@@ -78,7 +83,7 @@ class Bot {
 
   // ---- shooting: whether a round finds its mark depends on distance, on how fast the animal moves and on the hunter
   shoot(a, d) {
-    const s = this.skill, g = this.gun, run = a.speed > 2.5 ? 0.28 + 0.27 * s : a.speed > 0.6 ? 0.72 : 1, p = cl((0.95 - d * (0.0020 - 0.0011 * s)) * run * (0.60 + 0.38 * s), 0.05, 0.94); this.bolt = 3 - 1.1 * s; this.say('shot', r1(this.x), r1(this.z), +(this.yaw % TAU).toFixed(2), +this.pitch.toFixed(2), g.id, 0); this.fly = { t: d / (g.v0 * 0.86), a, d, hit: rnd() < p };
+    const s = this.skill, g = this.gun, run = a.speed > 2.5 ? 0.28 + 0.27 * s : a.speed > 0.6 ? 0.72 : 1, p = cl((0.95 - d * (0.0020 - 0.0011 * s)) * run * (0.72 + 0.26 * s), 0.05, 0.94); this.bolt = 3 - 1.1 * s; this.say('shot', r1(this.x), r1(this.z), +(this.yaw % TAU).toFixed(2), +this.pitch.toFixed(2), g.id, 0); this.fly = { t: d / (g.v0 * 0.86), a, d, hit: rnd() < p };
   }
   bullet(dt, H) {
     const b = this.fly; if (!b || (b.t -= dt) > 0) return; this.fly = null; const a = b.a, s = this.skill; if (!a.alive || !b.hit) { const x = a.x + (rnd() - 0.5) * 5, z = a.z + (rnd() - 0.5) * 5; this.say('crack', r1(x), r1(Math.max(0, H.world.heightAt(x, z))), r1(z), H.world.snowAt(x, z) > 0.5 ? 2 : 3, 1); return; }

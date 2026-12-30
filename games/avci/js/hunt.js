@@ -184,7 +184,7 @@ export class Hunt {
     const [x, y, z] = b.at, P = this.pl, ear = this.ear; if (what === 'beast') { this.struck(a, hit, b); return; }
     const surf = what === 'wood' ? 'wood' : what === 'water' ? 'water' : this.world.snowAt(x, z) > 0.5 ? 'snow' : 'dirt'; this.fx.impact(x, y, z, surf, this.gun.d > 12 ? 1.8 : 1); this.snd.at(what === 'water' ? 'splash' : 'dirt', x, z, ear, { ref: 26, vol: 0.9 }); this.fauna.crack(x, z, 26); this.co?.landed(x, y, z, surf, this.gun.d > 12 ? 1.8 : 1); this.missed(b); void P;
   }
-  missed(b) { const n = b.near; if (n && n.m < 3.2 && n.a.alive) { const f = (v) => U.m(dec(Math.abs(v))); this.hud.note(Math.abs(n.dy) >= Math.abs(n.side) ? (n.dy > 0 ? _('Iska: {0} üstünden geçti', f(n.dy)) : _('Iska: {0} altından geçti', f(n.dy))) : n.side > 0 ? _('Iska: {0} sağından geçti', f(n.side)) : _('Iska: {0} solundan geçti', f(n.side))); } }
+  missed(b) { const n = b.near; if (n && n.m < 3.2 && n.a.alive) { const f = (v) => U.m(dec(Math.max(0.1, Math.abs(v)))); this.hud.note(Math.abs(n.dy) >= Math.abs(n.side) ? (n.dy > 0 ? _('Iska: {0} üstünden geçti', f(n.dy)) : _('Iska: {0} altından geçti', f(n.dy))) : n.side > 0 ? _('Iska: {0} sağından geçti', f(n.side)) : _('Iska: {0} solundan geçti', f(n.side))); } }
 
   struck(a, hit, b) {
     const E = b.energy(), v = verdict(hit, E, a.sp, this.gun), s = this.save.s, P = this.pl, d = Math.hypot(a.x - P.x, a.z - P.z), was = a.hits.length; s.stats.hits++; if (!was) { a.first = { x: a.x, z: a.z, unseen: a.aware < 0.35 || (a.state !== 'flee' && a.why === 'shot'), t: this.world.time }; } a.dist = d; a.lastPart = v.part; const [x, y, z] = b.at, sp = b.speed(), dir = [b.v[0] / sp, b.v[1] / sp, b.v[2] / sp];

@@ -271,7 +271,7 @@ export class Coop {
   versus() { this.leave(); const P = this.party, L = P.link; P.all.clear(); P.link = null; P.use(new BotLink(L && !L.dead ? L : null, this)); P.link.tick(); this.make(1); const m = P.all.get(BOT); if (!m) return; P.take(m); this.start(); this.app.go(true); }
   home() { const P = this.party, L = P.link; if (!(L instanceof BotLink)) return; P.all.clear(); P.link = null; P.was = Object.fromEntries([...'vnsyzgocidekwxapfjqb'].map((k) => [k, '?'])); P.sentAt = -1e9; if (L.real) P.use(L.real); else { P.state = 'none'; P.on.change?.(); } }
   // the computer grows with its rival
-  judged(win, even) { const S = this.app.save.s.stats; if (this.bot && !even) S.rival = cl((S.rival ?? 0.3) + (win ? 0.11 : -0.13), 0, 1); }
+  judged(win, even) { const S = this.app.save.s.stats; if (this.bot && !even) S.rival = cl((S.rival ?? 0.4) + (win ? 0.11 : -0.13), 0, 1); }
   start() { if (this.party.leads) this.party.settings({ on: 1 }); }
   join(m) { this.leave(); this.app.sound.start(); this.party.enter(m); if (this.party.id && !this.party.set?.on) { if (this.app.state === 'hunt') this.app.camp('crew'); else if (this.app.ui.open) this.app.ui.show('crew'); } }
   // somebody asks for this hunter's company: they come into the hunt that is running, or into the lobby
