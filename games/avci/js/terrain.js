@@ -96,12 +96,12 @@ void main(){
 
   // beyond the drawn blades the ground takes the colour of its grass
   float gcov = uTufts * clamp(1.12 - forest * 1.15, 0.0, 1.0) * (1.0 - soil * 0.85) * (1.0 - rock) * (1.0 - shore) * (1.0 - smoothstep(430.0, 590.0, vP.y));
-  float gk = gcov * smoothstep(5.0, 34.0, D), gn = max(gk, gcov * 0.62); // between the blades close by the ground is of their colour too, darker in the hollows
+  float gk = gcov * smoothstep(5.0, 34.0, D), gn = max(gk, gcov * mix(0.62, 0.86, uCalm)); // between the blades close by the ground is of their colour too, darker in the hollows
   float tf = 0.5 + (n2.r - 0.5) * 0.15 * q3;
   if (q1 > 0.0) tf += (texture(uNoise, W * 0.41).g - 0.5) * 0.56 * q1;
   if (q2 > 0.0) tf += (texture(uNoise, W * vec2(0.17, 0.15) + 0.2).b - 0.5) * 0.26 * q2;
   vec3 gav = mix(mix(uBlade0, uBlade1, 0.52), mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), 0.56) * uTintDry, clamp(mix(dry, 0.44, 0.48 * smoothstep(30.0, 170.0, D)) * 0.80 + 0.05, 0.0, 1.0)); // from afar the patches of green and straw run into each other
-  gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b) * mix(vec3(0.93, 1.02, 1.05), vec3(1.07, 1.0, 0.91), smoothstep(0.25, 0.75, n1.g)) * mix(0.30 + 1.05 * hgt, 1.0, smoothstep(8.0, 40.0, D)); gav *= mix(1.0, det, 0.40 + 0.45 * smoothstep(8.0, 40.0, D)); // stems, seed heads and gaps go on beyond the drawn blades
+  gav *= (0.36 + 1.05 * tf) * (0.76 + 0.48 * n0.r) * (0.80 + 0.40 * n1.b) * mix(vec3(0.93, 1.02, 1.05), vec3(1.07, 1.0, 0.91), smoothstep(0.25, 0.75, n1.g)) * mix(mix(0.30 + 1.05 * hgt, 0.80, uCalm * 0.6), 1.0, smoothstep(8.0, 40.0, D)); gav *= mix(1.0, det, 0.40 + 0.45 * smoothstep(8.0, 40.0, D)); // stems, seed heads and gaps go on beyond the drawn blades
   alb = mix(alb, gav, gn * 0.88);
   if (D > 80.0 && uSnowP.y < 0.5) { float sh1 = texture(uNoise, W * 0.031 + 0.9).r, sh2 = texture(uNoise, W * 0.117 + 0.35).g; alb = mix(alb, uCanopy * (1.2 + 1.6 * sh2), smoothstep(0.60, 0.72, sh1 * 0.52 + sh2 * 0.48) * smoothstep(80.0, 260.0, D) * (1.0 - smoothstep(1500.0, 3600.0, D)) * clamp(gcov + 0.25 * (1.0 - rock), 0.0, 1.0) * 0.62); } // low scrub on far slopes
 

@@ -15,6 +15,7 @@ uniform vec4 uFog;        // haze density, blue share, mist density, height the 
 uniform float uTime;
 uniform vec4 uWind;       // direction x z, strength, gust phase
 uniform float uThermal;
+uniform float uCalm; // 0 standing, 1 walking: fine contrasts of the ground are held back then, as the eye does
 uniform float uExposure;
 uniform vec4 uCs; uniform vec3 uRoof; // light that has come through the leaves of a wood
          // shadows of clouds: shift, strength, how much sky is open

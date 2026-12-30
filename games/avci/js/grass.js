@@ -38,7 +38,7 @@ void main(){
   for (int i = 0; i < ${BEASTS}; i++) h *= 1.0 - uBeast[i].w * smoothstep(uBeast[i].z, uBeast[i].z * 0.55, distance(b.xz, uBeast[i].xy)); // trodden down around an animal
   if (h < 0.015) return;
   vec2 W = b.xz + uOrg;
-  float t = aC.x, ang = aB.z + turn, far = smoothstep(12.0, 52.0, d);
+  float t = aC.x, ang = aB.z + turn, far = smoothstep(7.0, 36.0, d), soft = uCalm * 0.62;
   vec2 fd = vec2(cos(ang), sin(ang)), sd = vec2(-fd.y, fd.x);
   vec2 vr = normalize(vec2(uCam.z - b.z, b.x - uCam.x) + 1e-4); vr *= dot(sd, vr) < 0.0 ? -1.0 : 1.0; sd = normalize(mix(sd, vr, 0.40 + 0.60 * smoothstep(2.0, 9.0, d))); // never seen edge-on
   float gust = 0.5 + 0.28 * sin(dot(W, vec2(0.127863, 0.0961327)) - uTime * 1.05) + 0.22 * sin(dot(W, vec2(0.082938, 0.1130973)) - uTime * 0.65); // fixed directions that fit 20 km: W is large, and with the turning wind in here the whole meadow flickered
@@ -48,7 +48,7 @@ void main(){
   float dv = max(0.0, -(viewMatrix * vec4(b, 1.0)).z), wd = max(uGs.y * (0.78 + 0.44 * fract(aB.z * 3.7)) * (0.6 + 0.4 * sz) * sqrt(wide), dv * uGs.z), fl = 0.0; vec4 pt = vec4(textureLod(uNoise, W * 0.0137 + 0.31, 0.0).g, textureLod(uNoise, W * 0.0205, 0.0).gb, 0.0); // patches: tone of the green, where flowers grow, and which ones
   float kd = 0.0, code = aC.w; // depth from the camera itself: the bullet's view stands far from the hunter's eye
   if (code > 39.5) { // a dry stalk with its seed head
-    float near = 1.0 - smoothstep(17.0, 32.0, d); if (step(1.0 - uStalk, fract(iC.x * 53.7 + 0.13)) * smoothstep(0.25, 0.5, iC.z) * near < 0.02) return;
+    float near = 1.0 - smoothstep(9.0, 21.0, d); if (step(1.0 - uStalk, fract(iC.x * 53.7 + 0.13)) * smoothstep(0.25, 0.5, iC.z) * near < 0.02) return;
     float H = h * 1.75; p.xz += lean * H * 0.42 * t * t + vr * aC.y * max(code > 40.5 ? 0.0052 : 0.0018, dv * uGs.z * (code > 40.5 ? 1.2 : 0.62)) * near; p.y += H * t * near; fl = 2.0;
   } else if (code > 0.5) { // a flower, only on some tufts: it looks up and a little toward the light
     fl = step(1.0 - uGr.w * 1.05 * smoothstep(0.44, 0.66, pt.y), fract(iC.x * 17.3)) * smoothstep(0.35, 0.6, iC.z); float near = 1.0 - smoothstep(19.0, 36.0, d); if (fl < 0.5 || near < 0.02) return;
@@ -63,7 +63,7 @@ void main(){
   vec3 N = normalize(vec3(iB.y, 1.0, iB.z) + vec3(fd.x, 0.0, fd.y) * 0.34 * (1.0 - dry * 0.3) * (1.0 - far));
   float sh = sunShadow(b + vec3(o.x, h * t + 0.05, o.y), vec3(0.0, 1.0, 0.0)) * cloudSun(b);
   vec3 alb;
-  if (fl > 1.5) alb = mix(vec3(0.20, 0.165, 0.075), code > 40.5 ? vec3(0.27, 0.195, 0.100) : vec3(0.29, 0.235, 0.125), t) * (0.75 + 0.5 * iC.x) * uTintDry;
+  if (fl > 1.5) alb = mix(vec3(0.20, 0.165, 0.075), code > 40.5 ? vec3(0.27, 0.195, 0.100) : vec3(0.29, 0.235, 0.125), t) * (0.80 + 0.3 * iC.x) * uTintDry;
   else if (fl > 0.5) { // daisies, buttercups, bellflowers, clover: each in its own patches, darker toward the middle
     bool eye = code < 1.5 || code > 19.5; vec3 petal = kd < 0.42 ? vec3(0.74, 0.74, 0.70) : kd < 0.52 ? vec3(0.80, 0.56, 0.03) : kd < 0.60 ? vec3(0.27, 0.17, 0.56) : vec3(0.50, 0.17, 0.34);
     alb = eye ? (kd < 0.42 ? vec3(0.62, 0.40, 0.03) : petal * vec3(0.55, 0.45, 0.40)) : petal * (0.80 + 0.35 * iC.x);
@@ -71,14 +71,14 @@ void main(){
   else {
     vec3 g = mix(uBase, uTip, t * t * 0.8 + 0.2 * t), dr = mix(vec3(0.115, 0.092, 0.036), vec3(0.34, 0.265, 0.125), t) * uTintDry;
     float dk = clamp(dry * 0.75 + (fract(iC.x * 23.7) - 0.72) * 0.9, 0.0, 1.0);
-    vec3 tone = mix(vec3(0.88, 1.03, 1.12), vec3(1.12, 1.0, 0.84), smoothstep(0.30, 0.70, pt.x)); g *= tone; alb = mix(g, dr, dk) * (0.78 + 0.44 * iC.x);
+    vec3 tone = mix(vec3(0.88, 1.03, 1.12), vec3(1.12, 1.0, 0.84), smoothstep(0.30, 0.70, pt.x)); g *= tone; alb = mix(g, dr, dk) * (0.85 + 0.30 * iC.x);
     vec3 av = mix(mix(uBase, uTip, 0.52), vec3(0.241, 0.189, 0.086) * uTintDry, clamp(dry * 0.80 + 0.05, 0.0, 1.0)) * tone * 0.90; // the colour the ground takes beyond the blades
-    alb = mix(alb, av * (0.70 + 0.55 * t), far * 0.70);
+    alb = mix(alb, av * (0.80 + 0.36 * t), max(far * 0.80, soft));
     alb = mix(alb, vec3(0.8, 0.84, 0.9), uSnowG * smoothstep(0.35, 0.0, t) * 0.9);
   }
   vec3 v = normalize(uCam - p);
-  float nl = clamp(dot(N, uSun) * 0.75 + 0.25, 0.0, 1.0), ao = mix(mix(0.36, 0.72, far), 1.0, smoothstep(0.0, 0.75, t)), tr = pow(clamp(dot(-v, uSun), 0.0, 1.0), 4.0);
-  vec3 col = alb * (uSunCol * sh * (nl * (0.45 + 0.55 * t) + tr * t * 1.1) + ambient(vec3(0.0, 1.0, 0.0)) * ao * 1.15) / PI;
+  float nl = clamp(dot(N, uSun) * 0.75 + 0.25, 0.0, 1.0), ao = mix(mix(0.52, 0.82, max(far, soft)), 1.0, smoothstep(0.0, 0.75, t)), tr = pow(clamp(dot(-v, uSun), 0.0, 1.0), 4.0), tl = mix(t, 0.55, soft);
+  vec3 col = alb * (uSunCol * sh * (nl * (0.60 + 0.40 * tl) + tr * tl * 0.8) + ambient(vec3(0.0, 1.0, 0.0)) * ao * 1.15) / PI;
   vC = uThermal > 0.5 ? thermal(alb * 0.8, 0.0) : haze(col, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;

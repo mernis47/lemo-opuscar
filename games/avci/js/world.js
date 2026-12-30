@@ -104,6 +104,7 @@ export class World {
     if (Math.abs(eye.x - this.origin.x) > GRID * 0.75 || Math.abs(eye.z - this.origin.z) > GRID * 0.75) this.setOrigin(eye.x, eye.z);
     const cam = this.E.cam; cam.position.set(eye.x - this.origin.x, eye.y, eye.z - this.origin.z); cam.updateMatrixWorld();
     this.eye = eye; this.zoom = zoom; this.settleMist(eye, dt);
+    if (dt > 0.002) { const mv = Math.hypot(eye.x - (this.ex ?? eye.x), eye.z - (this.ez ?? eye.z)) / dt, U = this.E.U; this.ex = eye.x; this.ez = eye.z; U.uCalm.value += ((mv > 12 ? 0 : Math.min(1, Math.max(0, (mv - 0.3) / 1.4))) - U.uCalm.value) * Math.min(1, dt * 5); } // how fast the hunter walks
     // under the trees the eye opens up a little
     this.shT = (this.shT || 0) - dt; if (this.shT <= 0) { this.shT = 0.6; const h = this.land.height(eye.x, eye.z); let n = 0; this.plants.near(eye.x, eye.z, 13, (T, k, dx, dz) => { if (T[k + 5] !== 7) n += 1 - 0.05 * Math.hypot(dx, dz); }); this.shadeTo = Math.min(1, Math.max(0, this.land.forest(eye.x, eye.z, h, 0.1) * 1.4 - 0.4) * 0.6 + n * 0.10) * (this.S.snow ? 0.35 : 1) * (1 - this.night); }
     this.shade += (this.shadeTo - this.shade) * Math.min(1, dt * 1.2);

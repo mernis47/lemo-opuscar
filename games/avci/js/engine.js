@@ -124,7 +124,7 @@ export class Engine {
       uSun: { value: new THREE.Vector3(0.4, 0.7, 0.3).normalize() }, uSunCol: { value: new THREE.Vector3(10, 9, 8) },
       uAmbUp: { value: new THREE.Vector3(1, 1.3, 2) }, uAmbSide: { value: new THREE.Vector3(1, 1.1, 1.2) }, uAmbDown: { value: new THREE.Vector3(0.4, 0.4, 0.3) },
       uCam: { value: new THREE.Vector3() }, uOrg: { value: new THREE.Vector2() }, uSkyLut: { value: null }, uNoise: { value: null },
-      uFog: { value: new THREE.Vector4(6e-5, 1, 0, 18) }, uTime: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0.4, 0) }, uThermal: { value: 0 }, uExposure: { value: 1 }, uCs: { value: new THREE.Vector4(0, 0, 0, 0.5) }, uRoof: { value: new THREE.Vector3(0.6, 0.68, 0.5) },
+      uFog: { value: new THREE.Vector4(6e-5, 1, 0, 18) }, uTime: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0.4, 0) }, uThermal: { value: 0 }, uCalm: { value: 0 }, uExposure: { value: 1 }, uCs: { value: new THREE.Vector4(0, 0, 0, 0.5) }, uRoof: { value: new THREE.Vector3(0.6, 0.68, 0.5) },
       uSh0: { value: null }, uSh1: { value: null }, uShM0: { value: I() }, uShM1: { value: I() }, uShP: { value: new THREE.Vector4(1 / 1024, 1 / 1024, 1, 0) }
     };
     this.fsCam = new THREE.Camera(); this.fsScene = new THREE.Scene();
