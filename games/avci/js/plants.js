@@ -65,7 +65,7 @@ vec3 leafColor(vec4 t, float tint, float cell){
 
 const T_FRAG = /* glsl */ `
 precision highp float;
-in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vI; in vec4 vF; out vec4 outColor;
+in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vI; in vec4 vF; out vec4 outColor; uniform float uLow;
 ${COMMON}
 ${SHADOW}
 ${LEAF}
@@ -105,13 +105,14 @@ void main(){
     alb = mix(alb, white, sn);
   }
   float nl = dot(N, uSun), ao = vI.y; if (leaf < 0.5 && vI.w < 9.5) ao = mix(0.34, 1.0, smoothstep(-0.05, 0.75, vF.y)) * mix(0.70, 1.0, smoothstep(0.0, 8.0, vF.y)) * vI.y; // little sky reaches the foot of a trunk
+  if (uLow > 0.5 && leaf > 0.5) { ao *= mix(0.42, 1.0, smoothstep(-0.02, 0.42, vF.y)); alb *= 0.68; } // what grows on the floor of the wood stands in its own shade
   float sh = sunShadow(vP, N * 0.6 + uSun * 0.4) * vF.z;
   float wrap = leaf > 0.5 ? clamp((nl + 0.35) / 1.35, 0.0, 1.0) : max(nl, 0.0);
   vec3 col = alb * (uSunCol * wrap * sh * mix(vI.y, 0.55 + 0.45 * ao, leaf) + ambient(N) * ao * mix(vec3(1.0), uRoof * 1.05, vF.w)) / PI;
   if (leaf > 0.5) { // light shining through the leaves
     float tr = pow(clamp(dot(-v, uSun), 0.0, 1.0), 3.0) * 0.9 + 0.22;
     col += alb * vec3(1.15, 1.2, 0.55) * uSunCol * sh * tr * ao * 0.32 * (1.0 - sn) * clamp(1.0 - wrap * 0.6, 0.0, 1.0) / PI * 1.6;
-    col += alb * vec3(0.95, 1.12, 0.42) * uAmbUp * (0.12 + 0.20 * ao) * (1.0 - sn) / PI; // and the light of the sky: a roof of leaves glows from below
+    col += alb * vec3(0.95, 1.12, 0.42) * uAmbUp * (0.12 + 0.20 * ao) * (1.0 - sn) * (1.0 - 0.75 * uLow) / PI; // and the light of the sky: a roof of leaves glows from below
   }
   if (uThermal > 0.5) { outColor = vec4(thermal(alb * 0.7, 0.0), a * on); return; }
   outColor = vec4(haze(col, vP), uCov > 0.5 ? a * nk * on : a);
@@ -216,11 +217,11 @@ export class Plants {
     this.fade3 = { value: new THREE.Vector2(99, 113) };
     this.group = new THREE.Group(); engine.scene.add(this.group);
     const a2c = engine.q.msaa > 0;
-    const mk = (fade, near) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: T_FRAG, side: THREE.DoubleSide, alphaToCoverage: a2c, uniforms: { ...U, ...this.TU, uFadeR: fade, uNear: near } });
+    const mk = (fade, near, low = 0) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: T_FRAG, side: THREE.DoubleSide, alphaToCoverage: a2c, uniforms: { ...U, ...this.TU, uFadeR: fade, uNear: near, uLow: { value: low } } });
     const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (z) => ({ value: new THREE.Vector3(0, 1, z) }), never = v2(1e5, 1e6);
     this.bandT = [v3(1), v3(-1)]; this.bandF = [v3(1), v3(-1)]; // where trees, and where ferns and reeds, go from the near to the middle shape
     this.feet = this.makeFeet(engine);
-    const fern = v2(40, 60), reed = v2(80, 120); this.mats = { tree: [mk(never, this.bandT[0]), mk(this.fade3, this.bandT[1])], fern: [mk(never, this.bandF[0]), mk(fern, this.bandF[1])], reed: [mk(never, this.bandF[0]), mk(reed, this.bandF[1])] };
+    const fern = v2(40, 60), reed = v2(80, 120); this.mats = { tree: [mk(never, this.bandT[0]), mk(this.fade3, this.bandT[1])], fern: [mk(never, this.bandF[0], 1), mk(fern, this.bandF[1], 1)], reed: [mk(never, this.bandF[0]), mk(reed, this.bandF[1])] };
     this.matS = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: T_VERT, fragmentShader: SH_FRAG, side: THREE.DoubleSide, uniforms: { ...U, ...this.TU, uFadeR: never, uNear: v3(0) } });
     this.matS.colorWrite = false;
     this.matI = (chunk) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: I_VERT, fragmentShader: I_FRAG, alphaToCoverage: a2c, uniforms: { ...U, ...this.IU, uEff: this.TU.uEff, uFadeR: this.fade3, uChunk: { value: chunk } } });

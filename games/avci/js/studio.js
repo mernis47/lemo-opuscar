@@ -14,7 +14,7 @@ export class Studio {
   }
   show(gun, kit) {
     const key = [gun.id, kit.scope, kit.bipod, kit.supp].join(); if (key === this.key) return; this.key = key; const { geo, info } = buildGun(gun, kit); if (this.mesh) { this.pivot.remove(this.mesh); this.mesh.geometry.dispose(); }
-    this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.position.set(-(info.end + info.butt) / 2, 0.03, 0); this.pivot.add(this.mesh); gunSet(this.mat, info); this.len = info.end - info.butt + 0.08; this.t = 0;
+    this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; geo.computeBoundingBox(); const b = geo.boundingBox; this.mesh.position.set(-(b.min.x + b.max.x) / 2, 0.03, 0); this.pivot.add(this.mesh); gunSet(this.mat, info); this.len = b.max.x - b.min.x + 0.02; this.t = 0;
   }
   light() {
     const E = this.E, C = E.C; this.old = { sat: C.uSat.value, grade: C.uGrade.value.clone() }; E.sky.update(14, 1.0, 14, { cover: 0.2, thick: 0.6, high: 0.3, fog: 0.05, dim: 1, mist: 0 }, [0.1, 0.11, 0.05], true); this.exp = E.sky.targetExposure;

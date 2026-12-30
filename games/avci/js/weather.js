@@ -63,7 +63,7 @@ const VERT = /* glsl */ `
 in vec4 iS; // random home, and its place in the order
 ${COMMON}
 uniform vec4 uFall;  // kind (0 rain, 1 snow, 2 leaves), amount, box size, zoom
-uniform vec3 uVel; uniform vec3 uGone; uniform vec2 uCamW; // speed now, and the way fallen so far
+uniform vec3 uVel; uniform vec3 uGone; uniform vec2 uCamW; uniform float uPx; // speed now, and the way fallen so far
 out vec2 vQ; out float vA; out float vR;
 void main(){
   float B = uFall.z, k = 0.75 + 0.125 * floor(fract(iS.w * 577.7) * 4.99); vec3 vel = uVel * k; // eighths, so that the way fallen can wrap without a jump
@@ -71,10 +71,10 @@ void main(){
   if (uFall.x > 0.5) h.xz += vec2(sin(uTime * 1.3 + iS.x * 40.0), cos(uTime * 1.1 + iS.z * 40.0)) * (uFall.x > 1.5 ? 0.7 : 0.22);
   h.y -= uCam.y;
   vec3 p = mod(h, B) - B * 0.5;
-  float d = length(p); vA = smoothstep(B * 0.5, B * 0.40, d) * smoothstep(0.35, uFall.x < 0.5 ? 2.2 : 1.1, d);
+  float d = length(p); vA = smoothstep(B * 0.5, B * 0.40, d) * smoothstep(uFall.x < 0.5 ? 0.8 : 0.35, uFall.x < 0.5 ? 3.4 : 1.1, d); // no long sticks right before the eye
   vec3 c = uCam + p, r = vec3(1.0, 0.0, 0.0), u = vec3(0.0, 1.0, 0.0);
   vec3 v = normalize(-p);
-  if (uFall.x < 0.5) { u = normalize(vel); r = normalize(cross(u, v)); c += u * position.y * (0.13 + 0.08 * iS.y) + r * position.x * 0.0011 * max(1.0, d); }
+  if (uFall.x < 0.5) { u = normalize(vel); r = normalize(cross(u, v)); c += u * position.y * (0.080 + 0.075 * iS.y) + r * position.x * max(0.0010 * max(1.5, d), 1.5 * uPx * d * max(1.0, uFall.w) / projectionMatrix[1][1]); } // never thinner than the screen can show
   else { r = normalize(cross(vec3(0.0, 1.0, 0.0), v)); u = cross(v, r); float s = uFall.x > 1.5 ? 0.034 : 0.0105 * (0.6 + 0.9 * iS.y) * max(1.0, d * 0.20);
     if (uFall.x > 1.5) { float a = uTime * (1.0 + iS.y * 2.0) + iS.x * 6.28; r = r * cos(a) + u * sin(a); u = mix(u, v, 0.5 + 0.5 * sin(a * 1.7)); }
     c += (r * position.x + u * position.y) * s; }
@@ -89,7 +89,7 @@ ${COMMON}
 uniform vec4 uFall;
 void main(){
   vec3 l = uAmbUp * 0.55 + uAmbSide * 0.6 + uSunCol * 0.10; float a = vA;
-  if (uFall.x < 0.5) { a *= (1.0 - vQ.x * vQ.x) * (1.0 - vQ.y * vQ.y) * (0.16 + 0.16 * vR); o = vec4(l * 0.46, a); }
+  if (uFall.x < 0.5) { float q = max(0.0, 1.0 - vQ.x * vQ.x); a *= q * q * max(0.0, 1.0 - vQ.y * vQ.y) * (0.13 + 0.17 * vR); o = vec4(l * 0.37, a); }
   else if (uFall.x < 1.5) { a *= smoothstep(1.0, 0.25, length(vQ)) * 0.92; o = vec4(l * 0.42, a); }
   else { // a leaf: broad near the stalk, pointed at the tip, with its ribs
     float t = vQ.x * 0.5 + 0.5, y = abs(vQ.y), w = 1.42 * pow(t, 0.55) * (1.0 - t) * (1.0 + 0.07 * sin(t * 52.0)); if (y > max(w, 0.05 * step(t, 0.10))) discard;
@@ -104,7 +104,7 @@ export class Fall {
     const s = new Float32Array(n * 4); for (let i = 0; i < n; i++) { s[i * 4] = Math.random(); s[i * 4 + 1] = Math.random(); s[i * 4 + 2] = Math.random(); s[i * 4 + 3] = i / n; }
     g.setAttribute('iS', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = n;
     this.max = n;
-    this.u = { uFall: { value: new THREE.Vector4(1, 0, 16, 1) }, uVel: { value: new THREE.Vector3(0, -1, 0) }, uCamW: { value: new THREE.Vector2() }, uGone: { value: new THREE.Vector3() } };
+    this.u = { uFall: { value: new THREE.Vector4(1, 0, 16, 1) }, uVel: { value: new THREE.Vector3(0, -1, 0) }, uCamW: { value: new THREE.Vector2() }, uGone: { value: new THREE.Vector3() }, uPx: { value: 0.002 } };
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...engine.U, ...this.u } }));
     this.m.frustumCulled = false; this.m.renderOrder = 90; this.m.visible = false; this.m.layers.set(LAYER.NOMIRROR);
     engine.scene.add(this.m); this.E = engine;
@@ -114,7 +114,8 @@ export class Fall {
     if (n.rain > 0.03) { kind = 0; amt = n.rain; } else if (n.snow > 0.03) { kind = 1; amt = n.snow; } else if (leaves) { kind = 2; amt = 0.02 + w.speed * 0.0035; }
     this.m.visible = kind >= 0; if (kind < 0) return;
     const f = this.u.uFall.value; if (f.x !== kind) { f.x = kind; this.u.uGone.value.set(0, 0, 0); }
-    f.y = kind === 0 ? amt : amt * (kind === 1 ? 3300 : 1300) / this.max; this.m.geometry.instanceCount = Math.min(this.max, Math.ceil(f.y * this.max)); f.z = kind === 0 ? 13 : kind === 1 ? 19 : 26; f.w = zoom;
+    f.y = kind === 0 ? amt : amt * (kind === 1 ? 3300 : 1300) / this.max; this.m.geometry.instanceCount = Math.min(this.max, Math.ceil(f.y * this.max)); f.z = kind === 0 ? 14 : kind === 1 ? 19 : 26; f.w = zoom;
+    this.u.uPx.value = 2 / (this.E.rt?.height || 700);
     const s = w.speed, v = this.u.uVel.value.set(w.wx * s * (kind === 0 ? 0.8 : 0.9), kind === 0 ? -8.5 : kind === 1 ? -1.15 : -0.9, w.wz * s * (kind === 0 ? 0.8 : 0.9));
     const g = this.u.uGone.value.addScaledVector(v, dt), w8 = f.z * 8; g.set(g.x % w8, g.y % w8, g.z % w8);
   }

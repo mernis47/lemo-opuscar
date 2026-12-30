@@ -6,6 +6,7 @@ Oyunun kodu, arazisi, ağaçları, çimeni, suyu, gökyüzü, tüfek modelleri v
 |---|---|---|
 | 3B motor (`lib/three.*.js`) | three.js 0.186.1, https://threejs.org | MIT |
 | Hayvan, avcı ve yaprak görselleri, mevsim resimleri | Bu oyun için FLUX.2 [klein] 4B ile üretildi (Black Forest Labs) | Model: Apache 2.0 |
+| Huş kabuğu, meşe, huş ve kayın yaprakları, kışın çıplak dallar, bulutlar | Bu oyunun kendi koduyla çizildi | Oyunun parçası |
 | Hayvanların ve avcının 3B biçimleri (`assets/animals/*.json`) | Aynı görsellerden TripoSG ile çıkarıldı (VAST-AI-Research), iskelet ve dokuları burada yapıldı | Model: MIT |
 | Zemin dokuları, kaya, kütük, ağaç kabuğu, ceviz ağacı | Poly Haven, https://polyhaven.com | CC0 |
 | Hayvan ve doğa sesleri | National Park Service (Yellowstone ses arşivi) | Kamu malı |

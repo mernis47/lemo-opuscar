@@ -50,7 +50,7 @@ export class World {
     this.rocks = new Rocks(E, this.plants, sh.kit, sh.rc, sh.rn, S);
     this.grass = new Grass(E, this.terrain, this.land, S);
     this.weather = new Weather(seasonId);
-    this.fall = new Fall(E, E.qName === 'low' ? 1600 : 3400);
+    this.fall = new Fall(E, E.qName === 'low' ? 3300 : 7000);
     this.origin = { x: 0, z: 0 }; this.hour = S.startHour; this.day = 1; this.speed = 30; // game seconds per second
     this.time = 0; this.farShadow = 0; this.shC = new THREE.Vector3(1e9, 0, 0);
     E.C.uSat.value = S.sat; E.C.uGrade.value.fromArray(S.grade); E.C.uCool.value.fromArray(S.cool); E.C.uWarm.value.fromArray(S.warm); E.C.uPunch.value = S.punch; E.U.uRoof.value.fromArray(S.roof);
