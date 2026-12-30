@@ -217,10 +217,10 @@ function reed(seed, lod) {
 // One entry per tree kind (see TREE in tile-build.js): [near shape, middle shape, size of the far picture]
 export function makeTrees(winter) {
   const leafB = winter ? CELL.TWIG : CELL.BIRCH, leafO = winter ? CELL.TWIG : CELL.OAK, leafS = winter ? CELL.TWIG : CELL.BEECH;
-  const tw = winter ? { fine: 1, c0: 3, c1: 2, n1: 34, size: 1.75, grow: 1.3, lift: 0.35, mess: 0.8 } : {};
+  const tw = winter ? { fine: 1, n0: 40, n1: 30, c0: 2, c1: 2, size: 1.75, grow: 1.12, lift: 0.35, mess: 0.8 } : {}, thin = (n0, n1) => winter ? { n0, n1 } : {}; // bare crowns: few sprays, so that the sky is seen through them
   const birch = { h: 16, from: 0.20, trunk: 0.95, r: 0.125, lean: 0.03, bark: BARK.BIRCH, limb: BARK.OAK, cell: leafB, env: [[0, 0.34], [0.18, 0.82], [0.40, 1], [0.66, 0.74], [0.86, 0.42], [1, 0.08]], R: 2.45, cy: 0.46, lump: 0.36, limbs: 11, rise: 0.95, n0: 72, n1: 60, c0: 3, c1: 2, size: 1.30, grow: 1.22, droop: 0.34, lift: -0.36, out: 0.8, mess: 1.9, local: 0.22, ...tw };
-  const birch2 = { ...birch, h: 12, R: 1.9, r: 0.10, lean: 0.07, n0: 52, n1: 44, limbs: 8, from: 0.16 };
-  const oak = { h: 15, from: 0.24, trunk: 0.72, r: 0.29, lean: 0.03, tip: 0.16, bark: BARK.OAK, cell: leafO, env: [[0, 0.46], [0.14, 0.86], [0.38, 1], [0.66, 0.88], [0.88, 0.55], [1, 0.16]], R: 5.0, cy: 0.42, lump: 0.32, limbs: 13, rise: 0.75, n0: 128, n1: 104, c0: 3, c1: 2, size: 1.50, grow: 1.20, droop: 0.10, lift: 0.05, out: 0.9, mess: 1.6, local: 0.35, ...tw, ...(winter ? { size: 2.3 } : {}) };
+  const birch2 = { ...birch, h: 12, R: 1.9, r: 0.10, lean: 0.07, n0: 52, n1: 44, limbs: 8, from: 0.16, ...thin(30, 24) };
+  const oak = { h: 15, from: 0.24, trunk: 0.72, r: 0.29, lean: 0.03, tip: 0.16, bark: BARK.OAK, cell: leafO, env: [[0, 0.46], [0.14, 0.86], [0.38, 1], [0.66, 0.88], [0.88, 0.55], [1, 0.16]], R: 5.0, cy: 0.42, lump: 0.32, limbs: 13, rise: 0.75, n0: 128, n1: 104, c0: 3, c1: 2, size: 1.50, grow: 1.20, droop: 0.10, lift: 0.05, out: 0.9, mess: 1.6, local: 0.35, ...tw, ...(winter ? { size: 2.3, n0: 62, n1: 46 } : {}) };
   const pine = { h: 20, from: 0.50, trunk: 0.95, r: 0.24, lean: 0.035, tip: 0.08, bark: BARK.PINE, fine: 1.5, cell: CELL.PINE, env: [[0, 0.62], [0.16, 0.92], [0.42, 1], [0.72, 0.78], [0.92, 0.46], [1, 0.16]], R: 3.0, cy: 0.40, lump: 0.36, limbs: 10, rise: 0.42, n0: 66, n1: 40, c0: 4, c1: 2, size: 1.42, grow: 1.42, droop: 0.06, lift: 0.62, out: 0.75, mess: 1.25, local: 0.62, stems: 1 };
   const kinds = [
     (l) => spruce(11, l), (l) => crown(23, l, pine), (l) => crown(37, l, birch), (l) => crown(41, l, oak),

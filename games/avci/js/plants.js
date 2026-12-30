@@ -44,9 +44,9 @@ const LEAF = /* glsl */ `
 uniform sampler2D uLeaf; uniform highp sampler2DArray uBark; uniform vec3 uLeafTint; uniform vec3 uConTint; uniform float uSnowT; uniform float uAutumn; uniform vec2 uLeafN;
 float leafMip(vec2 uv){ vec2 dx = dFdx(uv) * uLeafN, dy = dFdy(uv) * uLeafN; return 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) + 1e-6); }
 uniform float uCov;
-float twigA(float a, vec2 uv){ vec2 q = fract(uv * vec2(4.0, 2.0)); float r = length((q - vec2(0.5, 1.0)) * vec2(1.55, 1.0)) + 0.07 * sin(q.x * 41.0 + uv.y * 9.0); return min(1.0, a * 1.35) * smoothstep(1.0, 0.70, r); }
+float twigA(float a, vec2 uv){ vec2 q = fract(uv * vec2(4.0, 2.0)); float r = length((q - vec2(0.5, 1.0)) * vec2(1.55, 1.0)) + 0.07 * sin(q.x * 41.0 + uv.y * 9.0); return min(1.0, a * 1.25) * smoothstep(1.0, 0.70, r); }
 float cellOf(vec2 uv){ return floor(uv.x * 4.0) + floor(uv.y * 2.0) * 4.0; }
-float leafSnow(float up, float q, float cell){ return uSnowT * smoothstep(0.50, 0.80, up * 0.56 + q * 0.62 - 0.06) * (cell < 1.5 ? 0.92 : 0.30); }
+float leafSnow(float up, float q, float cell){ return uSnowT * smoothstep(0.60, 0.86, up * 0.56 + q * 0.62 - 0.06) * (cell < 1.5 ? 0.90 : 0.34); }
 vec3 leafColor(vec4 t, float tint, float cell){
   bool con = cell < 1.5;
   vec3 c = t.rgb * (con ? uConTint : uLeafTint);
@@ -57,7 +57,7 @@ vec3 leafColor(vec4 t, float tint, float cell){
     vec3 a = cell < 2.5 ? mix(vec3(1.55, 1.10, 0.16), vec3(1.75, 0.80, 0.10), tint) : cell < 3.5 ? mix(vec3(1.95, 1.05, 0.22), vec3(1.45, 0.78, 0.24), tint) : mix(vec3(1.55, 0.86, 0.17), vec3(1.42, 1.02, 0.20), tint);
     c = mix(c, a * l * 1.25, uAutumn * smoothstep(-0.25, 0.25, tint - 0.12));
   }
-  if (cell > 4.5 && cell < 5.5) c = t.rgb * vec3(1.05, 0.92, 0.84) + vec3(0.020, 0.016, 0.014); // bare twigs
+  if (cell > 4.5 && cell < 5.5) c = mix(vec3(dot(t.rgb, vec3(0.3, 0.59, 0.11))), t.rgb, 0.55) * vec3(0.80, 0.76, 0.78) + vec3(0.010, 0.010, 0.012); // bare twigs
   if (cell > 5.5) { float l = dot(t.rgb, vec3(0.30, 0.58, 0.12)), old = max(uAutumn, uSnowT); bool f = cell < 6.5; // ferns are a dull green, both turn to straw: rust is left to the deer
     if (f) c = mix(vec3(l), c, 0.70) * vec3(0.50, 0.47, 0.36); c = mix(c, l * (f ? vec3(0.80, 0.60, 0.26) : vec3(1.05, 0.84, 0.48)), old * (f ? 0.75 + 0.25 * step(0.35, tint) : 0.65)); }
   return c * (0.80 + 0.42 * fract(tint * 7.31));
