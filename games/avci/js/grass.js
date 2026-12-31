@@ -55,7 +55,7 @@ void main(){
     float H = h * 1.75; p.xz += lean * H * 0.42 * t * t + vr * aC.y * max(code > 40.5 ? 0.0052 : 0.0018, dv * uGs.z * (code > 40.5 ? 1.2 : 0.62)) * near; p.y += H * t * near; fl = 2.0;
   } else if (code > 0.5) { // a flower, only on some tufts: it looks up and a little toward the light
     fl = step(1.0 - uGr.w * 1.05 * smoothstep(0.44, 0.66, pt.y), fract(iC.x * 17.3)) * smoothstep(0.35, 0.6, iC.z); float near = 1.0 - smoothstep(19.0, 36.0, d); if (fl < 0.5 || near < 0.02) return;
-    kd = pt.z + (fract(iC.x * 41.0) - 0.5) * 0.16; float hh = h * 1.12, disc = step(19.5, code), a = (disc > 0.5 ? (code - 20.0) * 1.0471976 : (code - 2.0) * (uGs.w > d ? 0.5235988 : 0.6283185)), lobe = kd > 0.60 ? 0.62 : 0.84;
+    kd = pt.z + (fract(iC.x * 41.0) - 0.5) * 0.16; float hh = h * 1.12, disc = step(19.5, code), a = (disc > 0.5 ? (code - 20.0) * 1.0471976 : (code - 2.0) * (uGs.w > d ? 0.5235988 : 0.6283185)), lobe = kd > 0.60 ? 0.78 : 0.84;
     float r = code < 1.5 ? 0.0 : max(0.0125 * (0.75 + 0.9 * iC.x), dv * uGs.z * 1.25) * near * (disc > 0.5 ? 0.36 : mod(code, 2.0) < 0.5 ? 1.0 : lobe);
     p.y += hh * (1.0 - ll * ll * 0.4); p.xz += lean * hh * 0.8; vec2 q = vec2(cos(a), sin(a)) * r, vh = normalize(uCam.xz - b.xz + 1e-4);
     p += vec3(vr.x, 0.0, vr.y) * q.x + normalize(vec3(-vh.x, 0.95, -vh.y)) * q.y + normalize(vec3(vh.x * 0.95, 1.0, vh.y * 0.95)) * (disc > 0.5 || code < 1.5 ? 0.0035 : r * 0.22);
