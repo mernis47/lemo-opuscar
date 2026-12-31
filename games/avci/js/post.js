@@ -27,7 +27,7 @@ export class Post {
   async make(a) {
     const k = a.facts; if (this.last?.a === a && this.last.lang === _('Dört Mevsim Avcı')) return this.last; const cv = await this.take(a.stood); if (!cv) return null; return this.pack(await this.sheet(cv, k), a, `${_(SPECIES[k.sp].name)} ${U.m(k.d)}`);
   }
-  async pack(cv, a, name) { const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92)); if (!blob) return null; if (this.last) URL.revokeObjectURL(this.last.url); const t = _('Dört Mevsim Avcı'); return (this.last = { a, cv, lang: t, blob, url: URL.createObjectURL(blob), file: `${t} - ${name}`.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() + '.jpg' }); }
+  async pack(cv, a, name) { const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92)); if (!blob) return null; if (this.last) URL.revokeObjectURL(this.last.url); const t = _('Dört Mevsim Avcı'); return (this.last = { a, cv, lang: t, blob, url: URL.createObjectURL(blob), file: `${t} - ${name}`.replace(/[\u200b-\u200f\u00ad]+/g, '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() + '.jpg' }); }
   // can this animal still be photographed where it stood?
   can(a) { const H = this.app.hunt, S = a?.stood; return !!(S && a.facts && H?.world && a.world === H.world && H.fauna?.hides[a.sp.id] && Math.hypot(S.all[0].x - H.pl.x, S.all[0].z - H.pl.z) < 700); }
   constructor(app) { this.app = app; this.eye = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.m = new THREE.Matrix4(); this.v = new THREE.Vector3(); }
@@ -35,9 +35,9 @@ export class Post {
   // ---- everything back to how it stood
   put(H, S) {
     const W = H.world, O = W.origin; this.back = []; for (const s of S.all) { const a = s.q, had = !!a.body, B = H.fauna.body(a); if (!B) continue; const n = B.node, out = B.rig?.out; const w = ['uW0', 'uW1', 'uW2'].map((k) => { const v = B.u?.[k]?.value, r = v ? v.w : 0; if (v) v.w = 0; return r; }); this.back.push([a, B, had, out, w]); n.position.set(s.x - O.x, s.y, s.z - O.z); n.scale.setScalar(a.scale); n.rotation.set(s.r[0], s.r[1], s.r[2], 'YXZ'); B.show(true);
-      if (B.rig) { B.rig.out = s.o; dress(B, s.o); } else { const f = Object.assign(Object.create(a), s.f, { eff: 5 }); B.pose(0, f, H.fauna.time); } n.updateMatrixWorld(true); }
+      if (B.rig) { B.rig.out = s.o; dress(B, s.o); } else { const f = Object.assign(Object.create(a), s.f, { eff: 5 }); B.pose(0, f, H.fauna.time); if (B.w.visible) { const F = B.fu.uF.value; this.back.at(-1).push([F.y, F.z, F.w]); F.set(F.x, s === S.all[0] ? S.beat ?? 1.15 : F.y, a.sp.id === 'kaz' ? 0.62 : 0.72, 0.08); } } n.updateMatrixWorld(true); } // a bird in the air: wings raised
   }
-  free(H) { for (const [a, B, had, out, w] of this.back) { if (B.rig) { B.rig.out = out; dress(B, out); } ['uW0', 'uW1', 'uW2'].forEach((k, i) => { const v = B.u?.[k]?.value; if (v) v.w = w[i]; }); if (!had && !this.guests) H.fauna.drop(a); else if (!had) this.guests.add(a); } this.back = null; }
+  free(H) { for (const [a, B, had, out, w, f] of this.back) { if (B.rig) { B.rig.out = out; dress(B, out); } if (f) { const F = B.fu.uF.value; F.set(F.x, ...f); } ['uW0', 'uW1', 'uW2'].forEach((k, i) => { const v = B.u?.[k]?.value; if (v) v.w = w[i]; }); if (!had && !this.guests) H.fauna.drop(a); else if (!had) this.guests.add(a); } this.back = null; }
   // nothing of the hunt in the picture: no blood, no neon, no dog, no seed heads before the lens, no glass. Returns how to undo it
   bare(H) {
     const X = H.E.C, U = H.E.U, fx = H.fx, hid = [], gu = H.world.grass.gu, st = gu.uStalk.value, sat = X.uSat.value, gr = X.uGrade.value.toArray(), was = [X.uExp.value, U.uThermal.value, X.uTherm.value, X.uScope.value.w]; for (const m of [fx.pm, fx.dm, fx.om, fx.dg, fx.og, H.dog?.body?.node]) if (m?.visible) { m.visible = false; hid.push(m); }
@@ -59,13 +59,13 @@ export class Post {
 
   // where the camera stands: close behind the way of the bullet, with the light on the animal and nothing in between
   stand(H, S, F) {
-    const W = H.world, P = W.plants, d = S.d, sun = H.E.U.uSun.value, base = Math.atan2(-d[0], -d[2]), v = new THREE.Vector3(), e = new THREE.Vector3(), r = new THREE.Vector3(), u = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); let best = null;
+    const W = H.world, P = W.plants, d = S.d, sun = H.E.U.uSun.value, base = Math.atan2(-d[0], -d[2]), v = new THREE.Vector3(), e = new THREE.Vector3(), r = new THREE.Vector3(), u = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), yaw = S.all[0].r[1], air = !!S.a.body.w?.visible; let best = null;
     const T = []; P.near(F.m.x, F.m.z, 34, (t, k) => { const g = GIRTH[t[k + 5]] ?? 1.2; T.push([t[k], t[k + 2], g * Math.min(1.5, t[k + 3])]); });
-    for (const side of [1, -1]) for (const ang of [0.16, 0.30, 0.46, 0.64, 0.84, 1.06, 1.3, 1.6, 2.0]) for (const tilt of [0.045, 0.12]) {
+    for (const side of [1, -1]) for (const ang of [0.16, 0.30, 0.46, 0.64, 0.84, 1.06, 1.3, 1.6, 2.0]) for (const tilt of air ? [0.34, 0.2, -0.18] : [0.045, 0.12]) {
       const az = base + ang * side; e.set(Math.sin(az), tilt, Math.cos(az)).normalize(); r.crossVectors(up, e).normalize(); u.crossVectors(e, r);
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of F.L) { v.copy(p).sub(F.m); const x = v.dot(r), y = v.dot(u); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const D = Math.max((y1 - y0) / (2 * HALF * 0.47), (x1 - x0) / (2 * HALF * WIDE * 0.42), 2.2), cx = F.m.x + e.x * D, cz = F.m.z + e.z * D, g = Math.max(0, W.heightAt(cx, cz)); let y = F.m.y + e.y * D; y = Math.max(y, g + 0.42); if (y > F.m.y + D * 0.42) continue;
-      let sc = -0.55 * Math.abs(ang - 0.24) - tilt; const l = Math.hypot(sun.x, sun.z) || 1; sc += 0.55 * (sun.x * e.x + sun.z * e.z) / l * Math.min(1, l * 1.6);
+      let sc = -0.55 * Math.abs(ang - 0.24) - (air ? 0.5 * Math.abs(tilt - 0.3) : tilt); const l = Math.hypot(sun.x, sun.z) || 1; sc += 0.55 * (sun.x * e.x + sun.z * e.z) / l * Math.min(1, l * 1.6); { const back = -(Math.sin(yaw) * e.x + Math.cos(yaw) * e.z); sc -= air ? 1.5 * Math.max(0, back + 0.1) : 0.75 * Math.max(0, back - 0.35); } // rather the side of an animal than its tail
       for (const t of T) { const tx = t[0] - cx, tz = t[1] - cz, f = -(tx * e.x + tz * e.z), s = Math.abs(tx * r.x + tz * r.z); if (Math.hypot(tx, tz) < t[2] + 0.7) sc -= 6; else if (f > 0 && f < D - 0.4 && s < t[2] + f * HALF * WIDE * 0.62) sc -= s < t[2] + (x1 - x0) * 0.35 ? 4 : 1.4; else if (f > D && f < D + 7 && s < t[2] + (x1 - x0) * 0.5) sc -= 0.35; }
       for (let k = 1; k < 9; k++) { const q = k / 9, h = W.heightAt(cx - e.x * D * q, cz - e.z * D * q), a = y + (F.y + F.h * 0.18 - y) * q; if (h > a) sc -= 1.2 + (h - a) * 2; }
       if (g < 0.05 && W.heightAt(cx, cz) < 0) sc -= 0.3; if (!best || sc > best.sc) best = { sc, side, ang, D, x: cx, y, z: cz, az };
@@ -129,16 +129,16 @@ export class Post {
     const o0 = over(name, U.m(S.dist)), o1 = S.way && a.sp && !a.sp.bird ? over(_(PART[S.part]) || '', '', organs.length > 1 ? organs.join(' › ') : '') : null, vmax = Math.max((L - keep * 1.4) / 0.95, keep); let act = 0, t = 0, s = 0, white = 0, mine = false; Object.assign(N, { b, a, from, far: L, keep, half, mach: S.mach || 2.1, s: 0, part: 0, t: 0, hold: 0 });
     const shut = () => { if (mine) { N.ray.close(); mine = false; } N.part = 0; };
     const draw = (paint, o) => {
-      this.put(H, S); const undo = this.bare(H); try { const sat = X.uSat.value; void sat; this.lens(H, half); N.dir.copy(d); if (!act) { N.q.copy(q); } paint(); const p = C.position, e = N.eye0 = lod.set(eye.x - W.origin.x, eye.y, eye.z - W.origin.z); C.updateMatrixWorld(); W.terrain.update(eye, C, 1, 2); W.plants.update(eye, C, 1, null, false); W.rocks.update(eye, C, 1, false); W.grass.update(eye, C, 1, 2); for (const v of S.all) { const B = v.q.body; if (B?.rig) { const D = Math.hypot(v.x - W.origin.x - p.x, v.z - W.origin.z - p.z); B.detail(D, E.qName !== 'low', v.swim, D); } } X.uWhite.value = white; W.render({ viewModel: false, lod: e }); this.copy(H, g, VW, VH); if (o) g.drawImage(o, 0, 0); } finally { undo(); this.free(H); }
+      this.put(H, S); const undo = this.bare(H); try { this.lens(H, half); N.dir.copy(d); if (!act) { N.q.copy(q); } paint(); const p = C.position, e = lod.set(eye.x - W.origin.x, eye.y, eye.z - W.origin.z); C.updateMatrixWorld(); W.terrain.update(eye, C, 1, 2); W.plants.update(eye, C, 1, null, false); W.rocks.update(eye, C, 1, false); W.grass.update(eye, C, 1, 2); for (const v of S.all) { const B = v.q.body; if (B?.rig) { const D = Math.hypot(v.x - W.origin.x - p.x, v.z - W.origin.z - p.z); B.detail(D, E.qName !== 'low', v.swim, D); } } X.uWhite.value = white; W.render({ viewModel: false, lod: e }); this.copy(H, g, VW, VH); if (o) g.drawImage(o, 0, 0); } finally { undo(); this.free(H); }
     };
     const step = (dt) => {
       if (H.world !== W) return false; t += dt; white = Math.max(0, white - dt * 5);
-      if (act === 0) { const left = L - s; s = Math.min(L, s + dt * (left > keep * 1.4 ? vmax : Math.min(vmax, 10 * Math.max(0.14 * keep, left)))); if (s >= L) { act = o1 ? 1 : 2; t = 0; if (o1) this.app.sound.play('hit', { vol: 1 }); } else { b.p = [from[0] + d.x * s, from[1] + d.y * s, from[2] + d.z * s]; N.t = t; draw(() => { C.quaternion.copy(q); C.position.set(0, 0, 0); C.updateMatrixWorld(); N.place(H, dt); }, o0); return true; } }
-      if (act === 1) { if (!mine) { this.put(H, S); this.lens(H, half); const f = N.dir.clone(); void f; N.open(H, a, S.way, S.force); this.free(H); mine = true; white = 0.55; t = 0; } if (t > 1.62) { shut(); act = 2; t = 0; } else { N.t = t; draw(() => N.place(H, dt), o1); return true; } }
+      if (act === 0) { const left = L - s; s = Math.min(L, s + dt * (left > keep * 1.4 ? vmax : Math.min(vmax, 10 * Math.max(0.14 * keep, left)))); if (s >= L) { act = o1 ? 1 : 2; t = 0; if (o1) this.app.sound.play('hit', { vol: 1 }); } else { b.p = [from[0] + d.x * s, from[1] + d.y * s, from[2] + d.z * s]; N.t = t; S.beat = 0.2 + Math.min(1.1, t); draw(() => { C.quaternion.copy(q); C.position.set(0, 0, 0); C.updateMatrixWorld(); N.place(H, dt); }, o0); return true; } }
+      if (act === 1) { if (!mine) { this.put(H, S); this.lens(H, half); N.open(H, a, S.way, S.force); this.free(H); mine = true; white = 0.55; t = 0; } if (t > 1.62) { shut(); act = 2; t = 0; } else { N.t = t; draw(() => N.place(H, dt), o1); return true; } }
       if (act === 2) { if (t <= dt) { white = 1; t = 0; act = 3; this.app.sound.play('cek', { vol: 0.8 }); } }
       const u = cl(t / 1.9, 0, 1), z = 1.07 - 0.07 * (1 - (1 - u) ** 3), w = VW * z, v = VH * z; g.drawImage(last, (VW - w) / 2, (VH - v) / 2, w, v); if (white > 0) { g.fillStyle = `rgba(255, 255, 255, ${white.toFixed(3)})`; g.fillRect(0, 0, VW, VH); } return t < 1.9;
     };
-    return { step, begin: () => { this.app.sound.shot(S.gun, S.supp); }, end: () => { shut(); N.node.visible = false; this.home(H, W); }, get act() { return act; }, info: { L, keep } };
+    return { step, begin: () => { this.app.sound.shot(S.gun, S.supp); }, end: () => { shut(); delete S.beat; N.node.visible = false; this.home(H, W); }, get act() { return act; }, info: { L, keep } };
   }
 
   // records the replay while it runs on cv. Returns { blob, url, file } or null
