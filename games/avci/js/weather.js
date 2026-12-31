@@ -10,16 +10,17 @@ export const WEATHER = {
   kapali:  { name: 'Kapalı', cover: 0.80, thick: 0.95, high: 0.3, fog: 0.25, dim: 0.95, haze: 18, mist: 0.1, wind: 4.4, rain: 0, snow: 0 },
   sis:     { name: 'Sisli', cover: 0.55, thick: 0.7, high: 0.3, fog: 0.55, dim: 0.98, haze: 45, mist: 4.6, wind: 0.8, rain: 0, snow: 0 },
   yagmur:  { name: 'Yağmurlu', cover: 0.92, thick: 1.0, high: 0.2, fog: 0.4, dim: 0.8, haze: 42, mist: 0.5, wind: 5.5, rain: 0.75, snow: 0 },
-  kar:     { name: 'Kar yağışlı', cover: 0.93, thick: 0.95, high: 0.2, fog: 0.4, dim: 0.95, haze: 65, mist: 0.2, wind: 3.4, rain: 0, snow: 0.8 },
-  tipi:    { name: 'Tipi', cover: 0.96, thick: 1.0, high: 0.1, fog: 0.6, dim: 0.85, haze: 170, mist: 0.3, wind: 9.5, rain: 0, snow: 1.0 },
-  firtina: { name: 'Fırtına', cover: 0.97, thick: 1.0, high: 0.1, fog: 0.45, dim: 0.62, haze: 60, mist: 0.5, wind: 9.0, rain: 1.0, snow: 0 }
+  kar:     { name: 'Kar yağışlı', cover: 0.93, thick: 0.95, high: 0.2, fog: 0.4, dim: 0.95, haze: 85, mist: 0.2, wind: 3.4, rain: 0, snow: 1.15 },
+  tipi:    { name: 'Tipi', cover: 0.96, thick: 1.0, high: 0.1, fog: 0.75, dim: 0.88, haze: 620, mist: 0.5, wind: 10.5, rain: 0, snow: 2.1 },
+  firtina: { name: 'Fırtına', cover: 0.97, thick: 1.0, high: 0.1, fog: 0.45, dim: 0.52, haze: 62, mist: 0.5, wind: 10.5, rain: 1.0, snow: 0 }
 };
 const ODDS = {
-  spring: { acik: 4, parcali: 4, kapali: 1.6, sis: 1.3, yagmur: 1.6, firtina: 0.3 },
-  summer: { acik: 6, parcali: 4, kapali: 0.8, sis: 0.5, yagmur: 0.7, firtina: 0.5 },
-  autumn: { acik: 3, parcali: 4, kapali: 2.2, sis: 2.2, yagmur: 1.6, firtina: 0.3 },
-  winter: { acik: 4, parcali: 3.4, kapali: 1.8, sis: 1.0, kar: 2.2, tipi: 0.4 }
+  spring: { acik: 3, parcali: 3.4, kapali: 1.0, sis: 0.9, yagmur: 2.4, firtina: 0.8, kar: 0.25 },
+  summer: { acik: 4.2, parcali: 3.2, kapali: 0.6, sis: 0.4, yagmur: 1.6, firtina: 1.0 },
+  autumn: { acik: 2.4, parcali: 3, kapali: 1.3, sis: 1.5, yagmur: 2.2, firtina: 0.9, kar: 0.4 },
+  winter: { acik: 3, parcali: 2.6, kapali: 1.0, sis: 0.7, kar: 3.2, tipi: 0.6 }
 };
+export const FALLS = { yagmur: 1, kar: 1, tipi: 1, firtina: 1 };
 const KEYS = ['cover', 'thick', 'high', 'fog', 'dim', 'haze', 'mist', 'wind', 'rain', 'snow'];
 
 export class Weather {
@@ -32,7 +33,9 @@ export class Weather {
   roll(hour, force) {
     const o = { ...ODDS[this.season] };
     if (hour > 4 && hour < 8) o.sis = (o.sis || 0) * 2.2; else if (hour > 10 && hour < 17) o.sis = (o.sis || 0) * 0.15;
-    if (this.id) o[this.id] = (o[this.id] || 0) * 0.5;
+    // never the same twice in a row; the longer it has been dry, the likelier something falls; storms break out of rain, blizzards out of snowfall
+    if (this.id) o[this.id] = (o[this.id] || 0) * 0.25; this.dry = FALLS[this.id] ? 0 : (this.dry || 0) + 1; for (const k in FALLS) if (o[k]) o[k] *= 0.5 + 0.6 * this.dry;
+    if (this.id === 'yagmur') o.firtina *= 4; else if (this.id === 'kar' && o.tipi) o.tipi *= 4; else if (this.id === 'firtina') o.yagmur *= 3; else if (this.id === 'tipi') o.kar *= 3;
     let s = 0; for (const k in o) s += o[k];
     let r = this.rnd() * s, id = 'acik';
     for (const k in o) { r -= o[k]; if (r <= 0) { id = k; break; } }
@@ -40,7 +43,7 @@ export class Weather {
   }
   set(id, now) {
     this.id = WEATHER[id] ? id : 'acik'; this.goal = WEATHER[this.id];
-    this.left = 100 + this.rnd() * 170; // real seconds until the next change
+    this.left = this.id === 'tipi' ? 45 + this.rnd() * 30 : FALLS[this.id] ? 60 + this.rnd() * 60 : 75 + this.rnd() * 85; // real seconds until the next change
     if (now) for (const k of KEYS) this.now[k] = this.goal[k];
   }
   // turn the wind: the way it blows, as an angle
@@ -55,6 +58,7 @@ export class Weather {
     this.gust = 0.5 + 0.5 * Math.sin(this.t * 0.31) * Math.sin(this.t * 0.127 + 1.3);
     this.speed = this.now.wind * (0.62 + 0.62 * this.gust); // m/s
     this.wx = Math.cos(this.dir); this.wz = Math.sin(this.dir); // blowing toward
+    if (this.id === 'firtina' && this.now.rain > 0.55) { this.zap = (this.zap ?? 2 + this.rnd() * 3) - dt; if (this.zap <= 0) { this.zap = 4 + this.rnd() * 10; if (this.onBolt) this.onBolt(); } } else this.zap = undefined;
   }
 }
 
@@ -75,7 +79,7 @@ void main(){
   vec3 c = uCam + p, r = vec3(1.0, 0.0, 0.0), u = vec3(0.0, 1.0, 0.0);
   vec3 v = normalize(-p);
   if (uFall.x < 0.5) { u = normalize(vel); r = normalize(cross(u, v)); c += u * position.y * (0.080 + 0.075 * iS.y) + r * position.x * max(0.0010 * max(1.5, d), 1.5 * uPx * d * max(1.0, uFall.w) / projectionMatrix[1][1]); } // never thinner than the screen can show
-  else { r = normalize(cross(vec3(0.0, 1.0, 0.0), v)); u = cross(v, r); float s = uFall.x > 1.5 ? 0.034 : 0.0105 * (0.6 + 0.9 * iS.y) * max(1.0, d * 0.20);
+  else { r = normalize(cross(vec3(0.0, 1.0, 0.0), v)); u = cross(v, r); float s = uFall.x > 1.5 ? 0.034 : 0.0135 * (0.6 + 0.9 * iS.y) * max(1.0, d * 0.21); if (uFall.x < 1.5) { vec3 w = uVel * k; float q = length(w); u = normalize(u + w / max(q, 1e-3) * min(1.6, q * 0.10)) * (1.0 + min(1.8, q * 0.12)); r = normalize(cross(u, v)); }
     if (uFall.x > 1.5) { float a = uTime * (1.0 + iS.y * 2.0) + iS.x * 6.28; r = r * cos(a) + u * sin(a); u = mix(u, v, 0.5 + 0.5 * sin(a * 1.7)); }
     c += (r * position.x + u * position.y) * s; }
   vQ = position.xy; vR = iS.y;
@@ -118,6 +122,29 @@ export class Fall {
     this.u.uPx.value = 2 / (this.E.rt?.height || 700);
     const s = w.speed, v = this.u.uVel.value.set(w.wx * s * (kind === 0 ? 0.8 : 0.9), kind === 0 ? -8.5 : kind === 1 ? -1.15 : -0.9, w.wz * s * (kind === 0 ? 0.8 : 0.9));
     const g = this.u.uGone.value.addScaledVector(v, dt), w8 = f.z * 8; g.set(g.x % w8, g.y % w8, g.z % w8);
+  }
+  dispose() { this.E.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
+}
+
+// Lightning: a jagged path from the clouds down to the land, seen for a moment, and the light it throws over everything
+const BV = /* glsl */ `in vec3 position; in vec2 aS; uniform mat4 viewMatrix, projectionMatrix; out vec2 vS; void main(){ vS = aS; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
+const BF = /* glsl */ `precision highp float; in vec2 vS; out vec4 o; uniform float uExposure; uniform float uLit; void main(){ float q = max(0.0, 1.0 - abs(vS.x)), a = (q * q * 0.35 + smoothstep(0.55, 0.9, q)) * vS.y * uLit; o = vec4(mix(vec3(0.45, 0.55, 1.0), vec3(1.0), smoothstep(0.5, 0.95, q)) * 3.0 / uExposure, a); }`;
+export class Bolt {
+  constructor(engine) {
+    this.E = engine; const N = this.N = 72, g = new THREE.BufferGeometry(), idx = []; this.p = new Float32Array(N * 12); this.s = new Float32Array(N * 8); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('aS', new THREE.BufferAttribute(this.s, 2)); for (let i = 0; i < N; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); g.setIndex(idx);
+    this.m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BV, fragmentShader: BF, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uExposure: engine.U.uExposure, uLit: { value: 0 } } })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 5; this.m.layers.set(LAYER.NOMIRROR); engine.scene.add(this.m); this.t = 9; this.k = 0; this.calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  // somewhere in front of the hunter, one to three kilometres off. Returns the place in the world and how far it is
+  strike(eye, origin, heightAt) {
+    const R = Math.random, e = this.E.cam.matrixWorld.elements, yaw = Math.atan2(-e[8], -e[10]) + (R() - 0.5) * 2.2, d = 650 + R() * R() * 2600, x = eye.x + Math.sin(yaw) * d, z = eye.z + Math.cos(yaw) * d, y0 = Math.max(0, heightAt(x, z)) - 4, top = y0 + 420 + d * 0.16, rx = Math.cos(yaw), rz = -Math.sin(yaw), w = 0.9 + d * 0.0021; let n = 0;
+    const seg = (a, b, wa, wb, la, lb) => { if (n >= this.N) return; const P = this.p, S = this.s, i = n * 12, j = n * 8; n++; const q = [[a, -1, wa, la], [a, 1, wa, la], [b, -1, wb, lb], [b, 1, wb, lb]]; for (let k = 0; k < 4; k++) { const [c, s, ww, l] = q[k]; P[i + k * 3] = c[0] + rx * s * ww - origin.x; P[i + k * 3 + 1] = c[1]; P[i + k * 3 + 2] = c[2] + rz * s * ww - origin.z; S[j + k * 2] = s; S[j + k * 2 + 1] = l; } };
+    const run = (x0, y1, len, steps, wide, lit, lean, twigs) => { let o = x0, y = y1, a = [x + rx * o, y, z + rz * o]; for (let k = 0; k < steps; k++) { const f = (k + 1) / steps, on = o + (R() - 0.5) * len / steps * 1.5 + lean * len / steps, yn = y1 - len * f, b = [x + rx * on, yn, z + rz * on], w1 = wide * (twigs ? 1 : 1 - f * 0.8); seg(a, b, wide * (twigs ? 1 : 1 - (f - 1 / steps) * 0.8), w1, lit * (twigs ? 1 : 1 - (f - 1 / steps)), lit * (twigs ? 1 : 1 - f)); if (twigs && k > 3 && k < steps - 4 && R() < 0.24) run(on, yn, len * (0.16 + R() * 0.16), 6, wide * 0.55, 0.7, (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.7), false); o = on; y = yn; a = b; } };
+    run((R() - 0.5) * 200, top, top - y0, 26, w, 1, (R() - 0.5) * 0.3, true); this.m.geometry.setDrawRange(0, n * 6); this.m.geometry.attributes.position.needsUpdate = this.m.geometry.attributes.aS.needsUpdate = true;
+    this.t = 0; this.k = Math.max(0.35, Math.min(1, 1.25 - d / 2600)); this.gap = 0.10 + R() * 0.08; this.m.material.uniforms.uLit.value = 1; this.m.visible = true; return { x, z, d };
+  }
+  // how bright the land is lit now, 0..1: two beats, or one soft one for those who asked their phone for less movement
+  update(dt) {
+    if (this.t > 1.4) return 0; this.t += dt; const t = this.t, a = this.calm ? 0.4 * Math.exp(-t * 4) : Math.exp(-t * 16) + (t > this.gap ? 0.8 * Math.exp(-(t - this.gap) * 9) : 0), v = this.calm ? Math.exp(-t * 5) : Math.min(1, a * 1.6); this.m.material.uniforms.uLit.value = v; this.m.visible = v > 0.03; return a * this.k;
   }
   dispose() { this.E.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
 }

@@ -12,7 +12,6 @@ export const PERKS = [
   { id: 'deal', name: 'Pazarlık', note: 'Avlar her kademede %5 fazla kazandırır.' }
 ];
 export const needXp = (l) => Math.round(110 * Math.pow(l, 1.55));
-export { tl } from './i18n.js';
 
 const CLEAN = { heart: 1.12, brain: 1.12, lung: 1.05, neck: 1.04, spine: 1.0, liver: 0.96, guts: 0.84, leg: 0.86, flesh: 0.92, bird: 1.0 };
 // a: animal, o: { dist, part, shots, pelt, level, unseen, trail }

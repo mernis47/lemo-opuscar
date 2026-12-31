@@ -1,4 +1,4 @@
-// Tracks in the snow: every herd leaves a line of prints behind it, so a hunter can follow it home.
+// Tracks: every herd leaves a line of prints behind it, so a hunter can follow it home. In snow they lie in a furrow, elsewhere only the prints are left, and their light.
 import { mulberry } from './noise.js';
 
 const STEP = 4, LONG = 180, PRINTS = 58, LINE = 172; // metres between points, points kept, how far prints and lines are drawn
@@ -6,7 +6,7 @@ const BEFORE = { feed: ['bed', 'drink'], bed: ['feed', 'drink'], drink: ['feed',
 const seedOf = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
 
 export class Tracks {
-  constructor(world, fx) { this.W = world; this.fx = fx; this.on = !!world.S.snow; this.x = this.z = 1e9; this.wait = 0; this.fresh = false; }
+  constructor(world, fx) { this.W = world; this.fx = fx; this.on = true; this.snow = !!world.S.snow; this.x = this.z = 1e9; this.wait = 0; this.fresh = false; }
 
   add(h, x, z, cut, near) { const L = h.path, q = L[L.length - 1], d = q ? Math.hypot(x - q.x, z - q.z) : 0; L.push({ x, z, s: q ? q.s + d : 0, cut: cut || !q || this.W.land.height(x, z) < 0.25, near }); if (L.length > LONG) L.shift(); }
 
@@ -33,13 +33,13 @@ export class Tracks {
   lay(P, herds) {
     const F = this.fx, W = this.W; F.oldStart();
     for (const h of herds) {
-      const L = h.path; if (!L) continue; const s = h.sp, hare = s.id === 'tavsan', kind = hare ? 5 : s.hunter ? 2 : 1, size = hare ? 0.17 : (0.030 + s.h * 0.042) * 1.5, gap = hare ? 1.1 : s.h * 0.62, n = Math.min(3, h.n), wide = (0.16 + s.h * 0.17 + n * 0.05) * 1.6; // the furrow ends well inside its strip
+      const L = h.path; if (!L) continue; const s = h.sp, hare = s.id === 'tavsan', kind = hare ? 5 : s.hunter ? 2 : 1, size = (hare ? 0.17 : (0.030 + s.h * 0.042) * 1.5) * (this.snow ? 1 : 0.85), gap = hare ? 1.1 : s.h * 0.62, n = Math.min(this.snow ? 3 : 2, h.n), wide = (0.16 + s.h * 0.17 + n * 0.05) * 1.6; // the furrow ends well inside its strip
       for (let i = 1; i < L.length; i++) {
         const a = L[i - 1], b = L[i], len = b.s - a.s; if (b.cut || len < 0.5) continue; const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, d = Math.hypot(mx - P.x, mz - P.z); if (d > LINE) continue;
-        const ux = (b.x - a.x) / len, uz = (b.z - a.z) / len, yaw = Math.atan2(ux, uz), two = d < 70 ? 2 : 1; for (let k = 0; k < two; k++) { const t = (k + 0.5) / two; F.oldPut(4, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, wide, yaw, len / two / 2 / wide); }
+        const ux = (b.x - a.x) / len, uz = (b.z - a.z) / len, yaw = Math.atan2(ux, uz), two = d < 70 ? 2 : 1; for (let k = 0; k < two; k++) { if (!this.snow) break; const t = (k + 0.5) / two; F.oldPut(4, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, wide, yaw, len / two / 2 / wide); }
         if (d > PRINTS || b.near) continue; const N = W.terrain.normalAt(mx, mz, this.nrm3 || (this.nrm3 = F.nrm.clone()));
         for (let j = 0; j < n; j++) for (let m = Math.ceil((a.s - j * 0.31) / gap); m * gap + j * 0.31 < b.s; m++) {
-          const at = m * gap + j * 0.31, t = at - a.s, side = (m & 1 ? 1 : -1) * (hare ? 0 : s.h * 0.10), o = side + (j - (n - 1) / 2) * 0.42 + 0.34 * Math.sin(at * 0.13 + j * 2.1 + h.sway); F.oldPut(kind, a.x + ux * t - uz * o, a.z + uz * t + ux * o, size, yaw + Math.sin(m * 7.7 + j) * 0.12, kind === 1 ? 1.15 : 1, N);
+          const at = m * gap + j * 0.31, t = at - a.s, side = (m & 1 ? 1 : -1) * (hare ? 0 : s.h * 0.10), o = side + (j - (n - 1) / 2) * 0.42 + 0.34 * Math.sin(at * 0.13 + j * 2.1 + h.sway); F.oldPut(kind, a.x + ux * t - uz * o, a.z + uz * t + ux * o, size, yaw + Math.sin(m * 7.7 + j) * 0.12, kind === 1 ? 1.15 : 1, N, at / 11);
         }
       }
     }

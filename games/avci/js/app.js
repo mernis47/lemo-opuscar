@@ -23,11 +23,11 @@ const Q = new URLSearchParams(location.search), root = document.getElementById('
 export class App {
   constructor() {
     this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.coop = new Coop(this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.hud.show(false);
-    this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b, t) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1], t); }; this.hud.onZoom = (k) => { if (this.state === 'hunt') this.hunt.setZoom(k); };
+    this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b, t) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1], t); };
     this.input.onKey = (c, d) => { const K = { Space: 'fire', KeyF: 'aim', KeyB: 'bino', KeyR: 'reload', KeyC: 'stance', KeyM: 'map', Escape: 'menu', ShiftRight: 'breath', KeyE: 'breath', KeyX: 'call', KeyH: 'med', KeyG: 'shout', KeyT: 'sig', Minus: 'zm', Equal: 'zp' }; if (K[c] && this.state === 'hunt') this.hunt.key(K[c], d); };
     // a phone tells the new size late, and sometimes twice, after it is turned: look again a few times
     const soon = () => { this.resize(); for (const t of [80, 250, 600, 1200]) setTimeout(() => this.resize(), t); }; addEventListener('resize', soon); addEventListener('orientationchange', soon); globalThis.visualViewport?.addEventListener('resize', soon); if (globalThis.ResizeObserver) new ResizeObserver(() => this.resize()).observe(this.box); turnedLists(root, this.input);
-    document.addEventListener('visibilitychange', () => { this.coop.party.sleep(document.hidden); if (document.hidden) { this.save.flush(true); this.sound.suspend(); if (this.state === 'hunt') this.pause(); } else this.sound.resume(); }); addEventListener('pagehide', () => { this.save.flush(true); this.coop.party.sleep(true); }); addEventListener('pageshow', () => this.coop.party.sleep(false));
+    document.addEventListener('visibilitychange', () => { this.coop.party.sleep(document.hidden); if (document.hidden) { this.keep(); this.save.flush(true); this.sound.suspend(); if (this.state === 'hunt') this.pause(); } else this.sound.resume(); }); addEventListener('pagehide', () => { this.keep(); this.save.flush(true); this.coop.party.sleep(true); }); addEventListener('pageshow', () => this.coop.party.sleep(false));
     document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault()); root.addEventListener('touchmove', (e) => { if (!e.target.closest('.scroll,input') && e.cancelable) e.preventDefault(); }, { passive: false });
     this.save.on = () => { this.applyAll(); this.resize(); this.setLang(this.save.s.set.lang || lang(), true); };
   }
@@ -61,10 +61,10 @@ export class App {
   fit() { if (this.engine) this.engine.resize(this.w, this.h, Math.min(3, devicePixelRatio || 1) * this.k); }
 
   // ---- places
-  // team: with the friends (coop.js)
-  async go(team) {
-    if (this.busy) return; const C = this.coop; if (!team && C.party.id) C.leave(); this.busy = true; const { season, time } = team ? C.set : this.save.s.last; this.sound.start(); this.ui.load(season, _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
-    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k), team ? C : null); await this.gauge(); this.hunting = true; this.field(); if (team) C.begin(); }
+  // team: with the friends (coop.js); back: go on where a hunt was left (hunt.js, keep)
+  async go(team, back) {
+    if (this.busy) return; const C = this.coop; if (!team && C.party.id) C.leave(); this.busy = true; const { season, time } = team ? C.set : back ? { season: back.e, time: this.save.s.last.time } : this.save.s.last; this.sound.start(); this.ui.load(season, _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
+    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k), team ? C : null, back); await this.gauge(); this.hunting = true; this.field(); if (team) C.begin(); }
     catch (e) { console.error('av açılamadı', e && e.stack || e); if (team) C.leave(); this.hunting = false; this.ui.unload(); this.ui.show('camp'); this.ui.oops(_('Av açılamadı'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam'), () => { if (this.failed) location.reload(); }); }
     this.busy = false;
   }
@@ -74,18 +74,26 @@ export class App {
   // the screen stays lit while the hunter lies in wait
   async awake(on) { try { if (on) { if (!this.wake || this.wake.released) this.wake = await navigator.wakeLock?.request('screen'); } else { const w = this.wake; this.wake = null; await w?.release(); } } catch { /* the phone may refuse */ } }
   leave(state) { this.state = state; if (state !== 'load' && state !== 'map') this.awake(false); this.input.on = false; this.input.clear(); if (this.hunt) { this.hunt.active = false; if (this.hunt.pl) this.hunt.pl.holding = false; } this.sound.hush(); }
-  pause() { if (this.state !== 'hunt') return; this.leave('pause'); this.ui.pause(); this.save.flush(true); }
-  async resume() { const co = !!this.hunt?.co; if (!this.hunting || (this.dirtyWorld && co)) return this.go(co); if (this.dirtyWorld) { this.save.s.spot[this.hunt.world.S.id] = { x: Math.round(this.hunt.pl.x), z: Math.round(this.hunt.pl.z), yaw: this.hunt.pl.yaw, stay: 1 }; this.save.s.last.season = this.hunt.world.S.id; return this.go(); } this.field(); }
+  // the hunt alone, as it stands now, goes into the save
+  keep() { if (!this.hunting || this.busy || !this.hunt) return; const k = this.hunt.keep(); if (k) { this.save.s.back = k; this.save.touch(); } }
+  // go on with the hunt that was left
+  cont() { const k = this.save.s.back; return k && k.v === 1 && SEASONS[k.e] && [k.x, k.z, k.y, k.h].every(Number.isFinite) ? this.go(false, k) : this.go(); }
+  // save everything, say so, and leave
+  async quit() {
+    if (this.busy) return; this.keep(); if (this.coop.party.id) { this.coop.leave(); this.hunting = false; } this.map.hide(); this.hud.uncard(); this.hud.unhint(); this.hud.show(false); this.leave('camp'); this.ui.show('camp'); const n = (this.quitN = (this.quitN || 0) + 1); this.ui.bye(-1); const [r] = await Promise.all([this.save.sure(), sleep(450)]); if (n === this.quitN && this.state === 'camp' && this.ui.leaving) this.ui.bye(r);
+  }
+  pause() { if (this.state !== 'hunt') return; this.leave('pause'); this.ui.pause(); this.keep(); this.save.flush(true); }
+  async resume() { const co = !!this.hunt?.co; if (!this.hunting || (this.dirtyWorld && co)) return this.go(co); if (this.dirtyWorld) { this.keep(); return this.cont(); } this.field(); }
   // a race is over: the result over the picture of the land
   ended(R) { this.map.hide(); this.ui.hide(); this.ui.unask(); this.hud.uncard(); this.hud.unhint(); this.hud.show(true); this.leave('end'); this.ui.result(R); }
   openMap() { if (this.state !== 'hunt') return; this.leave('map'); this.map.show(); }
-  camp(tab = 'camp', end) { this.leave('camp'); this.hud.show(false); if (end) this.hunting = false; this.save.flush(true); this.ui.show(tab); }
+  camp(tab = 'camp', end) { this.keep(); this.leave('camp'); this.hud.show(false); if (end) this.hunting = false; this.save.flush(true); this.ui.show(tab); }
   async cover(title, fn) { if (this.busy) return; this.busy = true; this.map.hide(); this.ui.unsheet(); this.ui.hide(); this.hud.unsign(); this.leave('load'); this.ui.load(this.hunt.world.S.id, title); await sleep(30); try { await fn((k) => this.ui.progress(k)); } catch (e) { console.error(e && e.stack || e); } this.busy = false; this.field(); }
   // low: to a herd chosen by the game, crouched; otherwise to a place picked on the map
   travel(x, z, yaw, low) { return this.cover(_('Yoldasın'), (p) => this.hunt.travel(x, z, yaw, p, low, !low)).then(() => { if (!low && this.hunt.short > 60) this.hunt.hud.note(_('Yakında av var. Gerisini yürüyerek git.'), 4.5); }); }
   near() { const H = this.hunt; if (H.co) return this.resume(); if (H.alarmed) { this.resume(); H.hud.note(_('Yakındaki hayvanlar tetikteyken yola çıkılmaz.')); return; } const at = H.seek([H.pl.x, H.pl.z], false); return this.travel(at.x, at.z, at.yaw, at.low); }
   rest(time) { const T = { dawn: 'Şafak söküyor', noon: 'Güneş tepede', dusk: 'Akşam oluyor', night: 'Gece çöktü' }; return this.cover(_(T[time]), (p) => this.hunt.rest(time, p)); }
-  rescued(sp) { if (this.hunt.co) return this.coop.fallen(sp); const s = this.save.s, lost = Math.round(s.money * 0.1); s.money -= lost; this.leave('down'); this.hunt.fauna.clearAll(); s.spot = {}; this.save.flush(true); this.hunt.newDay(); this.ui.rescue(_(sp.name), lost); }
+  rescued(sp) { if (this.hunt.co) return this.coop.fallen(sp); const s = this.save.s, lost = Math.round(s.money * 0.1); s.money -= lost; s.back = null; this.leave('down'); this.hunt.fauna.clearAll(); s.spot = {}; this.save.flush(true); this.hunt.newDay(); this.ui.rescue(_(sp.name), lost); }
   kitChanged() { if (this.hunting && this.hunt?.world) this.hunt.outfit(); }
   wipe() { this.coop.leave(); this.save.reset(); this.hunting = false; this.hunt?.close(); this.applyAll(); this.ui.show('camp'); }
   studioOn(v, force) { if (v === this.studioWant && !force) return; this.studioWant = v; if (!this.studio) return; if (v) this.studio.light(); else this.studio.done(); }

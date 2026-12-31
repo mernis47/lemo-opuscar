@@ -1,13 +1,13 @@
 // What the hunter sees over the world: compass, senses, buttons, sight, messages.
 import { icon } from './icons.js';
 import { jobText } from './economy.js';
-import { _, U, tl, dec, dir } from './i18n.js';
+import { _, U, gems, dec, dir } from './i18n.js';
 
 const $ = (s, r = document) => r.querySelector(s), cl = (x, a, b) => (x < a ? a : x > b ? b : x);
 const DIRS = 'K,KB,B,GB,G,GD,D,KD'; // from north by way of west; yaw 0 looks along +z, which is south in this land
 const HALF = 115, SPAN = 1.9, PER = HALF * 2 / SPAN, EDGE = Math.PI + SPAN / 2, wrap = (a) => a - Math.PI * 2 * Math.floor((a + Math.PI) / (Math.PI * 2)); // the compass: half its width, the angle it shows, points for each radian
 export const compassName = (yaw) => _(DIRS).split(',')[((Math.round(((yaw + Math.PI) / (Math.PI * 2)) * 8) % 8) + 8) % 8];
-const WORD = { menu: 'Duraklat', map: 'Harita', call: 'Çağrı', med: 'İlk yardım', bino: 'Dürbün', stance: 'Duruş', breath: 'Nefes tut', reload: 'Doldur', aim: 'Nişan al', fire: 'Ateş et', zm: 'Sıfırı azalt', zp: 'Sıfırı artır', shout: 'Bağır', sig: 'İşaret ver', dog: 'Köpeği gönder', trail: 'Köpeği takip et' };
+const WORD = { zin: 'Yakınlaştır', zout: 'Uzaklaştır', menu: 'Duraklat', map: 'Harita', call: 'Çağrı', med: 'İlk yardım', bino: 'Dürbün', stance: 'Duruş', breath: 'Nefes tut', reload: 'Doldur', aim: 'Nişan al', fire: 'Ateş et', zm: 'Sıfırı azalt', zp: 'Sıfırı artır', shout: 'Bağır', sig: 'İşaret ver', dog: 'Köpeği gönder', trail: 'Köpeği takip et' };
 // a touch counts even while another finger walks
 const tap = (el, fn) => { let at = -1e9; el.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); at = performance.now(); fn(); }, { passive: false }); el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (performance.now() - at > 600) fn(); }); };
 
@@ -23,15 +23,14 @@ export class Hud {
       <button class="plate brt" data-a="breath">${icon('lungs', 28)}<svg class="ring" viewBox="0 0 62 62"><circle cx="31" cy="31" r="29"/></svg></button>
       <button class="plate rel" data-a="reload">${icon('reload')}</button><button class="plate aim" data-a="aim">${icon('scope', 30)}</button><button class="plate fire" data-a="fire">${icon('fire', 38)}</button>
       <div class="zero"><button data-a="zm">−</button><span></span><button data-a="zp">+</button></div>
-      <div class="ammo"><b></b><span></span></div><div class="vit"><div class="bar hp"><i></i></div><div class="bar stm"><i></i></div></div><div class="zoom" hidden><b></b><i></i></div><div id="hurt"></div>`;
+      <div class="ammo"><b></b><span></span></div><div class="vit"><div class="bar hp"><i></i></div><div class="bar stm"><i></i></div></div><div class="zoom" hidden><button data-a="zout">${icon('zout', 26)}</button><b></b><button data-a="zin">${icon('zin', 26)}</button></div><div id="hurt"></div>`;
     this.q = {}; for (const k of ['tags', 'reticle', 'stick', 'compass', 'rng', 'note', 'hurt']) this.q[k] = $('#' + k, this.el); for (const k of ['cash', 'clock', 'sense', 'ammo', 'zoom', 'zero', 'vit', 'brt', 'aim', 'fire', 'rel', 'lb', 'duel']) this.q[k] = $('.' + k, this.el);
     this.ring = $('.ring circle', this.el); this.len = 2 * Math.PI * 29; this.ring.style.strokeDasharray = this.len; this.t = 0; this.cache = {}; this.tagEl = []; this.on = null; this.btn = {};
-    for (const b of this.el.querySelectorAll('[data-a]')) { const a = b.dataset.a; this.btn[a] = b; const hold = a === 'breath' || a === 'fire';
+    for (const b of this.el.querySelectorAll('[data-a]')) { const a = b.dataset.a; this.btn[a] = b; const hold = a === 'breath' || a === 'fire' || a === 'zin' || a === 'zout';
       const down = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.classList.add('on'); this.on && this.on(a, true); }, up = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); if (hold) this.on && this.on(a, false); };
       b.addEventListener('touchstart', down, { passive: false }); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false }); b.addEventListener('mousedown', down); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', () => { if (hold && b.classList.contains('on')) { b.classList.remove('on'); this.on && this.on(a, false); } }); }
     // the finger on the trigger may keep moving the sight
     let last = null; const f = this.btn.fire; f.addEventListener('touchstart', (e) => { last = this.at(e.changedTouches[0]); }, { passive: true }); f.addEventListener('touchmove', (e) => { e.preventDefault(); const t = this.at(e.changedTouches[0]); if (last && this.onDrag) this.onDrag(last, t, e.timeStamp); last = t; }, { passive: false });
-    const z = this.q.zoom, zm = (e) => { e.preventDefault(); e.stopPropagation(); const t = e.touches ? e.touches[0] : e; const p = this.inp.pt(t), r = this.inp.rect(z), k = (p[1] - r[1]) / (r[3] - r[1]); if (this.onZoom) this.onZoom(cl((1 - k - 0.045) / 0.91, 0, 1)); }; z.addEventListener('touchstart', zm, { passive: false }); z.addEventListener('touchmove', zm, { passive: false }); z.addEventListener('mousedown', (e) => { zm(e); const m = (q) => zm(q); addEventListener('mousemove', m); addEventListener('mouseup', () => removeEventListener('mousemove', m), { once: true }); });
   }
   at(t) { return { clientX: t.clientX, clientY: t.clientY }; }
   words() { for (const a in WORD) this.btn[a].setAttribute('aria-label', _(WORD[a])); this.q.sense.setAttribute('aria-label', _('Hayvanların seni fark etmesi')); this.q.note.dir = dir(); this.q.tags.dir = dir(); this.cache = {}; this.k = 0; this.banded = false; }
@@ -44,7 +43,7 @@ export class Hud {
   update(dt, s) {
     this.t += dt; this.compass(s);
     this.k = (this.k || 0) - dt; if (this.k > 0) return; this.k = 0.1; const q = this.q, B = this.btn;
-    this.set('cash', q.cash, 'text', tl(s.money)); const hh = Math.floor(s.hour), mm = Math.floor((s.hour - hh) * 60 / 5) * 5; this.set('clock', q.clock, 'text', `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${Math.round(s.temp)}°`);
+    this.set('cash', q.cash, 'text', gems(s.money)); const hh = Math.floor(s.hour), mm = Math.floor((s.hour - hh) * 60 / 5) * 5; this.set('clock', q.clock, 'text', `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${Math.round(s.temp)}°`);
     const D = q.duel, R = s.race; this.set('duh', D, 'hidden', !R); this.set('csh', q.cash, 'hidden', !!R); this.set('clh', q.clock, 'hidden', !!R); if (R) { const [b, u, t] = D.children; this.set('dut', b, 'text', R.time); b.className = R.hot ? 'hot' : ''; this.set('dua', u.children[0], 'text', _('Sen')); this.set('dub', u.children[1], 'text', R.me); this.set('duc', t.children[0], 'text', R.name); this.set('dud', t.children[1], 'text', R.them); u.className = R.ahead > 0 ? 'fore' : ''; t.className = R.ahead < 0 ? 'fore' : ''; }
     for (const k of ['eye', 'ear', 'nose']) { const v = cl(s.sense[k], 0, 1), e = this.sn || (this.sn = {}), el = e[k] || (e[k] = $(`[data-s=${k}]`, this.el)); const w = Math.round(v * 20) * 5; if (this.cache['s' + k] !== w) { this.cache['s' + k] = w; el.querySelector('i').style.width = w + '%'; el.className = w >= 60 ? 'hot' : w >= 20 ? 'warm' : ''; } }
     this.set('sv', q.sense, 'hidden', !!s.glass); this.set('ammo', q.ammo.firstElementChild, 'text', s.rel ? '…' : `${s.mag}/${s.magMax}`); this.set('gun', q.ammo.lastElementChild, 'text', s.gun); this.set('zero', q.zero.children[1], 'text', _('Sıfır {0}', U.m(s.zero))); this.set('zeroh', q.zero, 'hidden', !s.aim || s.bino); this.set('ammoh', q.ammo, 'hidden', !!s.bino);
@@ -52,7 +51,7 @@ export class Hud {
     this.set('fire', B.fire, 'hidden', !!s.bino); this.set('rel', B.reload, 'hidden', !!s.bino || s.mag >= s.magMax); this.set('aimh', B.aim, 'hidden', !!s.bino); B.aim.classList.toggle('on', !!s.aim); B.bino.classList.toggle('on', !!s.bino); this.set('st', B.stance, 'html', icon(['stand', 'crouch', 'prone'][s.stance]));
     this.set('shh', B.shout, 'hidden', !s.team || s.glass); this.set('sgh', B.sig, 'hidden', !s.team || s.glass); if (this.cache.drv !== !!s.drive) { this.cache.drv = !!s.drive; B.shout.classList.toggle('hotk', !!s.drive); } if (this.sgEl && s.glass) this.unsign(); this.set('callh', B.call, 'hidden', !s.call || s.glass); this.set('medh', B.med, 'hidden', !(s.med > 0 && s.hp < 75) || s.glass); this.set('medn', B.med.lastElementChild, 'text', String(s.med)); this.set('binoh', B.bino, 'hidden', !s.hasBino || (s.aim && !s.bino)); this.set('hurtv', q.hurt, 'opacity', cl(s.pain, 0, 1).toFixed(2));
     { const D = s.dog, b = B.dog, f = D?.face; this.set('dgh', b, 'hidden', !D || (s.aim && this.root.clientWidth < 740)); this.set('trh', B.trail, 'hidden', !D?.leads || s.glass); if (D) { const c = 'plate dogb ' + f[1] + (s.glass || s.team ? ' mini' : ''); if (this.cache.dgc !== c) { this.cache.dgc = c; b.className = c; } this.set('dgt', b.lastElementChild, 'text', f[0]); B.trail.classList.toggle('on', !!s.trail); } }
-    this.set('stk', q.stick, 'hidden', !!s.bino && !s.moving); this.set('zoomh', q.zoom, 'hidden', !(s.glass && s.zoomMax > s.zoomMin)); if (s.glass && s.zoomMax > s.zoomMin) { const k = Math.log(s.zoom / s.zoomMin) / Math.log(s.zoomMax / s.zoomMin), y = (4.5 + (1 - k) * 91).toFixed(1) + '%'; this.set('zy', q.zoom.children[1], 'top', y); this.set('zb', q.zoom.children[0], 'top', y); this.set('zt', q.zoom.children[0], 'text', dec(s.zoom, s.zoom < 10 ? 1 : 0) + '×'); }
+    this.set('stk', q.stick, 'hidden', !!s.bino && !s.moving); this.set('zoomh', q.zoom, 'hidden', !s.glass); if (s.glass) { const z = Math.round(s.zoom * 10) / 10; this.set('zt', q.zoom.children[1], 'text', dec(z, z < 10 && z % 1 ? 1 : 0) + '×'); B.zout.disabled = s.zoom <= s.zoomMin * 1.004; B.zin.disabled = s.zoom >= s.zoomMax * 0.996; }
     this.set('rng', q.rng, 'text', s.range || ''); if (s.glass && s.circle) { this.set('rngy', q.rng, 'top', Math.round(s.circle.y + s.circle.r * 0.52) + 'px'); this.set('rngx', q.rng, 'left', Math.round(s.circle.x + s.circle.r * 0.44) + 'px'); }
   }
 
@@ -97,8 +96,8 @@ export class Hud {
   // the report after an animal is taken. k: { name, medal, total, rows, meta, best, jobs }
   card(k, done) {
     this.uncard(); const d = document.createElement('div'); d.id = 'card'; d.dir = dir(); const e = (t, c, x) => { const q = document.createElement(t); if (c) q.className = c; if (x !== undefined) q.textContent = x; return q; };
-    const h = e('h2'); const m = e('i', 'medal m' + k.medal.id); h.append(m, k.name); if (k.pic) { k.pic.className = 'pic'; d.append(k.pic); d.classList.add('ph'); } d.append(h, e('div', 'big', tl(k.total, '+')), e('div', 'meta', k.meta)); if (k.best) d.append(e('div', 'meta', k.best)); for (const j of k.jobs || []) { const p = e('div', 'meta', _('Görev tamam: {0} ({1})', jobText(j), tl(j.pay, '+'))); p.style.color = 'var(--good)'; d.append(p); }
-    const t = e('table'); t.hidden = true; for (const [n, v] of k.rows) { const r = e('tr'); const c2 = e('td', v < 0 ? 'minus' : '', tl(Math.abs(v), v < 0 ? '−' : '+')); r.append(e('td', '', n), c2); t.append(r); } d.append(t); const a = e('div', 'acts'), b1 = e('button', 'btn alt', _('Ayrıntı')), b2 = e('button', 'btn', _('Tamam')); a.append(b1, b2); d.append(a);
+    const h = e('h2'); const m = e('i', 'medal m' + k.medal.id); h.append(m, k.name); if (k.pic) { k.pic.className = 'pic'; d.append(k.pic); d.classList.add('ph'); } d.append(h, e('div', 'big', gems(k.total, '+')), e('div', 'meta', k.meta)); if (k.best) d.append(e('div', 'meta', k.best)); for (const j of k.jobs || []) { const p = e('div', 'meta', _('Görev tamam: {0} ({1})', jobText(j), gems(j.pay, '+'))); p.style.color = 'var(--good)'; d.append(p); }
+    const t = e('table'); t.hidden = true; for (const [n, v] of k.rows) { const r = e('tr'); const c2 = e('td', v < 0 ? 'minus' : '', gems(Math.abs(v), v < 0 ? '−' : '+')); r.append(e('td', '', n), c2); t.append(r); } d.append(t); const a = e('div', 'acts'), b1 = e('button', 'btn alt', _('Ayrıntı')), b2 = e('button', 'btn', _('Tamam')); a.append(b1, b2); d.append(a);
     const bye = () => { this.uncard(); done && done(); }; tap(b1, () => { t.hidden = false; b1.remove(); clearTimeout(this.ct); }); tap(b2, bye); this.el.append(d); this.cardEl = d; this.ct = setTimeout(bye, (k.sec || 7) * 1000);
   }
   // the name of what the bullet met, beside the look inside the body

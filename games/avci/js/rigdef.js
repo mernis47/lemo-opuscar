@@ -1,5 +1,7 @@
 // Joint places measured on the shaped mesh, turned into what the rig needs.
+// how the neck (two parts) and the head of a dead animal come to rest on the ground, found by trying: pitch of the three, then yaw and roll of each
+const LAID = { tavsan: [1,0.17,-0.48,-0.64,0.05,0.02,-0.28,0.06,-0.45], tilki: [0.1,-0.26,-0.2,-0.2,0.09,-0.1,-0.37,-0.19,-0.07], cakal: [0.25,-0.18,-0.26,0,0.3,0,-0.4,0.01,-0.4], karaca: [0.53,-0.34,-1,-0.37,0.09,-0.38,-0.23,0.03,-0.22], kurt: [0.09,0,-0.05,-0.21,0.1,-0.2,-0.12,-0.4,0.08], keci: [0.3,-0.07,-0.07,-0.2,0.1,-0.09,-0.27,-0.01,-0.01], alageyik: [0.5,-0.14,-0.07,0,0.1,-0.26,0.02,0.16,0.48], domuz: [0.22,0.03,-0.66,-0.2,-0.04,0,-0.01,0.03,0.17], ren: [0.3,-0.27,-0.43,-0.2,0.09,-0.19,-0.12,-0.18,-0.06], geyik: [0.23,-0.37,-0.83,-0.28,0.14,-0.01,-0.2,-0.05,-0.53], ayi: [0.15,-0.1,-0.33,-0.2,0.28,-0.2,-0.31,-0.2,0.08], misk: [0.23,-0.15,-0.96,-0.2,-0.12,-0.2,-0.08,-0.07,0.03], sigin: [0.16,0,-1,-0.25,0.24,-0.15,-0.25,0.1,-0.14], bizon: [0.26,-0.19,-0.38,-0.2,0.28,-0.2,-0.07,-0.19,-0.21] };
 export function rigDef(sp, hide) {
   const j = hide.j, a = (k) => { const [l, r] = j[k]; return [(Math.abs(l[0]) + Math.abs(r[0])) / 2, (l[1] + r[1]) / 2, (l[2] + r[2]) / 2]; };
-  return { ...sp, j, sides: true, belly: sp.belly || hide.head.size[0] * 0.44, frontZ: a('sh')[2] - a('ff')[2] + (sp.frontOff ?? -0.06) * sp.h, hindZ: a('hp')[2] - a('hf')[2] + (sp.hindOff ?? -0.12) * sp.h };
+  return { ...sp, j, sides: true, laid: LAID[sp.id], neckUp: Math.max(0, Math.min(1, (j.poll[1] - j.neck[1]) / Math.hypot(j.poll[1] - j.neck[1], j.poll[2] - j.neck[2]))), belly: sp.belly || hide.head.size[0] * 0.44, frontZ: a('sh')[2] - a('ff')[2] + (sp.frontOff ?? -0.06) * sp.h, hindZ: a('hp')[2] - a('hf')[2] + (sp.hindOff ?? -0.12) * sp.h };
 }

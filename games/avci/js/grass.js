@@ -176,7 +176,7 @@ export class Grass {
   setOrigin() { for (const b of this.live.values()) this.place(b); }
   refresh() { this.stale = true; }
   // the animals in view: [x, z, radius] in world coordinates
-  around(list) { const o = this.T.origin; this.gu.uBeast.value.forEach((v, i) => { const a = list[i]; if (a) v.set(a[0] - o.x, a[1] - o.z, a[2], 0.62); else v.w = 0; }); }
+  around(list) { const o = this.T.origin; this.gu.uBeast.value.forEach((v, i) => { const a = list[i]; if (a) v.set(a[0] - o.x, a[1] - o.z, a[2], a[3] ?? 0.62); else v.w = 0; }); }
 
   update(eye, camera, zoom, budget = 5) {
     const E = this.E, gs = this.gu.uGs.value, scoped = zoom >= 1.3; this.gu.uEff.value = 1 / zoom; this.gu.uNearCut.value = scoped ? 2.2 * Math.sqrt(zoom) : 0.9; gs.z = 1.3 * 2 * Math.tan(camera.fov * Math.PI / 360) / (E.rt ? E.rt.height : 700);

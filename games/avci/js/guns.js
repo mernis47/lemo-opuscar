@@ -100,10 +100,10 @@ export const COUNTRIES = [...new Set(GUNS.map((g) => g.country))];
 
 // Scopes fit every rifle. zoom: [least, most]
 export const SCOPES = [
-  { id: 'pu', name: 'PU 3,5×22', zoom: [3.5, 3.5], price: 0, clear: 0.55, ret: 'post', note: 'Tüfekle gelen basit dürbün.' },
-  { id: 's6', name: 'Avcı 6×42', zoom: [6, 6], price: 6000, clear: 0.75, ret: 'german', note: 'Alacakaranlıkta parlak görüntü.' },
-  { id: 's39', name: 'Dağ 3–9×40', zoom: [3, 9], price: 13000, clear: 0.8, ret: 'duplex', note: 'Yakın ve uzak için tek dürbün.' },
-  { id: 's412', name: 'Ova 4–14×50', zoom: [4, 14], price: 28000, clear: 0.9, ret: 'mil', note: 'Mil çizgili; düşüş ve rüzgâr için pay verir.' },
+  { id: 'pu', name: 'PU 2–6×22', zoom: [2, 6], price: 0, clear: 0.55, ret: 'post', note: 'Tüfekle gelen basit dürbün.' },
+  { id: 's6', name: 'Avcı 2–8×42', zoom: [2, 8], price: 6000, clear: 0.75, ret: 'german', note: 'Alacakaranlıkta parlak görüntü.' },
+  { id: 's39', name: 'Dağ 3–12×44', zoom: [3, 12], price: 13000, clear: 0.8, ret: 'duplex', note: 'Yakın ve uzak için tek dürbün.' },
+  { id: 's412', name: 'Ova 4–16×50', zoom: [4, 16], price: 28000, clear: 0.9, ret: 'mil', note: 'Mil çizgili; düşüş ve rüzgâr için pay verir.' },
   { id: 's525', name: 'Uzman 5–25×56', zoom: [5, 25], price: 65000, clear: 1, ret: 'mil', lit: true, note: 'Işıklı mil çizgisi, çok keskin cam.' },
   { id: 's636', name: 'Ufuk 6–36×56', zoom: [6, 36], price: 135000, clear: 1, ret: 'mil', lit: true, note: '1,5 km ötedeki boynuzu saydırır.' },
   { id: 'ter', name: 'Termal 3–12×', zoom: [3, 12], price: 160000, clear: 0.8, ret: 'mil', lit: true, thermal: true, note: 'Gece ve siste vücut ısısını gösterir.' }

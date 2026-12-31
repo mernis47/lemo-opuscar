@@ -1,6 +1,6 @@
 // The race: one land and the same animals for everybody, each hunter for themselves, and whoever has earned the most when the time is up wins.
 // The phone that leads keeps the clock. Every phone tells its own takings all the time (Party.score), so nothing is lost when a message is.
-import { _, U, tl } from './i18n.js';
+import { _, U, gems } from './i18n.js';
 import { compassName } from './hud.js';
 
 export const LONG = 480; // seconds
@@ -68,5 +68,5 @@ export class Race {
   get ready() { const L = this.rivals; return this.shown && this.wanted && (this.co.solo || L.length > 0) && L.every((m) => this.of(m.id).signs & AGAIN); }
 
   // for the display in the field
-  view() { const L = this.rivals; const best = this.co.app.save.s.stats.solo.best; let b = this.co.solo && best ? { name: _('Rekorun'), money: best } : null; for (const m of L) { const o = this.of(m.id); if (!b || o.money > b.money) b = { name: this.co.nameOf(m.id), money: o.money }; } const s = Math.max(0, Math.ceil(this.part === 2 ? this.left : this.part === 3 ? 0 : LONG)); return { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, hot: this.part === 2 && s <= 60, me: tl(this.money), name: b?.name || '', them: b ? tl(b.money) : '', ahead: b ? Math.sign(this.money - b.money) : 0 }; }
+  view() { const L = this.rivals; const best = this.co.app.save.s.stats.solo.best; let b = this.co.solo && best ? { name: _('Rekorun'), money: best } : null; for (const m of L) { const o = this.of(m.id); if (!b || o.money > b.money) b = { name: this.co.nameOf(m.id), money: o.money }; } const s = Math.max(0, Math.ceil(this.part === 2 ? this.left : this.part === 3 ? 0 : LONG)); return { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, hot: this.part === 2 && s <= 60, me: gems(this.money), name: b?.name || '', them: b ? gems(b.money) : '', ahead: b ? Math.sign(this.money - b.money) : 0 }; }
 }

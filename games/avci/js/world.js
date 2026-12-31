@@ -8,7 +8,7 @@ import { Plants } from './plants.js';
 import { Rocks } from './rocks.js';
 import { Grass } from './grass.js';
 import { SEASONS } from './seasons.js';
-import { Weather, Fall } from './weather.js';
+import { Weather, Fall, Bolt } from './weather.js';
 import { loadGround, loadTexture, loadArray, readNoise } from './assets.js';
 import { snowAt } from './snow.js';
 
@@ -49,7 +49,8 @@ export class World {
     this.plants = new Plants(E, this.terrain, S, sh); this.plants.onChunk = (c) => { if (c.mesh) E.fresh.push(c.mesh); };
     this.rocks = new Rocks(E, this.plants, sh.kit, sh.rc, sh.rn, S);
     this.grass = new Grass(E, this.terrain, this.land, S);
-    this.weather = new Weather(seasonId);
+    this.weather = new Weather(seasonId); this.bolt = new Bolt(E); this.a0 = [new THREE.Vector3(), new THREE.Vector3()]; this.lit = 0;
+    this.weather.onBolt = () => { if (this.eye) { const s = this.bolt.strike(this.eye, this.origin, (x, z) => this.land.height(x, z)); if (this.onThunder) this.onThunder(s); } };
     this.fall = new Fall(E, E.qName === 'low' ? 3300 : 7000);
     this.origin = { x: 0, z: 0 }; this.hour = S.startHour; this.day = 1; this.speed = 30; // game seconds per second
     this.time = 0; this.farShadow = 0; this.shC = new THREE.Vector3(1e9, 0, 0);
@@ -72,7 +73,7 @@ export class World {
   }
 
   get night() { return Sky.dark(this.hour, (this.S.noonEl * Math.PI) / 180, this.S.dayLen); }
-  temperature() { const t = this.S.temp, k = Math.max(0, Math.sin(((this.hour - 8) / 24) * Math.PI * 2)); return t[0] + (t[1] - t[0]) * k - this.weather.now.cover * 2; }
+  temperature() { const t = this.S.temp, k = Math.max(0, Math.sin(((this.hour - 8) / 24) * Math.PI * 2)); return t[0] + (t[1] - t[0]) * k - this.weather.now.cover * 2 - (this.weather.now.snow > 0.15 && !this.S.snow ? Math.max(0, t[0] + (t[1] - t[0]) * k - 3) : 0); }
   heightAt(x, z) { return this.terrain.heightAt(x, z); }
   snowAt(x, z) { const S = this.S; if (S.snow) return 1; const h = this.heightAt(x, z); if (h < S.snowLine - 235) return 0; return snowAt(S, x, z, h, (h - this.heightAt(x + 0.6, z)) / 0.6, (h - this.heightAt(x, z + 0.6)) / 0.6); }
 
@@ -92,7 +93,10 @@ export class World {
     const br = Math.min(1, n.cover / 0.30) * (1 - Math.min(1, Math.max(0, (n.cover - 0.45) / 0.22))); this.cs[0] = (this.cs[0] + w.wx * w.speed * dt * 0.0011 * 2.2) % 1; this.cs[1] = (this.cs[1] + w.wz * w.speed * dt * 0.0011 * 2.2) % 1; U.uCs.value.set(this.cs[0], this.cs[1], 0.62 * br * Math.min(1, Math.max(0, sy * 6)), 0.60 - 0.22 * n.cover);
     this.water.WU.uRain.value = n.rain;
     this.sky.domeU.uDrift.value.x += w.wx * w.speed * dt * 0.00006; this.sky.domeU.uDrift.value.y += w.wz * w.speed * dt * 0.00006;
+    const A = U.uAmbUp.value, B = U.uAmbSide.value; if (this.lit) { A.copy(this.a0[0]); B.copy(this.a0[1]); }
     this.sky.update(this.hour, (this.S.noonEl * Math.PI) / 180, this.S.dayLen, n, this.S.ground);
+    // lightning lights up land and clouds alike
+    this.lit = this.bolt.update(dt); if (this.lit > 0.004) { this.a0[0].copy(A); this.a0[1].copy(B); const f = this.lit * 6.5 / Math.max(this.expo, 0.05); A.x += f * 0.82; A.y += f * 0.92; A.z += f * 1.15; B.x += f * 0.82; B.y += f * 0.92; B.z += f * 1.15; } else this.lit = 0;
     n.dx = w.wx; n.dz = w.wz; this.sky.clouds.tick(dt, U.uSun.value, n);
     const goal = this.sky.targetExposure * (1 + 0.80 * this.shade); this.expo = this.expo ? this.expo + (goal - this.expo) * Math.min(1, dt * 1.4) : goal;
     this.E.C.uExp.value = this.expo;
@@ -142,7 +146,7 @@ export class World {
   }
 
   dispose() {
-    this.grass.dispose(); this.rocks.dispose(); this.plants.dispose(); this.fall.dispose();
+    this.grass.dispose(); this.rocks.dispose(); this.plants.dispose(); this.fall.dispose(); this.bolt.dispose();
     this.E.scene.remove(this.water.group); this.water.geo.dispose(); this.water.mat?.dispose(); this.E.fresh.length = 0;
     this.terrain.dispose(); this.ground.albedo.dispose(); this.ground.normal.dispose();
   }

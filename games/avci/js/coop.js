@@ -10,7 +10,7 @@ import { clear, LEVELS } from './senses.js';
 import { SEASONS } from './seasons.js';
 import { PART } from './anatomy.js';
 import { payout, addXp, scoreJobs, fillJobs } from './economy.js';
-import { _, U, tl } from './i18n.js';
+import { _, U, gems } from './i18n.js';
 import { Human } from './human.js';
 import { Race } from './race.js';
 import { BotLink, BOT } from './bot.js';
@@ -111,7 +111,7 @@ export class Coop {
   event(q, t, a) {
     const P = this.party, m = this.mate(q.id), H = this.hunt, name = this.nameOf(q.id), lead = P.leads; if (t === 'claim') { this.share(q, a); return; } if (!this.live) return; const F = H.fauna, S = this.app.sound, ear = H.ear || H.pl, at = (i) => num(a[i], -1e8, 1e8), who = () => (HERD.test(a[0]) ? F.who(a[0], num(a[1], 0, 15)) : null);
     switch (t) {
-      case 'shot': { const g = GUN[a[4]] || GUN.mosin, supp = !!a[5], x = at(0), z = at(1), d = Math.hypot(x - ear.x, z - ear.z), id = g.d >= 12 ? 'shotX' : g.energy > 5200 ? 'shotL' : g.energy > 2300 ? 'shotM' : 'shotS'; if (supp) S.at('shotQ', x, z, ear, { ref: 12, vol: 0.9 }); else { S.at(id, x, z, ear, { ref: 34, vol: 0.95 }); if (d > 110) S.at('shotFar', x, z, ear, { ref: 150, vol: 0.8, fall: 0.8 }); } m.fig?.shot(num(a[2], -7, 7), num(a[3], -2, 2), supp, H.fx); if (lead) F.bang(x, z, g.loud, supp); break; }
+      case 'shot': { const g = GUN[a[4]] || GUN.mosin, supp = !!a[5], x = at(0), z = at(1), d = Math.hypot(x - ear.x, z - ear.z), id = g.d >= 12 ? 'shotX' : g.energy > 5200 ? 'shotL' : g.energy > 2300 ? 'shotM' : 'shotS'; if (supp) S.at('shotQ', x, z, ear, { ref: 12, vol: 0.9 }); else { const big = g.d >= 12 ? 1.5 : g.energy > 5200 ? 1.2 : 1, far = Math.max(0, Math.min(1, (3400 * big - d) / 1200)); S.at(id, x, z, ear, { ref: 60 * big, vol: 1 }); if (d > 70) { S.at('shotFar', x, z, ear, { ref: 420 * big, vol: Math.min(1, 0.35 + d / 400) * far, fall: 0.75, rate: 1.04 - 0.08 * big }); S.at('shotFar', x + (Math.random() - 0.5) * 300, z + (Math.random() - 0.5) * 300, ear, { ref: 300 * big, vol: 0.34 * far, fall: 0.75, rate: 0.82, delay: 0.38 + Math.random() * 0.4 }); } } m.fig?.shot(num(a[2], -7, 7), num(a[3], -2, 2), supp, H.fx); if (lead) F.bang(x, z, g.loud, supp); break; }
       case 'zip': if (lead) F.crack(at(0), at(1), 14); break;
       case 'crack': { const s = ['wood', 'water', 'snow', 'dirt'][num(a[3], 0, 3) | 0]; if (Math.hypot(at(0) - ear.x, at(2) - ear.z) < 500) H.fx.impact(at(0), at(1), at(2), s, num(a[4], 0.5, 2, 1)); S.at(s === 'water' ? 'splash' : 'dirt', at(0), at(2), ear, { ref: 26, vol: 0.9 }); if (lead) F.crack(at(0), at(2), 26); break; }
       case 'hit': {
@@ -150,7 +150,7 @@ export class Coop {
     if (this.mode) { if (list) { if (a.alive) a.fell(0.85); H.claimed.push({ a, t: W.time }); H.tagged.delete(a); } this.say(_('{0} vurdu: {1}', this.nameOf(q.id), _(a.sp.name)), 3); H.snd.play('tick', { vol: 0.5, rate: 0.8 }); return; } // a rival is paid alone
     const o = { dist: num(d[2], 0, 4200), part: PART[d[3]] ? d[3] : 'flesh', shots: num(d[4], 1, 30, 1), pelt: num(d[5], 20, 100, 100) / 100, unseen: !!d[6], dog: !!d[7], level: this.set.level, drive: true }, r = payout(a, o, s); s.money += r.total; s.stats.earned += r.total; const up = addXp(s, r.xp), jobs = scoreJobs(s, { sp: a.sp.id, dist: o.dist, part: o.part, medal: r.medal.id, unseen: o.unseen, night: W.night > 0.6, season: W.S.id, shots: o.shots }); for (const j of jobs) s.stats.earned += j.pay; fillJobs(s, W.S.id); this.app.save.touch(); this.app.save.flush(true);
     if (list) { if (a.alive) a.fell(0.85); H.claimed.push({ a, t: W.time }); } else { const g = F.save.dead[key] || (F.save.dead[key] = { day: F.save.day, idx: [] }); if (!g.idx.includes(i)) g.idx.push(i); }
-    H.snd.play('coin', { vol: 0.6 }); H.hud.card({ name: _(a.sp.name), medal: r.medal, total: r.total, rows: r.rows, meta: `${_('{0} vurdu, para ortak', this.nameOf(q.id))} · ${U.kg(a.weight)} · ${U.m(o.dist)}`, best: '', jobs }); if (up) setTimeout(() => this.say(_('Seviye {0}: yeni yetenek puanın var', s.level), 4), 1200);
+    H.snd.play('coin', { vol: 0.6 }); H.hud.card({ name: _(a.sp.name), medal: r.medal, total: r.total, rows: r.rows, meta: `${_('{0} vurdu, elmas ortak', this.nameOf(q.id))} · ${U.kg(a.weight)} · ${U.m(o.dist)}`, best: '', jobs }); if (up) setTimeout(() => this.say(_('Seviye {0}: yeni yetenek puanın var', s.level), 4), 1200);
   }
 
   // ---- animals against hunters
@@ -159,7 +159,7 @@ export class Coop {
   // this hunter is down: a friend helps them up
   fallen(sp) {
     const A = this.app, H = this.hunt, s = A.save.s, lost = Math.round(s.money * 0.1), up = () => { const P = H.pl; P.hp = 100; P.alive = true; P.hurtT = 0; H.pain = 0; }; s.money -= lost; this.tell('down'); A.save.flush(true); if (A.busy) { up(); return; }
-    A.cover(_('{0} seni yaraladı', _(sp.name)), async (p) => { await sleep(700); let to = null; for (const m of this.mates.values()) if (m.here && m.on && !this.mode) to = m; const P = H.pl, a = to ? to.yaw + Math.PI : 0, away = this.mode ? H.apart(P.x, P.z, 220) : [P.x, P.z], x = to ? to.x + Math.sin(a) * 7 : away[0], z = to ? to.z + Math.cos(a) * 7 : away[1]; if (this.mode) await sleep(4000); await H.travel(x, z, to ? to.yaw : P.yaw, p, false); up(); }).then(() => this.say(this.mode ? _('Yaraların sarıldı. Bakım {0} tuttu.', tl(lost)) : _('Arkadaşın seni iyileştirdi. Bakım {0} tuttu.', tl(lost)), 4.5));
+    A.cover(_('{0} seni yaraladı', _(sp.name)), async (p) => { await sleep(700); let to = null; for (const m of this.mates.values()) if (m.here && m.on && !this.mode) to = m; const P = H.pl, a = to ? to.yaw + Math.PI : 0, away = this.mode ? H.apart(P.x, P.z, 220) : [P.x, P.z], x = to ? to.x + Math.sin(a) * 7 : away[0], z = to ? to.z + Math.cos(a) * 7 : away[1]; if (this.mode) await sleep(4000); await H.travel(x, z, to ? to.yaw : P.yaw, p, false); up(); }).then(() => this.say(this.mode ? _('Yaraların sarıldı. Bakım {0} tuttu.', gems(lost)) : _('Arkadaşın seni iyileştirdi. Bakım {0} tuttu.', gems(lost)), 4.5));
   }
 
   // ---- voice and signs
@@ -256,10 +256,10 @@ export class Coop {
   count(name) { if (this.soon || !this.live) return; this.soon = now() + 6000; this.app.sound.play('tick', { vol: 0.5 }); const t = name ? _('{0} yeni bir sürek istiyor. Birazdan başlıyor.', name) : _('Yeni sürek birazdan başlıyor.'), no = () => { this.soon = 0; this.tell('hold'); }; if (this.app.state === 'hunt') this.hunt.hud.hint(t, _('Bekle'), no); else this.app.ui.ask(t, _('Bekle'), no); }
 
   // ------------------------------------------------------------------ coming and going
-  lead(on) { if (!this.live) { if (this.hunt?.fauna && this.hunt.co === this) this.hunt.fauna.mirror = !on; return; } const W = this.hunt.world; this.hunt.fauna.lead(on); this.lastX = this.lastA = null; if (on) W.weather.left = 160; }
+  lead(on) { if (!this.live) { if (this.hunt?.fauna && this.hunt.co === this) this.hunt.fauna.mirror = !on; return; } const W = this.hunt.world; this.hunt.fauna.lead(on); this.lastX = this.lastA = null; if (on) W.weather.left = 90; }
   over(why) { const H = this.hunt, duel = H?.co === this && this.race.k && !this.race.shown; this.soon = 0; this.invite = null; if (this.party.seek) return; /* the search goes on */ if (H?.co === this && H.fauna && !this.app.busy) this.alone(); if (duel) { this.race.k = 0; this.app.ui.unsheet(); } const t = why === 'full' ? _('Bu av dolu.') : why === 'late' ? _('Ava bağlanılamadı. Yeniden dene.') : this.app.hunting ? _('Bağlantı koptu. Ava tek başına devam ediyorsun.') : _('Bu av kapandı.'); if (this.app.state === 'hunt') H.hud.note(t, 5); else this.app.ui.ask(t, _('Tamam')); }
   // the friends are gone: the hunt goes on as one's own
-  alone() { const H = this.hunt; for (const id of [...this.mates.keys()]) this.drop(id); H.fauna.hunters.length = 0; H.fauna.lead(true); H.world.weather.left = 160; H.co = null; H.hud.unhint(); }
+  alone() { const H = this.hunt; for (const id of [...this.mates.keys()]) this.drop(id); H.fauna.hunters.length = 0; H.fauna.lead(true); H.world.weather.left = 90; H.co = null; H.hud.unhint(); }
   leave() { this.invite = null; this.soon = 0; this.auto = false; this.party.seek = false; this.party.leave(); this.race.fresh(0); const H = this.hunt; if (H?.co === this && H.fauna) this.alone(); for (const id of [...this.mates.keys()]) this.drop(id); this.sky = null; this.lastX = this.lastA = null; this.seen.length = 0; this.home(); }
   // an own lobby. mode: 0 together, 1 against each other
   make(mode = 0) { const s = this.app.save.s; this.sky = null; this.seen.length = 0; this.auto = false; this.party.make({ season: s.last.season, time: s.last.time, seed: s.seed, level: s.set.level, on: 0, mode }); }

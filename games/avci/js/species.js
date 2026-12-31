@@ -6,7 +6,7 @@ const DOG = { neck: [[0, 0, 0], [0.70, 0.35, -0.20], [-0.10, -0.06, 0.02], [0.35
 const PIG = { neck: [[0, 0, 0], [0.30, 0.20, 0.10], [-0.18, -0.08, 0.0], [0.02, 0.0, -0.05]], tailUp: 1.9, kneel: 0.3, lieDrop: 0.58, step: 0.85 };
 
 // w: weight kg [least, most] of a grown male; f: share of females and what they weigh against a male
-// pay: ₺ for an animal of middle weight; herd: [least, most]; ground: how much it likes open land, forest, mountain, water
+// pay: diamonds for an animal of middle weight; herd: [least, most]; ground: how much it likes open land, forest, mountain, water
 // eye, nose: metres at which a standing hunter in the open, or straight upwind, is certainly noticed; ear: sharpness
 // rut: the season in which the males roar and fight; flee: how far it runs before looking back; hp: how much a hit must carry (calibre class it calls for, joules)
 export const SPECIES = {
