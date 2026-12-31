@@ -61,10 +61,12 @@ export class App {
   fit() { if (this.engine) this.engine.resize(this.w, this.h, Math.min(3, devicePixelRatio || 1) * this.k); }
 
   // ---- places
-  // team: with the friends (coop.js); back: go on where a hunt was left (hunt.js, keep)
-  async go(team, back) {
-    if (this.busy) return; const C = this.coop; if (!team && C.party.id) C.leave(); this.busy = true; const { season, time } = team ? C.set : back ? { season: back.e, time: this.save.s.last.time } : this.save.s.last; this.sound.start(); this.ui.load(season, _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
-    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k), team ? C : null, back); await this.gauge(); this.hunting = true; this.field(); if (team) C.begin(); }
+  // the shooting range. gun: a rifle to try, or nothing for the one in hand
+  range(gun) { if (this.coop.party.id) return; this.keep(); const H = this.hunt; if (this.hunting && H?.yard && !this.dirtyWorld) { H.yard.gun = gun || null; H.outfit(); return this.resume(); } return this.go(false, null, { gun }); }
+  // team: with the friends (coop.js); back: go on where a hunt was left (hunt.js, keep); yard: to the range (range.js)
+  async go(team, back, yard) {
+    if (this.busy) return; const C = this.coop; if (!team && C.party.id) C.leave(); this.busy = true; const { season, time } = team ? C.set : back ? { season: back.e, time: this.save.s.last.time } : this.save.s.last; this.sound.start(); this.ui.load(season, yard ? _('Atış poligonu') : _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
+    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k), team ? C : null, back, yard); await this.gauge(); this.hunting = true; this.field(); if (team) C.begin(); }
     catch (e) { console.error('av açılamadı', e && e.stack || e); if (team) C.leave(); this.hunting = false; this.ui.unload(); this.ui.show('camp'); this.ui.oops(_('Av açılamadı'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam'), () => { if (this.failed) location.reload(); }); }
     this.busy = false;
   }
@@ -83,7 +85,7 @@ export class App {
     if (this.busy) return; this.keep(); if (this.coop.party.id) { this.coop.leave(); this.hunting = false; } this.map.hide(); this.hud.uncard(); this.hud.unhint(); this.hud.show(false); this.leave('camp'); this.ui.show('camp'); const n = (this.quitN = (this.quitN || 0) + 1); this.ui.bye(-1); const [r] = await Promise.all([this.save.sure(), sleep(450)]); if (n === this.quitN && this.state === 'camp' && this.ui.leaving) this.ui.bye(r);
   }
   pause() { if (this.state !== 'hunt') return; this.leave('pause'); this.ui.pause(); this.keep(); this.save.flush(true); }
-  async resume() { const co = !!this.hunt?.co; if (!this.hunting || (this.dirtyWorld && co)) return this.go(co); if (this.dirtyWorld) { this.keep(); return this.cont(); } this.field(); }
+  async resume() { const co = !!this.hunt?.co; if (!this.hunting || (this.dirtyWorld && co)) return this.go(co); if (this.dirtyWorld && this.hunt.yard) return this.go(false, null, { gun: this.hunt.yard.gun }); if (this.dirtyWorld) { this.keep(); return this.cont(); } this.field(); }
   // a race is over: the result over the picture of the land
   ended(R) { this.map.hide(); this.ui.hide(); this.ui.unask(); this.hud.uncard(); this.hud.unhint(); this.hud.show(true); this.leave('end'); this.ui.result(R); }
   openMap() { if (this.state !== 'hunt') return; this.leave('map'); this.map.show(); }

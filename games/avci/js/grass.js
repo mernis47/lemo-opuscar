@@ -23,6 +23,7 @@ uniform float uStalk;   // how many tufts carry a dry stalk
 uniform vec4 uGr;       // fade start, fade end, height, amount of flowers
 uniform vec4 uGs;       // all tufts stand up to here, half width, half width per metre that still fills a pixel, blades are straight from here
 uniform float uEff; uniform float uNearCut; uniform vec4 uBlk; uniform float uSnowG; uniform vec4 uBeast[${BEASTS}];
+uniform vec4 uMow; uniform float uMown; // the lane of the shooting range: where it begins, which way it runs; how short it is cut
 uniform vec3 uBase; uniform vec3 uTip; uniform vec3 uTintDry;
 centroid out vec3 vC;
 void main(){
@@ -37,6 +38,7 @@ void main(){
   float h = aB.w * uGr.z * sz * fade * iC.z * (1.0 + dry * 0.25);
   h *= smoothstep(uNearCut * 0.45, uNearCut, distance(b.xz + o, uCam.xz) + step(1.2, uCam.y - b.y) * 9.0);
   for (int i = 0; i < ${BEASTS}; i++) h *= 1.0 - uBeast[i].w * smoothstep(uBeast[i].z, uBeast[i].z * 0.55, distance(b.xz, uBeast[i].xy)); // trodden down around an animal
+  if (uMown > 0.0) { vec2 q = b.xz - uMow.xy; float al = dot(q, uMow.zw); h *= 1.0 - uMown * smoothstep(-5.0, -3.0, al) * (1.0 - smoothstep(0.44, 0.52, abs(dot(q, vec2(-uMow.w, uMow.z))) / (al + 11.0))); }
   if (h < 0.015) return;
   vec2 W = b.xz + uOrg;
   float t = aC.x, ang = aB.z + turn, far = smoothstep(7.0, 36.0, d), soft = uCalm * 0.62;
@@ -124,6 +126,7 @@ export class Grass {
     this.gu = {
       uGr: { value: new THREE.Vector4(w ? 15 : this.far * 0.70, this.far, season.bladeH, season.flowers) }, uGs: { value: new THREE.Vector4(this.d0, 0.0072 / Math.sqrt(q), 0.0015, this.near) },
       uStalk: { value: season.stalks }, uEff: { value: 1 }, uNearCut: { value: 0.9 }, uSnowG: { value: w ? 1 : 0 }, uBeast: { value: Array.from({ length: BEASTS }, () => new THREE.Vector4(0, 0, 1, 0)) },
+      uMow: { value: new THREE.Vector4(0, 0, 0, 1) }, uMown: { value: 0 },
       uBase: { value: new THREE.Vector3().fromArray(season.blade) }, uTip: { value: new THREE.Vector3().fromArray(season.bladeTip) }, uTintDry: { value: new THREE.Vector3().fromArray(season.dry) }
     };
     const fl = season.flowers > 0; this.geo = [tuft(2, 0.34, 3, fl, true), tuft(1, 0.34, 3, fl)];

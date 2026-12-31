@@ -29,7 +29,7 @@ in vec4 aN; in vec4 aC;
 ${SKIN}
 uniform float uQ; uniform vec4 uUv; out vec3 vP; out vec3 vN; out vec3 vR; out vec3 vRn; out vec4 vC; out vec2 vT;
 void main(){ vec3 p = position * uQ, n = aN.xyz / 127.0; vR = p; vRn = n; vC = aC / 255.0; vT = vec2(p.x * uUv.x + uUv.y, p.y * uUv.z + uUv.w); skin(p, n); vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const LIT = /* glsl */ `
+export const LIT = /* glsl */ `
 uniform float uClear; uniform float uWetB;
 vec3 lit(vec3 alb, vec3 N, vec3 v, float shine, float rough){
   float nl = dot(N, uSun), sh = sunShadow(vP, N), wrap = clamp((nl + 0.14) / 1.14, 0.0, 1.0); vec3 h = normalize(v + uSun);

@@ -57,6 +57,7 @@ export class Weather {
     this.dir += (Math.sin(this.t * 0.021) * 0.5 + Math.sin(this.t * 0.0077 + 2) * 0.7) * dt * 0.012;
     this.gust = 0.5 + 0.5 * Math.sin(this.t * 0.31) * Math.sin(this.t * 0.127 + 1.3);
     this.speed = this.now.wind * (0.62 + 0.62 * this.gust); // m/s
+    if (this.hold) { const h = this.hold, k = Math.min(1, dt * 1.6), d = (h.a - this.dir) % 6.2831853; this.dir += (d > Math.PI ? d - 6.2831853 : d < -Math.PI ? d + 6.2831853 : d) * k; this.even = (this.even ?? h.v) + (h.v - (this.even ?? h.v)) * k; this.speed = this.even * (0.95 + 0.10 * this.gust); } // the range: one wind until another is asked for
     this.wx = Math.cos(this.dir); this.wz = Math.sin(this.dir); // blowing toward
     if (this.id === 'firtina' && this.now.rain > 0.55) { this.zap = (this.zap ?? 2 + this.rnd() * 3) - dt; if (this.zap <= 0) { this.zap = 4 + this.rnd() * 10; if (this.onBolt) this.onBolt(); } } else this.zap = undefined;
   }
