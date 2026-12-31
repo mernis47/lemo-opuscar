@@ -13,12 +13,12 @@ const diff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d
 
 // stands in the place of the real connection while the race lasts; the others only see that this player is busy hunting
 export class BotLink {
-  constructor(real, co) { this.co = co; this.me = real?.me || 'ben'; this.dead = false; this.on = null; this.p = null; this.at = -1e9; this.real = null; this.bot = new Bot(this); if (real) this.wrap(real); }
+  constructor(real, co, alone) { this.co = co; this.me = real?.me || 'ben'; this.dead = false; this.on = null; this.p = null; this.at = -1e9; this.real = null; this.bot = alone ? null : new Bot(this); /* alone: nobody but the clock */ if (real) this.wrap(real); }
   wrap(real) { this.real = real; real.on = () => {}; const o = {}; for (const k of 'gocidekwxapfjq') o[k] = null; real.set(o); }
   get ok() { return true; }
   list() { return this.p ? [{ id: BOT, by: '', p: this.p }] : []; }
   set(o) { if (!this.real || this.real.dead) return; const q = { s: 3, y: 'duel' }; for (const k of 'vnzb') if (k in o) q[k] = o[k]; this.real.set(q); }
-  tick() { const t = now(); if (t - this.at < (this.co.live ? 95 : 600)) return; this.at = t; this.p = this.bot.news(t); this.on?.(); }
+  tick() { const t = now(); if (!this.bot || t - this.at < (this.co.live ? 95 : 600)) return; this.at = t; this.p = this.bot.news(t); this.on?.(); }
 }
 
 class Bot {

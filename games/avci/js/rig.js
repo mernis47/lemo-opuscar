@@ -52,7 +52,7 @@ export class Rig {
     this.t1 = M(); this.t2 = M(); this.v = [0, 0, 0];
     this.phase = Math.random(); this.tt = Math.random() * 100;
     // smoothed state
-    this.s = { speed: 0, walk: 1, trot: 0, gal: 0, graze: 0, alert: 0, lie: 0, dead: 0, yaw: 0, pitch: 0, bend: 0, limp: 0, hunch: 0, sit: 0 };
+    this.s = { speed: 0, walk: 1, trot: 0, gal: 0, graze: 0, alert: 0, lie: 0, dead: 0, yaw: 0, pitch: 0, bend: 0, limp: 0, hunch: 0, sit: 0, paw: 0, tail: 0, wag: 0, nk: 0, roar: 0, duel: 0 }; this.nk = [0, 0, 0];
     this.legA = [0, 0, 0, 0].map(() => [0, 0, 0, 0]);
     this.reach = Math.hypot(J.muz[1] - J.poll[1], J.muz[2] - J.poll[2]);
     this.leg = (r[7][1] + r[15][1]) / 2;
@@ -84,7 +84,7 @@ export class Rig {
     s.lie += ((w.lie || 0) - s.lie) * k(1.7);
     s.yaw += ((w.lookYaw || 0) - s.yaw) * k(5); s.pitch += ((w.lookPitch || 0) - s.pitch) * k(5);
     s.bend += ((w.bend || 0) - s.bend) * k(4);
-    s.hunch += ((w.hunch || 0) - s.hunch) * k(3);
+    s.hunch += ((w.hunch || 0) - s.hunch) * k(3); s.roar += ((w.roar || 0) - s.roar) * k(3.2); s.duel += ((w.duel || 0) - s.duel) * k(5); const D = w.dog; if (D) { s.sit += (D.sit - s.sit) * k(D.sit > s.sit ? 3 : 7); s.paw += (D.paw - s.paw) * k(D.paw > s.paw ? 4 : 9); s.tail += (D.tail - s.tail) * k(4); s.wag += (D.wag - s.wag) * k(5); s.nk += ((D.neck ? 1 : 0) - s.nk) * k(4); if (D.neck) this.nk = D.neck; }
     this.tt += dt;
     const v = Math.abs(s.speed), T = this.tt; this.br = ((this.br || 0) + dt * (1.7 + v * 0.8)) % TAU;
     const tw = ss(d.vWalk * 1.15, d.vWalk * 1.75, v), gw = ss(d.vTrot * 1.05, d.vTrot * 1.6, v);
@@ -93,7 +93,7 @@ export class Rig {
     // stride length grows with speed, scaled by leg length
     const fr = v / Math.sqrt(9.81 * leg);
     const stride = leg * (d.bound ? mix(1.0, 3.6, ss(0, 3, fr)) : 1.15 + 1.55 * Math.pow(Math.max(fr, 0.02), 0.62)) * (d.stride || 1);
-    this.phase = (this.phase + dt * v / Math.max(stride, 0.05)) % 1;
+    this.phase = (this.phase + dt * s.speed / Math.max(stride, 0.05)) % 1; if (this.phase < 0) this.phase += 1;
     const duty = wk * GAIT.walk.duty + tr * GAIT.trot.duty + ga * G.duty;
     const ph = this.phase;
     const c1 = Math.cos(TAU * ph), s1 = Math.sin(TAU * ph), c2 = Math.cos(TAU * 2 * ph), s2 = Math.sin(TAU * 2 * ph);
@@ -122,16 +122,16 @@ export class Rig {
     drop -= (hipY - rad * 1.0) * (0.55 * f1 + 0.45 * f2) + settle;
     roll += side * (Math.PI / 2) * 0.97 * f2 * f2;
     pitch += 0.20 * f1 * (1 - f2);
-    bob *= 1 - f1; pitch *= 1;
+    bob *= 1 - f1; pitch *= 1; const sit = ss(0, 1, s.sit) * (1 - lie), sp = sit * (d.sitUp || 0.78); drop -= leg * (d.sitDrop || 0.44) * sit; pitch += sp;
     if (limp >= 0 && !dead) { bob -= amp * 0.05 * Math.max(0, Math.sin(TAU * (ph + 0.2))); pitch += (limp < 2 ? 0.05 : -0.03) * moving; }
 
     const R = this.R, P = this.P, rs = this.rest;
     const yb = s.bend * 0.5;
     eul(R[0], -pitch * 1 + 0, 0, roll);
     P[0][0] = side * -0 + 0; P[0][1] = rs[0][1] + bob + drop + breath; P[0][2] = rs[0][2];
-    eul(this.t1, flex * 0.75 + s.hunch * -0.12, -yb * 0.6 + moving * wk * 0.05 * s1, 0); mul(R[1], R[0], this.t1);
+    eul(this.t1, flex * 0.75 + s.hunch * -0.12 - sit * 0.22, -yb * 0.6 + moving * wk * 0.05 * s1, 0); mul(R[1], R[0], this.t1);
     P[1][0] = P[0][0]; P[1][1] = P[0][1]; P[1][2] = P[0][2];
-    eul(this.t1, -flex * 0.55 + s.hunch * 0.16 + gz * need * 0.22, yb * 0.6 - moving * wk * 0.035 * s1, 0); mul(R[2], R[0], this.t1);
+    eul(this.t1, -flex * 0.55 + s.hunch * 0.16 + gz * need * 0.22 + sit * 0.16, yb * 0.6 - moving * wk * 0.035 * s1, 0); mul(R[2], R[0], this.t1);
     this.at(2, 0);
 
     // neck and head
@@ -144,6 +144,8 @@ export class Rig {
     const ly = s.yaw * lz * (1 - gz * 0.8), lp = s.pitch * lz * (1 - gz);
     const chew = gz * Math.sin(T * 2.1) * 0.05 + gz * Math.sin(T * 0.53) * 0.04;
     n1 += nod + chew + lie * -0.05 + pitch * 0.6; n2 += nod * 0.4; hd += -nod * 0.7 - lp + chew * 0.7 - pitch * 0.4;
+    if (s.roar > 0.01) { const q = d.roar || [0.06, -0.10, -0.62], z = s.roar * (1 - f1), t = Math.sin(T * 9) * 0.02 + Math.sin(T * 1.7) * 0.05; n1 += (q[0] + t) * z; n2 += q[1] * z; hd += (q[2] - t) * z; } if (s.duel > 0.01) { const q = d.duel || [0.80, 0.25, 0.30], z = s.duel * (1 - f1), t = Math.sin(T * 5.3) * 0.05; n1 += (q[0] + t) * z; n2 += q[1] * z; hd += (q[2] - t) * z; }
+    if (D) { const q = this.nk, z = s.nk; n1 += q[0] * z - 0.45 * sp; n2 += q[1] * z + 0.05 * sp; hd += q[2] * z + 0.92 * sp; }
     n1 = mix(n1, d.deadNeck ? d.deadNeck[0] : 0.25, f1); n2 = mix(n2, d.deadNeck ? d.deadNeck[1] : 0.1, f1); hd = mix(hd, d.deadNeck ? d.deadNeck[2] : -0.1, f1);
     const sag = side * -0.30 * f2; // head sinks to the ground beside the body
     eul(this.t1, n1, yb * 0.5 + ly * 0.40 + gz * Math.sin(T * 0.37) * 0.25, sag); mul(R[3], R[2], this.t1); this.at(3, 2);
@@ -151,7 +153,7 @@ export class Rig {
     eul(this.t1, hd, ly * 0.30, sag * 0.3 + s.alert * 0.05 * Math.sin(T * 0.7)); mul(R[5], R[4], this.t1); this.at(5, 4, 1 + this.gz[4] * gz);
     // tail
     const flick = Math.max(0, Math.sin(T * 0.9 + Math.sin(T * 0.31) * 3) - 0.8) * 5;
-    eul(this.t1, (d.tailUp || 0) * Math.max(run, s.alert * 0.4) * -1 + run * (d.tailRun || 0) + moving * tr * (d.tailTrot || 0) + 0.15 * f1, Math.sin(T * 9) * 0.35 * flick * (1 - f1) + moving * s1 * 0.12, 0); mul(R[6], R[1], this.t1); this.at(6, 1);
+    eul(this.t1, (d.tailUp || 0) * Math.max(run, s.alert * 0.4) + run * (d.tailRun || 0) + moving * tr * (d.tailTrot || 0) + 0.15 * f1 - s.tail + sp * 0.25, Math.sin(T * 9) * 0.35 * flick * (1 - f1) * (D ? 0 : 1) + moving * s1 * 0.12 + Math.sin(T * 14) * 0.55 * s.wag, 0); mul(R[6], R[1], this.t1); this.at(6, 1);
 
     // legs
     for (let i = 0; i < 4; i++) {
@@ -163,24 +165,26 @@ export class Rig {
       const hop = leg * (wk * 0.10 + tr * 0.20 + ga * 0.26) * (d.step || 1);
       if (p < duty) { const q = p / duty; z = st * (0.5 - q); toe = ss(0.72, 1, q) * 0.55; y = toe * 0.05 * leg; }
       else { const q = (p - duty) / (1 - duty), e = q - Math.sin(TAU * q) / TAU * 0.85; z = st * (e - 0.5); lift = Math.sin(Math.PI * Math.pow(q, 0.82)); y = hop * lift; fold = Math.sin(Math.PI * Math.pow(q, 0.72)); toe = (1 - ss(0.0, 0.85, q)) * 0.9 + 0.15 * lift; }
+      if (D && !i && s.paw > 0.01) { y += leg * 0.30 * s.paw; fold += 1.0 * s.paw; z += leg * 0.16 * s.paw; toe += 0.7 * s.paw; } // a pointing dog holds up one paw
       if (limp === i) { y = Math.max(y, hop * 0.9 * moving + leg * 0.10); fold = Math.max(fold, 0.5); z *= 0.35; }
-      z *= moving; y *= moving; fold *= moving; toe *= moving;
+      const mv = D && !i ? Math.max(moving, s.paw) : moving; z *= mv; y *= mv; fold *= mv; toe *= mv;
       const stance = g.foot0[0] + (g.front ? d.frontZ || 0 : d.hindZ || 0) + z + gz * (g.front ? (i ? 0.10 : -0.06) * leg : 0);
       let tz = stance, ty = g.foot0[1] + y;
       // slope under the feet
       ty += (w.slope || 0) * (tz) * 0;
       if (w.foot) ty += w.foot[i];
       // folded under the body when lying
-      if (lie > 0.01) { const l = ss(0, 1, lie), fz = g.front ? rs[g.b][2] + leg * 0.20 : rs[g.b][2] + leg * 0.18; tz = mix(tz, fz, l); ty = mix(ty, g.foot0[1] + leg * 0.02, l); fold = mix(fold, g.front ? 1.15 : 0.5, l); toe = mix(toe, g.front ? 1.3 : 0.4, l); }
+      if (lie > 0.01) { const l = ss(0, 1, lie), sx = d.sphinx && g.front, fz = g.front ? rs[g.b][2] + leg * (sx ? 0.70 : 0.20) : rs[g.b][2] + leg * 0.18; tz = mix(tz, fz, l); ty = mix(ty, g.foot0[1] + leg * 0.02, l); fold = mix(fold, g.front ? (sx ? 0 : 1.15) : 0.5, l); toe = mix(toe, g.front ? (sx ? 0 : 1.3) : 0.4, l); }
       // joint position and target in the body frame
       this.off(g.b, par, g);
       const H = P[g.b]; if (g.front) { H[1] += 0; const sw = moving * (z / leg) * 0.16; H[2] += sw * leg * 0.45; }
+      if (sit > 0.01) tz = mix(tz, H[2] + leg * (g.front ? 0.04 : 0.46), sit);
       const X = g.hip0[0] - H[0], Y = ty - H[1], Z = tz - H[2];
       const bz = RB[2] * X + RB[5] * Y + RB[8] * Z, by = RB[1] * X + RB[4] * Y + RB[7] * Z;
       let a1, a2, a3, a4;
       const phi = (g.front ? -1 : 1) * fold * (g.front ? 1.25 + 0.35 * ga : 0.35);
       if (g.front) { const w3 = rot(g.v3, phi), u = [g.v2[0] + w3[0], g.v2[1] + w3[1]]; [a1, a2] = ik(g.v1, u, bz, by); a3 = a2 + phi; }
-      else { const w3 = rot(g.v3, phi * 0.4), u = [g.v1[0] + w3[0], g.v1[1] + w3[1]]; [a1, a2] = ik(u, g.v2, bz, by); a3 = a1 + phi * 0.4; }
+      else { const q3 = phi * 0.4 + sit * 0.42, w3 = rot(g.v3, q3), u = [g.v1[0] + w3[0], g.v1[1] + w3[1]]; [a1, a2] = ik(u, g.v2, bz, by); a3 = a1 + q3; }
       a4 = -toe * (g.front ? 1.0 : 0.8) + Math.atan2(RB[5], RB[8]);
       if (f1 > 0) { // limp in death: legs lie stretched, each a little differently
         const j = Math.sin(i * 5.1 + (w.seed || 0) * 9) * 0.22, q = f2 * f2 * (3 - 2 * f2), m = Math.max(f1 * 0.4, q);

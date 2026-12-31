@@ -38,4 +38,4 @@ export function sense(h, a, s, env, k, through) {
 }
 
 // how far a step can be heard (metres)
-export function stepNoise(speed, stance, env) { if (speed < 0.08) return 1.5; const b = stance === 2 ? 6 : stance === 1 ? (speed > 1.4 ? 34 : 15) : speed < 1.3 ? 26 : speed < 3 ? 46 : 120; return b * (env.crunch || 1) * (env.boots ? 0.6 : 1); }
+export function stepNoise(speed, stance, env) { if (speed < 0.08) return 1.5; const b = stance === 2 ? 6 : stance === 1 ? (speed > 1.7 ? 34 : 15) : speed < 1.3 ? 26 : speed < 3 ? 46 : 120; return b * (env.crunch || 1) * (env.boots ? 0.6 : 1); }

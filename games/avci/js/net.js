@@ -24,7 +24,7 @@ export class RoomLink {
 }
 
 // ------------------------------------------------------------------ the animals, ten bytes each
-const CELL = 512; export const STATES = ['graze', 'stand', 'walk', 'bed', 'look', 'startle', 'flee', 'rest', 'charge', 'fly', 'dying', 'dead', 'push'];
+const CELL = 512; export const STATES = ['graze', 'stand', 'walk', 'bed', 'look', 'startle', 'flee', 'rest', 'charge', 'fly', 'dying', 'dead', 'push', 'roar', 'duel'];
 const TAU = Math.PI * 2, wrap = (a) => ((a % TAU) + TAU) % TAU;
 // list: { ci, cj, n (which herd of its cell), i (which animal), st, aware, limp, x, z, yaw, v, alt }; ri, rj: the cell the places are measured from
 export function packBeasts(list, ri, rj) {

@@ -14,6 +14,7 @@ import { _, U, tl } from './i18n.js';
 import { Human } from './human.js';
 import { Race } from './race.js';
 import { BotLink, BOT } from './bot.js';
+import { Guest } from './dog.js';
 
 const TAU = Math.PI * 2, cl = (x, a, b) => (x < a ? a : x > b ? b : x), now = () => performance.now(), sleep = (t) => new Promise((k) => setTimeout(k, t)), r1 = (x) => Math.round(x * 10) / 10;
 const diff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -24,7 +25,7 @@ export const FRIEND = '#ff9a4d', GAME = '#a5dc7c';
 class Mate {
   constructor(id) { this.id = id; this.n = null; this.x = this.z = this.y = 0; this.yaw = this.pitch = 0; this.here = false; this.fig = null; this.H = { id, x: 0, y: 0, z: 0, vx: 0, vz: 0, speed: 0, stance: 0, noise: 1.5, camo: 1, scent: 1, still: 0, tall: 1.68, alive: false }; }
   told(a) {
-    if (!Array.isArray(a)) return; const N = this.n || (this.n = {}); N.x = num(a[0], -1e9, 1e9) / 10; N.z = num(a[1], -1e9, 1e9) / 10; N.yaw = num(a[2], -7000, 7000) / 1000; N.pitch = num(a[3], -1600, 1600) / 1000; N.f = num(a[4], 0, 255) | 0; N.vx = num(a[5], -120, 120) / 10; N.vz = num(a[6], -120, 120) / 10; N.hp = num(a[7], 0, 100, 100); N.noise = num(a[8], 0, 250, 2); N.camo = num(a[9], 30, 100, 100) / 100; N.scent = num(a[10], 10, 100, 100) / 100; N.still = num(a[11], 0, 99); N.gun = GUN[a[12]] ? a[12] : 'mosin'; N.at = now();
+    if (!Array.isArray(a)) return; const N = this.n || (this.n = {}); N.x = num(a[0], -1e9, 1e9) / 10; N.z = num(a[1], -1e9, 1e9) / 10; N.yaw = num(a[2], -7000, 7000) / 1000; N.pitch = num(a[3], -1600, 1600) / 1000; N.f = num(a[4], 0, 255) | 0; N.vx = num(a[5], -120, 120) / 10; N.vz = num(a[6], -120, 120) / 10; N.hp = num(a[7], 0, 100, 100); N.noise = num(a[8], 0, 250, 2); N.camo = num(a[9], 30, 100, 100) / 100; N.scent = num(a[10], 10, 100, 100) / 100; N.still = num(a[11], 0, 99); N.gun = GUN[a[12]] ? a[12] : 'mosin'; const g = a[13]; N.dog = Array.isArray(g) ? { x: num(g[0], -1e9, 1e9) / 10, z: num(g[1], -1e9, 1e9) / 10, yaw: num(g[2], -700, 700) / 100, v: num(g[3], 0, 130) / 10, k: num(g[4], 0, 9) | 0 } : null; N.at = now();
     if (!this.here || Math.hypot(N.x - this.x, N.z - this.z) > 25) { this.x = N.x; this.z = N.z; this.yaw = N.yaw; this.jump = true; } this.here = true;
   }
   get stance() { return Math.min(2, (this.n?.f || 0) & 3); }
@@ -51,13 +52,15 @@ export class Coop {
   // 0 together, 1 against each other
   get mode() { return this.party.set?.mode ? 1 : 0; }
   get bot() { return this.party.link instanceof BotLink ? this.party.link.bot : null; }
+  // a race with nobody else, against the clock and one's own best
+  get solo() { return this.party.link instanceof BotLink && !this.party.link.bot; }
   // in the field together, with the land and the animals there
   get live() { const H = this.hunt; return !!(H && H.co === this && H.fauna && H.pl && this.party.id && this.party.s === 3); }
   get role() { return this.party.plan?.roles[this.party.me] ?? 0; }
   nameOf(id) { return this.party.all.get(id)?.n || this.mates.get(id)?.name || _('Avcı'); }
   mate(id) { let m = this.mates.get(id); if (!m) this.mates.set(id, m = new Mate(id)); m.name = this.party.all.get(id)?.n || m.name; return m; }
-  drop(id) { const m = this.mates.get(id); if (!m) return; m.fig?.dispose(); this.mates.delete(id); }
-  clear() { for (const m of this.mates.values()) { m.fig?.dispose(); m.fig = null; m.here = false; } this.pings.length = 0; this.soon = 0; }
+  drop(id) { const m = this.mates.get(id); if (!m) return; m.fig?.dispose(); m.dog?.dispose(); this.mates.delete(id); }
+  clear() { for (const m of this.mates.values()) { m.fig?.dispose(); m.fig = null; m.dog?.dispose(); m.dog = null; m.here = false; } this.pings.length = 0; this.soon = 0; }
   awake(id) { const m = this.party.all.get(id); return !!m && this.party.awake(m); }
   // the animals of this hunt are kept apart from those of this phone's own hunts
   store() { this.last = { ...this.set }; if (this.boxId !== this.party.id || !this.box) { this.boxId = this.party.id; this.box = { dead: {}, day: 1 }; } return this.box; }
@@ -77,8 +80,8 @@ export class Coop {
   }
   step(dt) {
     const H = this.hunt, F = H.fauna, W = H.world, P = this.party, duel = this.mode; if (duel) { this.bot?.step(dt); this.race.step(); if (H.co !== this) return; } F.hunters.length = 0; F.hunters.push(H.H); const L = P.mates();
-    for (const q of L) { const m = this.mates.get(q.id); if (!m?.here) continue; const on = q.s === 3 && P.awake(q); m.on = on; m.step(dt, W, on); if (m.H.alive) F.hunters.push(m.H); if (!m.fig && Human.ready) m.fig = new Human(H.E); m.fig?.update(dt, m, W, H); }
-    for (const m of this.mates.values()) if (m.fig && !L.some((q) => q.id === m.id)) m.fig.show(false);
+    for (const q of L) { const m = this.mates.get(q.id); if (!m?.here) continue; const on = q.s === 3 && P.awake(q); m.on = on; m.step(dt, W, on); if (m.H.alive) F.hunters.push(m.H); if (!m.fig && Human.ready) m.fig = new Human(H.E); m.fig?.update(dt, m, W, H); const g = m.n?.dog; if (g && on) (m.dog || (m.dog = new Guest(H.E))).follow(dt, g, m.n.at, W, H.eye, H.m); else m.dog?.body?.show(false); }
+    for (const m of this.mates.values()) if (!L.some((q) => q.id === m.id)) { m.fig?.show(false); m.dog?.body?.show(false); }
     if (duel && (this.vT = (this.vT || 0) - dt) <= 0) { this.vT = 0.3; const e = H.eyeA; for (const m of this.mates.values()) m.seen = m.here && m.on ? clear(W.land, m.x, m.y + STANCE[m.stance].eye * 0.8, m.z, e[0], e[1], e[2], (x, z) => W.heightAt(x, z)) : 0; }
     this.sT = (this.sT || 0) - dt; if (this.sT > 0) return; this.sT = 1; const t = now(); this.pings = this.pings.filter((p) => t - p.t < 20000);
     // the herd is finished or far from everybody: on to the next one
@@ -90,8 +93,8 @@ export class Coop {
   view(room, live) {
     const H = this.hunt, W = H?.world, o = {}; if (!W || H.co !== this) return o; const w = W.weather; if (this.party.leads && this.ready) o.w = [Math.round(W.hour * 1000), w.id, Math.round(((w.dir % TAU) + TAU) % TAU * 1000), Math.round(w.t * 10)]; if (this.party.s !== 3 || !H.pl || !H.gun) return o;
     const P = H.pl, A = this.app, f = P.stance | (H.aim ? 4 : 0) | (H.bino ? 8 : 0) | (P.running ? 16 : 0) | (A.state !== 'hunt' ? 32 : 0) | (P.alive ? 0 : 64) | (H.wp?.kit?.supp ? 128 : 0);
-    o.p = [Math.round(P.x * 10), Math.round(P.z * 10), Math.round((P.yaw % TAU) * 1000), Math.round(P.pitch * 1000), f, Math.round(P.vx * 10), Math.round(P.vz * 10), Math.round(P.hp), Math.round(P.noise), Math.round(P.camo * 100), H.scentT > 0 ? 33 : 100, Math.min(20, Math.floor(P.still)), H.gun.id];
-    if (this.party.leads && live && this.live) { const near = []; for (const q of this.party.mates()) { const m = this.mates.get(q.id); if (q.s === 3 && m?.here) near.push(m); } const gone = H.fauna.taken(); if (gone) o.x = Object.entries(gone).map(([k, v]) => [k, ...v]); const left = room - 130 - (o.x ? JSON.stringify(o.x).length : 0); if (near.length && left > 200) o.a = H.fauna.report(near, Math.min(40, Math.floor((left - 40) / 13.4))); }
+    o.p = [Math.round(P.x * 10), Math.round(P.z * 10), Math.round((P.yaw % TAU) * 1000), Math.round(P.pitch * 1000), f, Math.round(P.vx * 10), Math.round(P.vz * 10), Math.round(P.hp), Math.round(P.noise), Math.round(P.camo * 100), H.scentT > 0 ? 33 : 100, Math.min(20, Math.floor(P.still)), H.gun.id]; if (H.dog?.body) o.p.push(H.dog.news);
+    if (this.party.leads && live && this.live) { const near = []; for (const q of this.party.mates()) { const m = this.mates.get(q.id); if (q.s === 3 && m?.here) near.push(m); } const gone = H.fauna.taken(); if (gone) o.x = Object.entries(gone).map(([k, v]) => [k, ...v]); const left = room - 165 - (o.x ? JSON.stringify(o.x).length : 0); if (near.length && left > 200) o.a = H.fauna.report(near, Math.min(40, Math.floor((left - 40) / 13.4))); }
     return o;
   }
   news(q, p) {
@@ -268,7 +271,7 @@ export class Coop {
     if (!this.auto || !P.leads || P.set.on) { if (P.set?.on) this.auto = false; return; } if (P.mates().length) { if (!this.autoT) this.autoT = now(); else if (now() - this.autoT > 500) { this.autoT = 0; P.seek = this.auto = false; this.start(); } } else { this.autoT = 0; if (P.crew.length < 2) { this.auto = false; P.leave(); } }
   }
   // a race against the computer: it takes the place of the connection until the race is over
-  versus() { this.leave(); const P = this.party, L = P.link; P.all.clear(); P.link = null; P.use(new BotLink(L && !L.dead ? L : null, this)); P.link.tick(); this.make(1); const m = P.all.get(BOT); if (!m) return; P.take(m); this.start(); this.app.go(true); }
+  versus(alone) { this.leave(); const P = this.party, L = P.link; P.all.clear(); P.link = null; P.use(new BotLink(L && !L.dead ? L : null, this, alone)); P.link.tick(); this.make(1); if (!alone) { const m = P.all.get(BOT); if (!m) return; P.take(m); } this.start(); this.app.go(true); }
   home() { const P = this.party, L = P.link; if (!(L instanceof BotLink)) return; P.all.clear(); P.link = null; P.was = Object.fromEntries([...'vnsyzgocidekwxapfjqb'].map((k) => [k, '?'])); P.sentAt = -1e9; if (L.real) P.use(L.real); else { P.state = 'none'; P.on.change?.(); } }
   // the computer grows with its rival
   judged(win, even) { const S = this.app.save.s.stats; if (this.bot && !even) S.rival = cl((S.rival ?? 0.4) + (win ? 0.11 : -0.13), 0, 1); }

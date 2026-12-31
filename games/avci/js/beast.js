@@ -36,7 +36,7 @@ precision highp float;
 in vec3 vP; in vec3 vN; in vec3 vR; in vec3 vRn; in vec4 vC; in vec2 vT; in float vL; flat in vec3 vF; out vec4 outColor;
 ${COMMON}
 ${SHADOW}
-uniform vec4 uEyeP; uniform vec4 uNose; uniform vec2 uEven; uniform sampler2D uTex; uniform float uDeep; uniform float uFar; uniform float uClear; uniform vec4 uTone; uniform vec4 uHue; uniform vec4 uW0; uniform vec4 uW1; uniform vec4 uW2; uniform float uShells; uniform float uHeat; uniform float uGrain; uniform float uWetB; uniform vec4 uSnowB;
+uniform vec4 uEyeP; uniform vec4 uNose; uniform vec4 uBand; uniform vec2 uEven; uniform sampler2D uTex; uniform float uDeep; uniform float uFar; uniform float uClear; uniform vec4 uTone; uniform vec4 uHue; uniform vec4 uW0; uniform vec4 uW1; uniform vec4 uW2; uniform float uShells; uniform float uHeat; uniform float uGrain; uniform float uWetB; uniform vec4 uSnowB;
 float blood(vec4 w, vec3 r, float nz){
   if (w.w <= 0.0) return 0.0; vec3 d = r - w.xyz; float a = smoothstep(w.w, w.w * 0.25, length(d) + (nz - 0.5) * w.w * 0.9);
   float run = smoothstep(w.w * 0.55, 0.0, abs(d.z + (nz - 0.5) * w.w * 0.5)) * step(d.y, 0.0) * smoothstep(-w.w * 5.0, -w.w, d.y) * step(0.0, d.x * w.x + 0.02);
@@ -53,7 +53,9 @@ void main(){
   float s1 = 1.0 - smoothstep(0.015, 0.07, max(fwidth(u1.x), fwidth(u1.y))), s2 = 1.0 - smoothstep(0.015, 0.07, max(fwidth(u2.x), fwidth(u2.y))); // hairs too small to be seen one by one must not leave a pattern
   float strand = 0.5 + (n1 - 0.5) * 0.6 * s1 + (n2 - 0.5) * 0.4 * s2, ey = 0.0;
   if (uEyeP.z > 0.0) { vec2 e = (vR.zy - uEyeP.xy) / uEyeP.z; ey = (1.0 - smoothstep(0.70, 1.05, length(e * vec2(1.0, 1.3)))) * smoothstep(0.12, 0.30, abs(rn.x)); if (vL > 0.0 && ey > 0.2) discard; }
+  float band = 0.0, bq = 0.0; if (uBand.w > 0.0) { vec2 q = vR.yz - uBand.xy; bq = dot(q, vec2(sin(uBand.z), cos(uBand.z))) / uBand.w; band = (1.0 - smoothstep(0.90, 1.06, abs(bq))) * step(length(q), 0.17); if (vL > 0.0 && abs(bq) < 1.2 && length(q) < 0.17) discard; } // a dog's collar
   float cov = 1.0; if (uShells > 0.5 && vL > 0.0) { vec2 u3 = vec2(gw.x + gw.y * 0.12, gw.y) * vec2(4.3, 15.0) + 0.13; float w3 = max(fwidth(u3.x), fwidth(u3.y)), s3 = 1.0 - smoothstep(0.05, 0.16, w3), tuft = mix(texture(uNoise, gw * vec2(1.7, 4.6) + 0.7).b, mix(texture(uNoise, u3).b, n1, 0.55 * s1), s3), t = vL * 0.80 + 0.10; cov = clamp((tuft - t) / max(fwidth(tuft), 0.03) + 0.5, 0.0, 1.0); if (cov < 0.05) discard; }
+  if (uBand.w > 0.0) { float gr = smoothstep(0.045, 0.16, dot(alb, vec3(0.3, 0.59, 0.11))) * (1.0 - side); alb *= mix(1.0, 0.36 + 1.30 * smoothstep(0.34, 0.66, texture(uNoise, gw * vec2(9.0, 5.0)).b), gr * (1.0 - 0.7 * uFar)); } // roan: dark and white hairs mixed, also where the photograph does not reach
   float hgt = dot(tex, vec3(0.3, 0.59, 0.11)) * side * 0.045 + (strand * 0.0045 + n3 * 0.012) * (1.0 - 0.45 * side) * (1.0 - uFar); // light and dark hairs of the photograph lie at different heights: the sun of the hour plays over them
   alb *= mix(1.0, 0.64 + 0.72 * strand, mix(0.9, 0.55, side)) * (1.0 + (n3 - 0.5) * mix(0.42, 0.16, side));
   alb *= mix(0.62, 1.12, uShells > 0.5 ? vL * 0.75 + 0.35 : 0.72);
@@ -64,6 +66,7 @@ void main(){
   alb = mix(alb, vec3(0.16, 0.006, 0.004), b * 0.93);
   alb *= 1.0 - 0.38 * uWetB;
   float sn = uSnowB.x * smoothstep(0.55, 0.95, N.y + n1 * 0.3 - 0.1); alb = mix(alb, vec3(0.8, 0.84, 0.9), sn);
+  if (band > 0.0) { float e = smoothstep(0.80, 0.70, abs(bq)), box = smoothstep(0.80, 0.86, rn.y); vec3 c = mix(vec3(0.42, 0.055, 0.004), vec3(1.0, 0.17, 0.008), e); c = mix(c, vec3(0.62, 0.64, 0.60), smoothstep(0.26, 0.18, abs(bq))); c = mix(c, vec3(0.02), box); alb = mix(alb, c * (0.86 + 0.28 * n2), band); }
   vec3 v = normalize(uCam - vP), h = normalize(v + uSun);
   float sh = sunShadow(vP, N); vec3 N0 = N;
   { vec3 px = dFdx(vP), py = dFdy(vP), r1 = cross(py, N), r2 = cross(N, px); float det = dot(px, r1); vec3 gr = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2); vec3 b1 = abs(det) * N - gr; if (vL <= 0.0 && dot(b1, b1) > 0.0) N = normalize(mix(N, normalize(b1), 0.8)); }
@@ -139,7 +142,7 @@ export class Hide {
 }
 
 // where the eyes sit on the resting body: along it, height, radius (m); how much darker than in the photograph
-const EYES = { tavsan: [0.184, 0.3098, 0.009, 0.7], tilki: [0.2758, 0.4346, 0.0076, 0.35], cakal: [0.2815, 0.493, 0.0069, 0.4], karaca: [0.3513, 0.8677, 0.0126, 0.7], kurt: [0.4993, 0.8496, 0.0078, 0.2], keci: [0.4601, 0.9825, 0.012, 0.6], alageyik: [0.4374, 1.1766, 0.0156, 0.7], domuz: [0.4466, 0.7652, 0.0124, 0.7], ren: [0.4759, 1.2622, 0.0153, 0.7], geyik: [0.6007, 1.5376, 0.0217, 0.75], ayi: [0.6354, 0.96, 0.0103, 0.7], sigin: [0.6844, 1.7611, 0.0208, 0.8], bizon: [0.9766, 1.5135, 0.0237, 0.8] };
+const EYES = { kopek: [0.4288, 0.7461, 0.0074, 0.5], tavsan: [0.184, 0.3098, 0.009, 0.7], tilki: [0.2758, 0.4346, 0.0076, 0.35], cakal: [0.2815, 0.493, 0.0069, 0.4], karaca: [0.3513, 0.8677, 0.0126, 0.7], kurt: [0.4993, 0.8496, 0.0078, 0.2], keci: [0.4601, 0.9825, 0.012, 0.6], alageyik: [0.4374, 1.1766, 0.0156, 0.7], domuz: [0.4466, 0.7652, 0.0124, 0.7], ren: [0.4759, 1.2622, 0.0153, 0.7], geyik: [0.6007, 1.5376, 0.0217, 0.75], ayi: [0.6354, 0.96, 0.0103, 0.7], sigin: [0.6844, 1.7611, 0.0208, 0.8], bizon: [0.9766, 1.5135, 0.0237, 0.8] };
 export const FLAT = new THREE.PlaneGeometry(2, 2);
 export class Beast {
   // look: { tone:[r,g,b,sat], hue:[r,g,b,strength], deep, scale, horn:{geo, size, at, a, b}, fur, grain }
@@ -150,7 +153,7 @@ export class Beast {
     this.bones = []; for (let i = 0; i < BONES * 3; i++) this.bones.push(v4());
     this.u = {
       uB: { value: this.bones }, uQ: { value: 1 }, uFur: { value: look.fur || 0.012 }, uShells: { value: 0 }, uUv: { value: v4().fromArray(hide.head.uv) }, uTex: { value: hide.tex },
-      uDeep: { value: look.deep || 1 }, uFar: { value: 0 }, uClear: { value: 0 }, uTone: { value: v4().fromArray(look.tone || [1, 1, 1, 1]) }, uHue: { value: v4().fromArray(look.hue || [0, 0, 0, 0]) }, uW0: { value: v4() }, uW1: { value: v4() }, uW2: { value: v4() }, uHeat: { value: 0.95 }, uGrain: { value: look.grain || 7 }, uWetB: { value: 0 }, uSnowB: { value: v4() }, uWindB: { value: new THREE.Vector3() }, uEyeP: { value: v4().fromArray(EYES[hide.id] || [0, 0, 0, 0]) }, uNose: { value: v4().set(hide.j.muz[0], hide.j.muz[1], hide.j.muz[2], hide.head.size[1] * 0.045) }, uEven: { value: new THREE.Vector2().fromArray(look.even || [0, 0.05]) }
+      uDeep: { value: look.deep || 1 }, uFar: { value: 0 }, uClear: { value: 0 }, uTone: { value: v4().fromArray(look.tone || [1, 1, 1, 1]) }, uHue: { value: v4().fromArray(look.hue || [0, 0, 0, 0]) }, uW0: { value: v4() }, uW1: { value: v4() }, uW2: { value: v4() }, uHeat: { value: 0.95 }, uGrain: { value: look.grain || 7 }, uWetB: { value: 0 }, uSnowB: { value: v4() }, uWindB: { value: new THREE.Vector3() }, uBand: { value: v4() }, uEyeP: { value: v4().fromArray(EYES[hide.id] || [0, 0, 0, 0]) }, uNose: { value: v4().set(hide.j.muz[0], hide.j.muz[1], hide.j.muz[2], hide.head.size[1] * 0.045) }, uEven: { value: new THREE.Vector2().fromArray(look.even || [0, 0.05]) }
     };
     // lit: a part that is seen; the others only throw shadows
     const put = (g, name, u, v, f, lit, o) => wear(new THREE.Mesh(g), shared(engine, name, () => { const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...(lit ? engine.U : {}), ...u }, ...o }); m.colorWrite = lit; return m; }), u), a2c = engine.q.msaa > 0;

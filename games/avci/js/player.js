@@ -1,16 +1,16 @@
 // The hunter: walking, crouching, lying, breathing, aiming. Pure state; input comes in as numbers.
 import { stepNoise } from './senses.js';
 const cl = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, t) => a + (b - a) * t;
-export const STANCE = [{ name: 'Ayakta', eye: 1.68, v: 2.5, sway: 1 }, { name: 'Çömelik', eye: 1.05, v: 1.35, sway: 0.52 }, { name: 'Yüzüstü', eye: 0.36, v: 0.55, sway: 0.17 }];
+export const STANCE = [{ name: 'Ayakta', eye: 1.68, v: 2.5, sway: 1 }, { name: 'Çömelik', eye: 1.05, v: 1.5, sway: 0.52 }, { name: 'Yüzüstü', eye: 0.36, v: 0.55, sway: 0.17 }];
 
 export class Player {
-  constructor(world) { this.W = world; this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.pitch = 0; this.stance = 0; this.eye = 1.68; this.vx = 0; this.vz = 0; this.speed = 0; this.hp = 100; this.stamina = 1; this.lungs = 1; this.pulse = 0.2; this.still = 0; this.noise = 1.5; this.walkT = 0; this.kick = [0, 0]; this.kickV = [0, 0]; this.sx = 0; this.sy = 0; this.t = Math.random() * 100; this.holding = false; this.boots = false; this.camo = 1; this.scent = 1; this.alive = true; this.steady = 1; this.sneak = 1; this.air = 1; this.onStep = null; this.bob = 0; this.tall = 1.68; this.hurtT = 0; this.br = 0; this.runK = 0; this.amp = 0; this.mag = 1; this.swing = 1; }
+  constructor(world) { this.W = world; this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.pitch = 0; this.stance = 0; this.eye = 1.68; this.vx = 0; this.vz = 0; this.speed = 0; this.hp = 100; this.stamina = 1; this.lungs = 1; this.pulse = 0.2; this.still = 0; this.noise = 1.5; this.walkT = 0; this.kick = [0, 0]; this.kickV = [0, 0]; this.sx = 0; this.sy = 0; this.t = Math.random() * 100; this.holding = false; this.boots = false; this.camo = 1; this.scent = 1; this.alive = true; this.steady = 1; this.sneak = 1; this.air = 1; this.onStep = null; this.bob = 0; this.tall = 1.68; this.hurtT = 0; this.br = 0; this.runK = 0; this.amp = 0; this.mag = 1; this.swing = 1; this.brisk = 1; }
   place(x, z, yaw) { this.x = x; this.z = z; this.y = Math.max(this.W.heightAt(x, z), -0.9); if (yaw !== undefined) this.yaw = yaw; this.vx = this.vz = 0; }
   setStance(s) { this.stance = cl(s, 0, 2); }
 
   // m: { x, y (-1..1), run }; aim: looking through the scope
   update(dt, m, aim, gun, env) {
-    this.t += dt; const S = STANCE[this.stance], len = Math.min(1, Math.hypot(m.x, m.y)); let v = S.v * len; const run = m.run && m.y > 0.55 && this.stance === 0 && !aim && this.stamina > 0.04 && !this.winded;
+    this.t += dt; const S = STANCE[this.stance], len = Math.min(1, Math.hypot(m.x, m.y)); let v = S.v * len * this.brisk; const run = m.run && m.y > 0.55 && this.stance === 0 && !aim && this.stamina > 0.04 && !this.winded;
     if (run) { v = 6.6; this.stamina = Math.max(0, this.stamina - dt * 0.055 / this.air); if (this.stamina <= 0.04) this.winded = true; } else { this.stamina = Math.min(1, this.stamina + dt * (len > 0.1 ? 0.035 : 0.085)); if (this.stamina > 0.35) this.winded = false; }
     this.running = run; if (aim) v *= 0.45; const W = this.W, h = W.heightAt(this.x, this.z), depth = -h; if (depth > 0.25) v *= cl(1 - depth * 0.55, 0.28, 1); v *= gun ? cl(1.08 - gun.kg * 0.008, 0.8, 1) : 1;
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), a = Math.atan2(m.x, m.y); // forward (sin, cos), right is (-cos, sin)
@@ -24,7 +24,7 @@ export class Player {
     this.eye += (S.eye - this.eye) * (1 - Math.exp(-dt * 6.5)); this.tall = this.eye; const ground = Math.max(W.heightAt(this.x, this.z), -1.15); this.y += (ground - this.y) * (1 - Math.exp(-dt * 10));
     const st = this.speed * dt; this.walkT += st * (this.stance === 2 ? 2.2 : run ? 1.25 : 1.9); const step = Math.floor(this.walkT / Math.PI); if (step !== this.lastStep && this.speed > 0.2) { this.lastStep = step; if (this.onStep) this.onStep(run ? 1 : this.stance === 0 ? 0.6 : this.stance === 1 ? 0.32 : 0.2, depth > 0.1); }
     this.runK += ((run ? 1 : 0) - this.runK) * (1 - Math.exp(-dt * 6)); this.bob = (0.5 - 0.5 * Math.cos(this.walkT * 2)) * Math.min(1, this.speed / 2.5) * (0.014 + 0.008 * this.runK) * (this.stance === 2 ? 0.3 : 1); // a soft rise and fall: a jolt at every step shakes the whole picture on a phone
-    this.noise = stepNoise(this.speed, this.stance, { crunch: env.crunch, boots: this.boots }) * this.sneak;
+    this.noise = stepNoise(this.speed / this.brisk, this.stance, { crunch: env.crunch, boots: this.boots }) * this.sneak;
     // heart and breath
     const work = run ? 1 : this.speed > 1.6 ? 0.38 : 0.12; this.pulse += (Math.max(work, this.hurtT > 0 ? 0.8 : 0) - this.pulse) * dt * (work > this.pulse ? 0.35 : this.speed < 0.3 ? 0.30 : 0.17); this.hurtT = Math.max(0, this.hurtT - dt);
     const hold = this.holding && this.lungs > 0 && !this.spent; if (hold) { this.lungs = Math.max(0, this.lungs - dt / (6.5 * this.air) * (1 + this.pulse * 0.7)); if (this.lungs <= 0) this.spent = true; } else { this.lungs = Math.min(1, this.lungs + dt * 0.24); if (this.lungs > 0.45) this.spent = false; }
