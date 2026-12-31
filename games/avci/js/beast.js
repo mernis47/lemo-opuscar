@@ -117,7 +117,9 @@ export const SHF = 'precision mediump float; out vec4 o; void main(){ o = vec4(1
 
 // One species' shape, shared by all its animals
 export class Hide {
-  static async load(id, base = '') {
+  static pool = new Map();
+  static load(id, base = '') { let p = Hide.pool.get(id); if (!p) { p = Hide.read(id, base); Hide.pool.set(id, p); p.catch(() => Hide.pool.delete(id)); } return p; }
+  static async read(id, base) {
     const [b, tex] = await Promise.all([buffer(base + `assets/animals/${id}.json`), loadTexture(base + `assets/animals/${id}.webp`, { srgb: true, aniso: 4 })]);
     const n = new DataView(b).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), off = 8 + n;
     return new Hide(id, head, b, off, tex);
@@ -139,6 +141,8 @@ export class Hide {
     });
     const s = this.lod[0].mk(true); s.instanceCount = 7; this.shell = s;
   }
+  // denser fur for an eye that comes very close
+  fine(n) { if (!this.dense) { this.dense = this.lod[0].mk(true); this.dense.instanceCount = n; } return this.dense; }
 }
 
 // where the eyes sit on the resting body: along it, height, radius (m); how much darker than in the photograph
@@ -158,7 +162,7 @@ export class Beast {
     // lit: a part that is seen; the others only throw shadows
     const put = (g, name, u, v, f, lit, o) => wear(new THREE.Mesh(g), shared(engine, name, () => { const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...(lit ? engine.U : {}), ...u }, ...o }); m.colorWrite = lit; return m; }), u), a2c = engine.q.msaa > 0;
     this.m = hide.lod.map((l, i) => { const m = put(l.g, 'fur', { ...this.u, uQ: { value: l.q } }, VERT, FRAG, true); m.frustumCulled = false; m.visible = !i; m.renderOrder = 4; this.node.add(m); return m; });
-    this.shell = put(hide.shell, 'hair', { ...this.u, uQ: { value: hide.lod[0].q }, uShells: { value: 7 } }, VERT, FRAG, true, { alphaToCoverage: a2c }); this.shell.frustumCulled = false; this.shell.visible = false; this.shell.renderOrder = 4; this.shell.layers.set(LAYER.NOMIRROR); this.node.add(this.shell);
+    this.shell = put(look.shells ? hide.fine(look.shells) : hide.shell, 'hair', { ...this.u, uQ: { value: hide.lod[0].q }, uShells: { value: look.shells || 7 } }, VERT, FRAG, true, { alphaToCoverage: a2c }); this.shell.frustumCulled = false; this.shell.visible = false; this.shell.renderOrder = 4; this.shell.layers.set(LAYER.NOMIRROR); this.node.add(this.shell);
     this.sh = put(hide.lod[1].g, 'cast', { uB: this.u.uB, uQ: { value: hide.lod[1].q } }, SHV, SHF, false, { side: THREE.DoubleSide }); this.sh.frustumCulled = false; this.sh.layers.set(LAYER.SHADOW); this.node.add(this.sh);
     this.horn = null;
     if (look.horn) {

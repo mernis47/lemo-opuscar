@@ -11,6 +11,9 @@ export const PERKS = [
   { id: 'eyes', name: 'Keskin göz', note: 'Hayvanları daha uzaktan fark edip işaretlersin.' },
   { id: 'deal', name: 'Pazarlık', note: 'Avlar her kademede %5 fazla kazandırır.' }
 ];
+// the walls of the cabin: a reward when so many kinds hang there
+export const SETS = [[5, 5000], [10, 15000], [IDS.length, 50000]];
+export function collect(s) { const n = IDS.filter((k) => s.best[k]).length, out = []; while (s.sets < SETS.length && n >= SETS[s.sets][0]) { const [k, pay] = SETS[s.sets++]; s.money += pay; s.stats.earned += pay; out.push({ n: k, pay }); } return out; }
 export const needXp = (l) => Math.round(110 * Math.pow(l, 1.55));
 
 const CLEAN = { heart: 1.12, brain: 1.12, lung: 1.05, neck: 1.04, spine: 1.0, liver: 0.96, guts: 0.84, leg: 0.86, flesh: 0.92, bird: 1.0 };

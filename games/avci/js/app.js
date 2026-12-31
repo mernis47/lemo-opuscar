@@ -12,6 +12,7 @@ import { Hunt, hourOf } from './hunt.js';
 import { Ui } from './ui.js';
 import { MapView } from './mapview.js';
 import { Studio } from './studio.js';
+import { Cabin } from './cabin.js';
 import { LEVELS } from './senses.js';
 import { SEASONS } from './seasons.js';
 import { Pace } from './pace.js';
@@ -22,7 +23,7 @@ const Q = new URLSearchParams(location.search), root = document.getElementById('
 
 export class App {
   constructor() {
-    this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.coop = new Coop(this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.hud.show(false);
+    this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.coop = new Coop(this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.cabin = null; this.cabinWant = false; this.hud.show(false);
     this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b, t) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1], t); };
     this.input.onKey = (c, d) => { const K = { Space: 'fire', KeyF: 'aim', KeyB: 'bino', KeyR: 'reload', KeyC: 'stance', KeyM: 'map', Escape: 'menu', ShiftRight: 'breath', KeyE: 'breath', KeyX: 'call', KeyH: 'med', KeyG: 'shout', KeyT: 'sig', Minus: 'zm', Equal: 'zp' }; if (K[c] && this.state === 'hunt') this.hunt.key(K[c], d); };
     // a phone tells the new size late, and sometimes twice, after it is turned: look again a few times
@@ -36,7 +37,7 @@ export class App {
     const s = this.save.s; this.applyAll(); this.resize(true); await this.setLang(s.set.lang || guess(), true); this.ui.show('camp');
     try { this.engine = new Engine(document.getElementById('gl'), this.quality()); } catch (e) { console.warn(e); this.ui.oops(_('Oyun açılamadı'), _('Bu tarayıcı 3B görüntüyü desteklemiyor. iPhone’unu en yeni iOS sürümüne güncelleyip tekrar dene.'), '', null); return; }
     this.engine.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.coop.party.sleep(true); this.save.flush(true); this.ui.oops(_('Görüntü durdu'), _('Telefon oyunun belleğini geri aldı. Oyun kayıtlı, yeniden açman yeterli.'), _('Yeniden aç'), () => location.reload()); });
-    this.fit(); this.hunt = new Hunt(this); this.hunt.resize(this.w, this.h); this.shared = loadShared(this.engine, this.base).then(async (sh) => { if (!this.engine.sky) { this.engine.sky = new Sky(this.engine.r, this.engine.U, sh.noise, this.engine.qName === 'low'); this.engine.scene.add(this.engine.sky.dome); } this.hunt.wood = await loadTexture(this.base + 'assets/walnut.webp', { srgb: true, repeat: true, aniso: 2 }); this.studio = new Studio(this.engine, this.hunt.wood); if (this.studioWant) this.studioOn(true, true); return sh; }); this.shared.catch((e) => { console.warn('dosyalar yüklenemedi', e); this.failed = true; });
+    this.fit(); this.hunt = new Hunt(this); this.hunt.resize(this.w, this.h); this.shared = loadShared(this.engine, this.base).then(async (sh) => { if (!this.engine.sky) { this.engine.sky = new Sky(this.engine.r, this.engine.U, sh.noise, this.engine.qName === 'low'); this.engine.scene.add(this.engine.sky.dome); } this.hunt.wood = await loadTexture(this.base + 'assets/walnut.webp', { srgb: true, repeat: true, aniso: 2 }); this.studio = new Studio(this.engine, this.hunt.wood); if (this.studioWant) this.studioOn(true, true); if (this.cabinWant) this.cabinOn(true, true); return sh; }); this.shared.catch((e) => { console.warn('dosyalar yüklenemedi', e); this.failed = true; });
     requestAnimationFrame((t) => this.loop(t)); this.save.link(); this.coop.party.open(); void s; window.__booted = true;
   }
 
@@ -56,7 +57,7 @@ export class App {
     // edges covered by the notch, a bar or the home line; keep the thumb off the home line even when the phone does not tell
     const e = rot > 0 ? { t: pad('Right'), r: Math.max(16, pad('Bottom')), b: pad('Left'), l: pad('Top') } : rot < 0 ? { t: pad('Left'), r: pad('Top'), b: pad('Right'), l: Math.max(16, pad('Bottom')) } : { t: pad('Top'), r: pad('Right'), b: pad('Bottom'), l: pad('Left') }, S = root.style; for (const q in e) { e[q] /= k; S.setProperty('--s' + q, e[q].toFixed(1) + 'px'); }
     S.width = vw + 'px'; S.height = vh + 'px'; S.setProperty('--w', vw.toFixed(1) + 'px'); S.setProperty('--h', vh.toFixed(1) + 'px'); S.transform = rot > 0 ? `translate(${W}px, 0) rotate(90deg) scale(${k})` : rot < 0 ? `translate(0, ${H}px) rotate(-90deg) scale(${k})` : k === 1 ? 'none' : `scale(${k})`; root.classList.toggle('rot', !!rot); root.classList.toggle('land', land); root.classList.toggle('lowh', wide && !rot && land && H < Math.min(screen.width, screen.height) * 0.9 && matchMedia('(pointer: coarse)').matches); this.w = vw; this.h = vh; this.real = { W, H, rot };
-    this.input.frame({ rot, k, W, H, vw, vh, safe: e }); this.fit(); if (this.hunt) this.hunt.resize(vw, vh); if (this.map.open) { this.map.size(); this.map.paint(); this.map.draw(); }
+    this.input.frame({ rot, k, W, H, vw, vh, safe: e }); this.fit(); if (this.hunt) this.hunt.resize(vw, vh); this.cabin?.tag(true); if (this.map.open) { this.map.size(); this.map.paint(); this.map.draw(); }
   }
   fit() { if (this.engine) this.engine.resize(this.w, this.h, Math.min(3, devicePixelRatio || 1) * this.k); }
 
@@ -100,6 +101,9 @@ export class App {
   wipe() { this.coop.leave(); this.save.reset(); this.hunting = false; this.hunt?.close(); this.applyAll(); this.ui.show('camp'); }
   studioOn(v, force) { if (v === this.studioWant && !force) return; this.studioWant = v; if (!this.studio) return; if (v) this.studio.light(); else this.studio.done(); }
 
+  // the room is made when it is entered for the first time; its light is handed back when it is left
+  cabinOn(v, force) { if (v === this.cabinWant && !force) return; this.cabinWant = v; if (!this.hunt?.wood) return; if (v) (this.cabin || (this.cabin = new Cabin(this))).enter(); else this.cabin?.leave(); }
+
   // ---- every frame
   loop(t) {
     requestAnimationFrame((q) => this.loop(q)); if (!this.lost) this.coop.tick(); const hunt = this.state === 'hunt' && !this.busy, B = this.pace.beat; B.hear(t, !hunt && !this.busy && !this.stageGun); if (this.lost || this.hold) return;
@@ -109,6 +113,7 @@ export class App {
     const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const dt = Math.min(0.05, Math.max(0.001, raw)); if (t > (this.sizeT || 0)) { this.sizeT = t + 700; this.resize(); }
     // the others hunt on while this hunter looks at the map or the shop; the computer waits
     if (this.hunting && this.hunt.co && !this.busy) { const bot = this.coop.bot; if (!bot) this.hunt.frame(dt, true, this.state !== 'pause' && this.state !== 'end'); else if (this.state === 'end') this.hunt.frame(dt, true); }
+    if (this.cabinWant && this.cabin && this.ui.open) { this.cabin.render(dt, this.w, this.h); return; }
     if (this.studioWant && this.studio && this.ui.open) { if (this.stageGun) { this.studio.show(this.stageGun.gun, this.stageGun.kit); const el = root.querySelector('.stage'); if (el) { let x = el.offsetLeft, y = el.offsetTop, p = el.offsetParent; while (p && p !== root) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } const top = this.w > this.h ? Math.min(46, el.offsetHeight * 0.34) : 0; this.studio.render(dt, { x, y: y + top, w: el.offsetWidth, h: el.offsetHeight - top }, this.w, this.h); } } }
   }
 }

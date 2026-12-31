@@ -23,6 +23,8 @@ export class Hound {
     this.E = E; this.sp = HOUND; this.scale = 1; this.x = this.y = this.z = 0; this.yaw = this.pitch = this.rollG = 0; this.speed = 0; this.alive = true; this.swim = false; this.dodge = 0; this.T = Math.random() * 99; this.wet = 0; this.far = this.eff = 0; this.body = null; this.coat = 'kahve';
     this.want = { speed: 0, graze: 0, alert: 0, lie: 0, dead: 0, roll: 1, lookYaw: 0, lookPitch: 0, bend: 0, limp: -1, seed: 0.4, foot: [0, 0, 0, 0], hunch: 0, dog: { sit: 0, paw: 0, wag: 0, tail: 0, neck: null } };
   }
+  // a dog's body with its coat and its collar
+  static dress(E, coat) { const K = Hound.kit, c = COATS[coat] || {}, b = new Beast(E, K, Hound.def || (Hound.def = rigDef(HOUND, K)), { fur: 0.004, grain: 11, deep: 1, tone: c.tone || [1, 1, 1, 1], hue: c.hue }), j = K.j, n = [j.poll[1] - j.neckm[1], j.poll[2] - j.neckm[2]], l = Math.hypot(...n); b.u.uBand.value.set(j.neckm[1] + n[0] * 0.30, j.neckm[2] + n[1] * 0.30, Math.atan2(n[0] / l, n[1] / l), 0.021); return b; }
   rest() { const w = this.want, D = w.dog; w.graze = w.alert = w.lie = w.hunch = w.lookYaw = w.lookPitch = 0; D.sit = D.paw = D.wag = D.tail = 0; D.neck = null; }
   put(x, z, yaw, W) { this.x = x; this.z = z; this.yaw = yaw; this.speed = 0; this.y = Math.max(W.heightAt(x, z), -SINK); this.pitch = this.rollG = 0; this.jam = 0; }
   go(dt, v, to, rate, W) {
@@ -43,7 +45,7 @@ export class Hound {
   draw(dt, W, eye, zoom) {
     const K = Hound.kit; if (!K) return; const O = W.origin, far = this.far = Math.hypot(eye.x - this.x, eye.z - this.z), eff = this.eff = far / Math.max(1.2, zoom * 1.02), F = W.terrain.frustum, S = this.ball || (this.ball = F.planes[0].normal.clone()); S.set(this.x - O.x, this.y + 0.4, this.z - O.z); let see = eff < 300 && far > 0.55; if (see) for (const p of F.planes) if (p.distanceToPoint(S) < -1.3) { see = false; break; } this.inView = see;
     if (!see && far > 30) { this.body?.show(false); return; }
-    if (!this.body || this.worn !== this.coat) { this.body?.dispose(); this.worn = this.coat; const c = COATS[this.coat] || {}; this.body = new Beast(this.E, K, Hound.def || (Hound.def = rigDef(HOUND, K)), { fur: 0.004, grain: 11, deep: 1, tone: c.tone || [1, 1, 1, 1], hue: c.hue }); const j = K.j, n = [j.poll[1] - j.neckm[1], j.poll[2] - j.neckm[2]], l = Math.hypot(...n); this.body.u.uBand.value.set(j.neckm[1] + n[0] * 0.30, j.neckm[2] + n[1] * 0.30, Math.atan2(n[0] / l, n[1] / l), 0.021); }
+    if (!this.body || this.worn !== this.coat) { this.body?.dispose(); this.worn = this.coat; this.body = Hound.dress(this.E, this.coat); }
     const b = this.body, n = b.node, big = 1 + 0.5 * cl((far - 18) / 60, 0, 1) * cl((2.4 - zoom) / 1.2, 0, 1); b.show(true); n.scale.setScalar(big); n.position.set(this.x - O.x, this.y, this.z - O.z); footing(this, dt, W); n.rotation.set(-this.pitch, this.yaw, this.rollG, 'YXZ'); b.pose(Math.min(0.1, dt), this.want); n.updateMatrix(); this.org = O; b.detail(eff, this.E.qName !== 'low' && !this.E.lean, this.swim, far); const N = W.weather.now; b.u.uHeat.value = 0.95; b.u.uWetB.value = Math.min(1, (N.rain || 0) * 0.7 + this.wet * 0.8); b.u.uSnowB.value.x = W.S.id === 'winter' ? Math.min(0.25, (N.snow || 0) * 0.15) : 0;
   }
   // the middle of its mouth, in the land; as it is drawn: from afar a little larger than it is

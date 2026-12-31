@@ -9,8 +9,8 @@ import { Bullet } from './ballistics.js';
 import { castBeast, verdict, PART } from './anatomy.js';
 import { LEVELS, clear, sense, stepNoise } from './senses.js';
 import { GUN, SCOPE, GEAR } from './guns.js';
-import { payout, addXp, scoreJobs, fillJobs } from './economy.js';
-import { _, U, dec } from './i18n.js';
+import { payout, addXp, collect, scoreJobs, fillJobs } from './economy.js';
+import { _, U, dec, gems } from './i18n.js';
 import { SPECIES } from './species.js';
 import { SEASONS } from './seasons.js';
 import { loadTexture } from './assets.js';
@@ -254,9 +254,9 @@ export class Hunt {
   take(a) { const F = this.fauna; if (!F) return; this.claimed = this.claimed.filter((c) => c.a !== a); if (!F.list.includes(a)) return; F.remove(a); F.list = F.list.filter((q) => q !== a); this.tagged.delete(a); }
   claim(a, dog) {
     if (a.claimed) return; a.claimed = true; if (this.track === a) this.track = null; const s = this.save.s, W = this.world, f = a.first || { unseen: false }, r = payout(a, { dist: a.dist || 0, part: a.part || a.lastPart || 'flesh', shots: a.hits.length, pelt: a.pelt ?? 1, level: this.co ? this.co.set.level : s.set.level, unseen: f.unseen, dog, drive: this.co?.driven(a) }, s); this.co?.claimed(a, f, dog, r);
-    s.money += r.total; const up = addXp(s, r.xp); s.kills[a.sp.id] = (s.kills[a.sp.id] || 0) + 1; s.stats.kills++; s.stats.earned += r.total; s.stats.far = Math.max(s.stats.far, Math.round(a.dist || 0)); const old = s.best[a.sp.id], rec = { w: +a.weight.toFixed(1), score: +a.score.toFixed(3), m: r.medal.id, d: Math.round(a.dist || 0), g: this.gun.id, s: W.S.id }; const best = !old || rec.score > old.score; if (best) s.best[a.sp.id] = rec; s.trophies.push({ sp: a.sp.id, ...rec, pay: r.total }); s.trophies.sort((p, q) => SPECIES[q.sp].pay * (1 + q.score) - SPECIES[p.sp].pay * (1 + p.score)); s.trophies.length = Math.min(40, s.trophies.length);
+    s.money += r.total; const up = addXp(s, r.xp); s.kills[a.sp.id] = (s.kills[a.sp.id] || 0) + 1; s.stats.kills++; s.stats.earned += r.total; s.stats.far = Math.max(s.stats.far, Math.round(a.dist || 0)); const old = s.best[a.sp.id], rec = { w: +a.weight.toFixed(1), score: +a.score.toFixed(3), m: r.medal.id, d: Math.round(a.dist || 0), g: this.gun.id, s: W.S.id }; const best = !old || rec.score > old.score; if (best) s.best[a.sp.id] = rec; const sets = collect(s); s.trophies.push({ sp: a.sp.id, ...rec, pay: r.total }); s.trophies.sort((p, q) => SPECIES[q.sp].pay * (1 + q.score) - SPECIES[p.sp].pay * (1 + p.score)); s.trophies.length = Math.min(40, s.trophies.length);
     const jobs = scoreJobs(s, { sp: a.sp.id, dist: a.dist || 0, part: a.part, medal: r.medal.id, unseen: f.unseen, night: W.night > 0.6, season: W.S.id, shots: a.hits.length }); for (const j of jobs) s.stats.earned += j.pay; fillJobs(s, W.S.id); this.save.touch(); this.save.flush(true); this.claimed.push({ a, t: W.time }); if (!dog) this.dog?.prize(a);
-    this.snd.play('coin', { vol: 0.6 }); this.hud.card({ name: _(a.sp.name), medal: r.medal, total: r.total, rows: r.rows, meta: `${U.kg(a.weight)} · ${U.m(a.dist || 0)} · ${_(PART[a.part || a.lastPart] || '')}`, best: best && old ? _('Yeni kişisel rekorun') : '', jobs, pic: a.pic, sec: this.co?.mode ? 4 : 8 }); if (up) setTimeout(() => this.hud.note(_('Seviye {0}: yeni yetenek puanın var', s.level), 4), 1200);
+    this.snd.play('coin', { vol: 0.6 }); this.hud.card({ name: _(a.sp.name), medal: r.medal, total: r.total, rows: r.rows, meta: `${U.kg(a.weight)} · ${U.m(a.dist || 0)} · ${_(PART[a.part || a.lastPart] || '')}`, best: best ? (old ? _('Yeni kişisel rekorun') : _('Kulübende yerini aldı')) : '', jobs, pic: a.pic, sec: this.co?.mode ? 4 : 8 }); if (up) setTimeout(() => this.hud.note(_('Seviye {0}: yeni yetenek puanın var', s.level), 4), 1200); if (sets.length) setTimeout(() => { this.snd.play('coin', { vol: 0.7 }); const q = sets[sets.length - 1]; this.hud.note(_('{0} tür avladın, koleksiyon ödülü {1}', q.n, gems(sets.reduce((v, i) => v + i.pay, 0))), 5); }, up ? 5400 : 2600);
   }
 
   // when it starts to rain, to snow or to storm, a line says so and what it means for the hunt

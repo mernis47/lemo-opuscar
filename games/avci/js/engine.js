@@ -71,6 +71,7 @@ void main(){
   if (uShaft.r > 0.0) { float s = texture(tShaft, uv).r; c += uShaft * s * s * (1.6 - 0.6 * s); }
   c *= uExp;
   if (uTherm > 0.5) { float l = clamp(dot(c, vec3(0.333)), 0.0, 1.0); c = vec3(l) * vec3(0.93, 1.0, 0.97); c = pow(c, vec3(1.7)); }
+  else if (uTherm < -0.5) { vec3 s = max(c - 0.70, 0.0); c = min(c, vec3(0.70)) + s / (1.0 + s / 0.30); } // indoors: the room is a photograph and has its film curve already
   else { // film: cool shade, warm light, a little more depth in the middle tones
     c = agx(c) * uGrade; float y = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(uCool, uWarm, smoothstep(0.02, 0.42, y));
     vec3 g = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); g = min(g, vec3(1.0)); g = mix(g, g * g * (3.0 - 2.0 * g), uPunch); c = pow(g, vec3(2.2)); }
@@ -262,7 +263,12 @@ export class Engine {
     const gun = opts.viewModel, n = this.rt.samples; if (gun) this.rt.samples = 0;
     try { r.render(this.scene, this.cam); } finally { this.rt.samples = n; }
     if (gun) { r.clear(false, true, false); r.render(this.view, this.viewCam); }
-    if (this.q.bloom) {
+    if (this.q.bloom) { this.glow(); this.shafts(); } else { this.C.tBloom.value = this.black; this.C.uShaft.value.set(0, 0, 0); }
+    this.show();
+  }
+
+  // the soft shine around what is very bright
+  glow() {
       const e = this.C.uExp.value;
       this.mDown.uniforms.tSrc.value = this.rt.texture; this.mDown.uniforms.uTx.value.set(1 / this.rt.width, 1 / this.rt.height); this.mDown.uniforms.uTh.value = 0.9 / e; this.pass(this.mDown, this.b1);
       this.mDown.uniforms.tSrc.value = this.b1.texture; this.mDown.uniforms.uTx.value.set(1 / this.b1.width, 1 / this.b1.height); this.mDown.uniforms.uTh.value = 0; this.pass(this.mDown, this.b2);
@@ -270,9 +276,7 @@ export class Engine {
         this.mBlur.uniforms.tSrc.value = this.b2.texture; this.mBlur.uniforms.uTx.value.set((1 + i) / this.b2.width, 0); this.pass(this.mBlur, this.b3);
         this.mBlur.uniforms.tSrc.value = this.b3.texture; this.mBlur.uniforms.uTx.value.set(0, (1 + i) / this.b2.height); this.pass(this.mBlur, this.b2);
       }
-      this.C.tBloom.value = this.b2.texture; this.shafts();
-    } else { this.C.tBloom.value = this.black; this.C.uShaft.value.set(0, 0, 0); }
-    this.show();
+      this.C.tBloom.value = this.b2.texture;
   }
 
   // rays of the sun, while it stands in front of the hunter. rays: how much the air shows them (world.js)

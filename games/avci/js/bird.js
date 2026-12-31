@@ -40,7 +40,9 @@ ${LIGHT}`;
 const FS = 'precision mediump float; in vec2 vT; in float vS; uniform sampler2D uTex; out vec4 o; void main(){ if (abs(vS) < 1.1 && texture(uTex, vT).a < 0.45) discard; o = vec4(1.0); }';
 
 export class BirdKit {
-  static async load(id, base = '') {
+  static pool = new Map(); // read once, shared by all hunts
+  static load(id, base = '') { let p = BirdKit.pool.get(id); if (!p) { p = BirdKit.read(id, base); BirdKit.pool.set(id, p); p.catch(() => BirdKit.pool.delete(id)); } return p; }
+  static async read(id, base) {
     const [b, tex, fly] = await Promise.all([buffer(base + `assets/animals/${id}.json`), loadTexture(base + `assets/animals/${id}.webp`, { srgb: true, aniso: 2 }), loadTexture(base + `assets/animals/${id}_f.webp`, { srgb: true, aniso: 2 })]);
     const n = new DataView(b).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); return new BirdKit(id, head, b, 8 + n, tex, fly);
   }
