@@ -70,7 +70,7 @@ export class App {
   }
   // how fast is this phone? asked once, under the cover; what it managed in a hunt is remembered
   async gauge() { if (Q.has('fix')) return; const W = this.hunt.world, k = this.quality(); if (this.gauged === k) { this.pace.fresh(); return; } if (this.pace.recall(this.save.s.set.quality === 'auto')) { this.gauged = this.quality(); return; } try { await this.pace.measure(() => W.render({ viewModel: true }), this.save.s.set.quality === 'auto'); this.gauged = k; } catch (e) { console.warn('hız ölçülemedi', e); } }
-  field() { this.ui.unload(); this.ui.unsheet(); this.map.hide(); this.ui.hide(); this.hud.show(true); this.input.on = true; this.input.clear(); this.hunt.active = true; this.state = 'hunt'; this.last = 0; this.pace.begin(); this.awake(true); }
+  field() { this.ui.unload(); this.ui.unsheet(); this.map.hide(); this.ui.hide(); this.hud.show(true); this.input.on = true; this.input.clear(); this.hunt.active = true; this.state = 'hunt'; this.last = 0; if (this.hunt.world) this.hunt.frame(0.001, true); this.pace.begin(); this.awake(true); } // the first picture after the cover is a clean one
   // the screen stays lit while the hunter lies in wait
   async awake(on) { try { if (on) { if (!this.wake || this.wake.released) this.wake = await navigator.wakeLock?.request('screen'); } else { const w = this.wake; this.wake = null; await w?.release(); } } catch { /* the phone may refuse */ } }
   leave(state) { this.state = state; if (state !== 'load' && state !== 'map') this.awake(false); this.input.on = false; this.input.clear(); if (this.hunt) { this.hunt.active = false; if (this.hunt.pl) this.hunt.pl.holding = false; } this.sound.hush(); }
