@@ -11,7 +11,7 @@ export class Sound {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ }
-    const c = this.ctx = new C({ latencyHint: 'interactive' }); this.master = c.createGain(); this.master.gain.value = this.vol; const k = c.createDynamicsCompressor(); k.threshold.value = -10; k.ratio.value = 6; k.attack.value = 0.002; k.release.value = 0.22; this.master.connect(k); k.connect(c.destination); this.out = k; this.bus = c.createGain(); this.bus.connect(this.master); c.resume().catch(() => {});
+    const c = this.ctx = new C({ latencyHint: 'interactive' }); this.master = c.createGain(); this.master.gain.value = this.vol; const k = c.createDynamicsCompressor(); k.threshold.value = -10; k.ratio.value = 6; k.attack.value = 0.002; k.release.value = 0.22; this.master.connect(k); k.connect(c.destination); this.out = k; this.bus = c.createGain(); this.bus.connect(this.master); const q = c.createDynamicsCompressor(); q.threshold.value = -12; q.ratio.value = 8; q.attack.value = 0.003; q.release.value = 0.15; this.voices = c.createGain(); this.voices.connect(q); q.connect(c.destination); /* the friends' voices go their own way: never into a video (tap) */ c.resume().catch(() => {});
     try {
       const r = await fetch(this.base + 'assets/audio/sfx.json'); if (!r.ok) throw new Error(r.status); const idx = await r.json(); this.len = {}; // name: [recording, length in seconds]
       // the shots and the action first: they are needed at once
@@ -23,6 +23,11 @@ export class Sound {
   setVolume(v) { this.vol = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
+
+  // what the phone uses its sound for: 'playback', or 'play-and-record' while the microphone is open
+  session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* older phones */ } }
+  // everything else is a little quieter while a friend speaks
+  duck(on) { if (this.bus) this.bus.gain.setTargetAtTime(on ? 0.5 : 1, this.ctx.currentTime, on ? 0.08 : 0.4); }
 
   // what is heard, as a track for a video; null while nothing can be heard
   tap() { const c = this.ctx; if (!c || c.state !== 'running' || !c.createMediaStreamDestination || !this.out) return null; const d = c.createMediaStreamDestination(), track = d.stream.getAudioTracks()[0]; if (!track) return null; this.out.connect(d); return { track, end: () => { try { this.out.disconnect(d); } catch { /* already apart */ } } }; }

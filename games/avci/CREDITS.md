@@ -5,6 +5,7 @@ Oyunun kodu, arazisi, ağaçları, çimeni, suyu, gökyüzü, tüfek modelleri v
 | Ne | Kaynak | Lisans |
 |---|---|---|
 | 3B motor (`lib/three.*.js`) | three.js 0.186.1, https://threejs.org | MIT |
+| Sesli sohbetin konuşma kodlayıcısı (`assets/audio/ses.json`, `lib/ses.js`) | Opus 1.5.2, https://opus-codec.org; C kitaplığından parçalar: wasi-libc ve musl, derleyici: Zig | BSD (3 madde) ve MIT (`lib/opus.LICENSE.txt`) |
 | Hayvan, avcı ve yaprak görselleri, mevsim resimleri | Bu oyun için FLUX.2 [klein] 4B ile üretildi (Black Forest Labs) | Model: Apache 2.0 |
 | Huş kabuğu, meşe, huş ve kayın yaprakları, kışın çıplak dallar, bulutlar | Bu oyunun kendi koduyla çizildi | Oyunun parçası |
 | Hayvanların ve avcının 3B biçimleri (`assets/animals/*.json`) | Aynı görsellerden TripoSG ile çıkarıldı (VAST-AI-Research), iskelet ve dokuları burada yapıldı | Model: MIT |

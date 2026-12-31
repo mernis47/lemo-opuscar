@@ -42,7 +42,7 @@ export class Coop {
     P.view = (n, live) => this.view(n, live);
     P.on = {
       change: () => { for (const id of this.mates.keys()) if (!P.crew.includes(id) || !P.all.has(id)) this.drop(id); this.app.ui.team(); },
-      asked: (m, kind) => this.asked(m, kind), pair: (m) => { this.make(1); this.auto = true; P.take(m); }, joined: () => { P.seek = false; this.app.ui.team(); }, over: (why) => this.over(why), lead: (on) => this.lead(on),
+      asked: (m, kind) => this.asked(m, kind), pair: (m) => { this.make(1); this.auto = this.matched = true; P.take(m); }, joined: () => { this.matched = P.seek; P.seek = false; this.app.ui.team(); }, over: (why) => this.over(why), lead: (on) => this.lead(on),
       came: (m) => { if (this.auto) return; this.app.sound.play('tick', { vol: 0.5, rate: 1.4 }); this.say(_(this.gone?.has(m.id) ? '{0} geri döndü' : '{0} ava katıldı', this.nameOf(m.id)), 3); if (P.leads && this.live && m.s !== 3) this.seat(m); }, // somebody whose phone had slept is still in their place
       left: (m) => { if (this.auto && !P.set?.on) { this.drop(m.id); return; } if (this.mode && this.live && this.race.part < 3) this.race.walk = this.nameOf(m.id); (this.gone = this.gone || new Set()).add(m.id); this.say(_('{0} avdan ayrıldı', this.nameOf(m.id)), 3.5); this.drop(m.id); this.app.ui.team(); },
       event: (m, t, a) => { try { this.event(m, t, a); } catch (e) { console.warn('olay', t, e); } }, news: (m, p) => this.news(m, p)
@@ -176,12 +176,12 @@ export class Coop {
 
   // ------------------------------------------------------------------ on the screen
   marks(L) {
-    if (this.mode) return; const P = this.hunt.pl, a = (o) => Math.atan2(o.x - P.x, o.z - P.z); for (const p of this.pings) L.push({ a: a(p), c: '#8fd0ea', k: 'flag' }); const g = this.goal(); if (g) L.push({ a: a(g), c: GAME, k: 'goal' }); for (const m of this.mates.values()) if (m.here) L.push({ a: a(m), c: FRIEND, k: 'mate' });
+    if (this.mode) return; const P = this.hunt.pl, a = (o) => Math.atan2(o.x - P.x, o.z - P.z); for (const p of this.pings) L.push({ a: a(p), c: '#8fd0ea', k: 'flag' }); const g = this.goal(); if (g) L.push({ a: a(g), c: GAME, k: 'goal' }); for (const m of this.mates.values()) if (m.here) L.push({ a: a(m), c: FRIEND, k: this.app.voice.says(m.id) ? 'mate say' : 'mate' });
   }
   goal() { const h = this.herd(), P = this.party.plan; if (!P?.herd || this.mode) return null; if (!h) return P.hx === undefined ? null : { x: P.hx, z: P.hz, y: null }; const a = h.lead?.alive ? h.lead : h.all.find((q) => q.alive); return a ? { x: a.x, z: a.z, y: a.y, h } : null; }
   labels(L, full) {
     const H = this.hunt, P = H.pl, O = H.world.origin, C = H.E.cam, put = (x, y, z, text, cls, d) => { const v = H.v.set(x - O.x, y, z - O.z).project(C); if (v.z > 1 || Math.abs(v.x) > 0.96 || Math.abs(v.y) > 0.94) return; const X = (v.x * 0.5 + 0.5) * H.w, Y = (0.5 - v.y * 0.5) * H.h; if (full && H.aim && Math.hypot(X - H.circle.x, Y - H.circle.y) > H.circle.r) return; L.push({ x: X, y: Y, text, cls, d }); }, far = (d) => U.m(d < 100 ? Math.round(d / 5) * 5 : Math.round(d / 10) * 10);
-    for (const m of this.mates.values()) { if (!m.here) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (this.mode && !(m.seen > 0.2 && (H.glass || d < 45))) continue; const s = m.sign && now() - m.sign.t < 6000 ? ` · ${_(m.sign.w)}` : ''; put(m.x, m.y + [1.95, 1.4, 0.75][m.stance] + 0.1 + d * 0.004, m.z, `${this.nameOf(m.id)}${s} ${far(d)}`, 'mt', d); }
+    for (const m of this.mates.values()) { if (!m.here) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (this.mode && !(m.seen > 0.2 && (H.glass || d < 45))) continue; const s = m.sign && now() - m.sign.t < 6000 ? ` · ${_(m.sign.w)}` : ''; put(m.x, m.y + [1.95, 1.4, 0.75][m.stance] + 0.1 + d * 0.004, m.z, `${this.nameOf(m.id)}${s} ${far(d)}`, this.app.voice.says(m.id) ? 'mt say' : 'mt', d); }
     if (!H.glass) { const g = this.goal(); if (g) { const d = Math.hypot(g.x - P.x, g.z - P.z); if (d > 130) put(g.x, (g.y ?? H.world.heightAt(g.x, g.z)) + 3 + d * 0.012, g.z, `${_('Sürü')} ${far(d)}`, 'gl', d); } for (const p of this.pings) put(p.x, H.world.heightAt(p.x, p.z) + 1.2, p.z, p.name || _('İşaret'), 'pg', 0); }
   }
 
@@ -261,9 +261,9 @@ export class Coop {
   over(why) { const H = this.hunt, duel = H?.co === this && this.race.k && !this.race.shown; this.soon = 0; this.invite = null; if (this.party.seek) return; /* the search goes on */ if (H?.co === this && H.fauna && !this.app.busy) this.alone(); if (duel) { this.race.k = 0; this.app.ui.unsheet(); } const t = why === 'full' ? _('Bu av dolu.') : why === 'late' ? _('Ava bağlanılamadı. Yeniden dene.') : this.app.hunting ? _('Bağlantı koptu. Ava tek başına devam ediyorsun.') : _('Bu av kapandı.'); if (this.app.state === 'hunt') H.hud.note(t, 5); else this.app.ui.ask(t, _('Tamam')); }
   // the friends are gone: the hunt goes on as one's own
   alone() { const H = this.hunt; for (const id of [...this.mates.keys()]) this.drop(id); H.fauna.hunters.length = 0; H.fauna.lead(true); H.world.weather.left = 90; H.co = null; H.hud.unhint(); }
-  leave() { this.invite = null; this.soon = 0; this.auto = false; this.party.seek = false; this.party.leave(); this.race.fresh(0); const H = this.hunt; if (H?.co === this && H.fauna) this.alone(); for (const id of [...this.mates.keys()]) this.drop(id); this.sky = null; this.lastX = this.lastA = null; this.seen.length = 0; this.home(); }
+  leave() { this.invite = null; this.soon = 0; this.auto = this.matched = false; this.party.seek = false; this.party.leave(); this.race.fresh(0); const H = this.hunt; if (H?.co === this && H.fauna) this.alone(); for (const id of [...this.mates.keys()]) this.drop(id); this.sky = null; this.lastX = this.lastA = null; this.seen.length = 0; this.home(); }
   // an own lobby. mode: 0 together, 1 against each other
-  make(mode = 0) { const s = this.app.save.s; this.sky = null; this.seen.length = 0; this.auto = false; this.party.make({ season: s.last.season, time: s.last.time, seed: s.seed, level: s.set.level, on: 0, mode }); }
+  make(mode = 0) { const s = this.app.save.s; this.sky = null; this.seen.length = 0; this.auto = this.matched = false; this.party.make({ season: s.last.season, time: s.last.time, seed: s.seed, level: s.set.level, on: 0, mode }); }
   // look for a rival among all who have the game open and are looking too
   search(on) { const P = this.party; if (on === P.seek) return; P.seek = on; P.pairW = ''; this.seekT = on ? now() : 0; P.due = true; this.app.ui.team(); }
   get seekFor() { return this.party.seek ? Math.floor((now() - this.seekT) / 1000) : 0; }

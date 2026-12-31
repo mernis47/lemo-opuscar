@@ -7,7 +7,7 @@ const $ = (s, r = document) => r.querySelector(s), cl = (x, a, b) => (x < a ? a 
 const DIRS = 'K,KB,B,GB,G,GD,D,KD'; // from north by way of west; yaw 0 looks along +z, which is south in this land
 const HALF = 115, SPAN = 1.9, PER = HALF * 2 / SPAN, EDGE = Math.PI + SPAN / 2, wrap = (a) => a - Math.PI * 2 * Math.floor((a + Math.PI) / (Math.PI * 2)); // the compass: half its width, the angle it shows, points for each radian
 export const compassName = (yaw) => _(DIRS).split(',')[((Math.round(((yaw + Math.PI) / (Math.PI * 2)) * 8) % 8) + 8) % 8];
-const WORD = { zin: 'Yakınlaştır', zout: 'Uzaklaştır', menu: 'Duraklat', map: 'Harita', call: 'Çağrı', med: 'İlk yardım', bino: 'Dürbün', stance: 'Duruş', breath: 'Nefes tut', reload: 'Doldur', aim: 'Nişan al', fire: 'Ateş et', zm: 'Sıfırı azalt', zp: 'Sıfırı artır', shout: 'Bağır', sig: 'İşaret ver', dog: 'Köpeği gönder', trail: 'Köpeği takip et' };
+const WORD = { zin: 'Yakınlaştır', zout: 'Uzaklaştır', menu: 'Duraklat', map: 'Harita', call: 'Çağrı', med: 'İlk yardım', bino: 'Dürbün', stance: 'Duruş', breath: 'Nefes tut', reload: 'Doldur', aim: 'Nişan al', fire: 'Ateş et', zm: 'Sıfırı azalt', zp: 'Sıfırı artır', shout: 'Bağır', sig: 'İşaret ver', mic: 'Mikrofon', dog: 'Köpeği gönder', trail: 'Köpeği takip et' };
 // a touch counts even while another finger walks
 export const tap = (el, fn) => { let at = -1e9; el.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); at = performance.now(); fn(); }, { passive: false }); el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (performance.now() - at > 600) fn(); }); };
 
@@ -15,7 +15,7 @@ export class Hud {
   constructor(root) {
     this.root = root; this.el = document.createElement('div'); this.el.id = 'hud'; this.el.hidden = true; root.append(this.el);
     this.el.innerHTML = `<div id="tags"></div><svg id="reticle" hidden></svg><div id="stick"><i></i></div>
-      <div class="tl"><button data-a="menu">${icon('pause')}</button><button data-a="map">${icon('map')}</button></div>
+      <div class="tl"><button data-a="menu">${icon('pause')}</button><button data-a="map">${icon('map')}</button><button data-a="mic" hidden></button></div><div id="talk"></div>
       <div id="compass"><div class="win"><canvas></canvas></div><div class="mk"></div><div class="wind"><svg viewBox="-8 -9 16 18"><path d="M0 7V-4M-3.8 -2.2L0 -8L3.8 -2.2Z"/></svg><b></b></div></div><div class="tr"><b class="cash"></b><span class="clock"></span><span class="goal" hidden>${icon('week', 18)}<b></b></span><div class="duel" hidden><b></b><p><span></span><i></i></p><p><span></span><i></i></p></div></div>
       <div class="sense">${['eye', 'ear', 'nose'].map((k) => `<span data-s="${k}">${icon(k, 20)}<div class="meter"><i></i></div></span>`).join('')}</div>
       <div class="info" id="rng"></div><div id="note" role="status"></div>
@@ -24,10 +24,10 @@ export class Hud {
       <button class="plate rel" data-a="reload">${icon('reload')}</button><button class="plate aim" data-a="aim">${icon('scope', 30)}</button><button class="plate fire" data-a="fire">${icon('fire', 38)}</button>
       <div class="zero"><button data-a="zm">−</button><span></span><button data-a="zp">+</button></div>
       <div class="ammo"><b></b><span></span></div><div class="vit"><div class="bar hp"><i></i></div><div class="bar stm"><i></i></div></div><div class="zoom" hidden><button data-a="zout">${icon('zout', 26)}</button><b></b><button data-a="zin">${icon('zin', 26)}</button></div><div id="hurt"></div>`;
-    this.q = {}; for (const k of ['tags', 'reticle', 'stick', 'compass', 'rng', 'note', 'hurt']) this.q[k] = $('#' + k, this.el); for (const k of ['cash', 'clock', 'sense', 'ammo', 'zoom', 'zero', 'vit', 'brt', 'aim', 'fire', 'rel', 'lb', 'duel', 'goal']) this.q[k] = $('.' + k, this.el);
+    this.q = {}; for (const k of ['tags', 'reticle', 'stick', 'compass', 'rng', 'note', 'hurt', 'talk']) this.q[k] = $('#' + k, this.el); for (const k of ['cash', 'clock', 'sense', 'ammo', 'zoom', 'zero', 'vit', 'brt', 'aim', 'fire', 'rel', 'lb', 'duel', 'goal']) this.q[k] = $('.' + k, this.el);
     this.ring = $('.ring circle', this.el); this.len = 2 * Math.PI * 29; this.ring.style.strokeDasharray = this.len; this.t = 0; this.cache = {}; this.tagEl = []; this.on = null; this.btn = {};
-    for (const b of this.el.querySelectorAll('[data-a]')) { const a = b.dataset.a; this.btn[a] = b; const hold = a === 'breath' || a === 'fire' || a === 'zin' || a === 'zout';
-      const down = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.classList.add('on'); this.on && this.on(a, true); }, up = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); if (hold) this.on && this.on(a, false); };
+    for (const b of this.el.querySelectorAll('[data-a]')) { const a = b.dataset.a; this.btn[a] = b; const hold = a === 'breath' || a === 'fire' || a === 'zin' || a === 'zout', late = a === 'mic'; // the phone lets the microphone be opened only when the finger has been lifted
+      const down = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.classList.add('on'); this.on && this.on(a, true); }, up = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); if (hold || (late && e.type !== 'touchcancel')) this.on && this.on(a, false); };
       b.addEventListener('touchstart', down, { passive: false }); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false }); b.addEventListener('mousedown', down); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', () => { if (hold && b.classList.contains('on')) { b.classList.remove('on'); this.on && this.on(a, false); } }); }
     // the finger on the trigger may keep moving the sight
     let last = null; const f = this.btn.fire; f.addEventListener('touchstart', (e) => { last = this.at(e.changedTouches[0]); }, { passive: true }); f.addEventListener('touchmove', (e) => { e.preventDefault(); const t = this.at(e.changedTouches[0]); if (last && this.onDrag) this.onDrag(last, t, e.timeStamp); last = t; }, { passive: false });
@@ -36,6 +36,13 @@ export class Hud {
   words() { for (const a in WORD) this.btn[a].setAttribute('aria-label', _(WORD[a])); this.q.sense.setAttribute('aria-label', _('Hayvanların seni fark etmesi')); this.q.note.dir = dir(); this.q.tags.dir = dir(); this.cache = {}; this.k = 0; this.banded = false; }
   set(k, el, prop, v) { if (this.cache[k] !== v) { this.cache[k] = v; if (prop === 'text') el.textContent = v; else if (prop === 'html') el.innerHTML = v; else if (prop === 'hidden') el.hidden = v; else el.style[prop] = v; } }
   show(v) { this.el.hidden = !v; if (!v) { this.unsign(); for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); } }
+
+  // the microphone, and who is saying something. S: { show, on, ask, talk, who: [{ id, name, on }] }
+  vox(S) {
+    const b = this.btn.mic, c = S.ask ? 'mic ask' : S.on ? (S.talk ? 'mic live talk' : 'mic live') : 'mic', i = S.on || S.ask ? 'mic' : 'micoff', E = this.voxE || (this.voxE = []); this.set('mch', b, 'hidden', !S.show); if (this.cache.mcc !== c) { this.cache.mcc = c; b.className = c; b.setAttribute('aria-pressed', !!S.on); } this.set('mci', b, 'html', icon(i, 26)); const L = S.show ? S.who : [];
+    while (E.length < L.length) { const d = document.createElement('button'), n = E.length; d.innerHTML = '<i></i><span></span>'; tap(d, () => { const q = this.voxL?.[n]; if (q) this.onMute?.(q.id); }); this.q.talk.append(d); E.push(d); } this.voxL = L;
+    E.forEach((d, n) => { const q = L[n], k = q ? q.id + q.name + q.on : ''; if (d._k === k) return; d._k = k; d.hidden = !q; if (!q) return; d.className = q.on ? '' : 'off'; d.firstChild.innerHTML = icon(q.on ? 'loud' : 'mute', 19); d.lastChild.textContent = q.name; d.setAttribute('aria-label', `${q.name}: ${_(q.on ? 'Sesini kapat' : 'Sesini aç')}`); });
+  }
 
   note(t, sec = 2.4) { const n = this.q.note; n.textContent = t; n.classList.add('on'); clearTimeout(this.nt); this.nt = setTimeout(() => n.classList.remove('on'), sec * 1000); }
 

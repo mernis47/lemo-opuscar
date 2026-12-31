@@ -47,7 +47,7 @@ export function openBeasts(t, fn) {
 // f looking for a rival, j [round, money, animals, signs] in a race, p the hunter, e what happened, k what was heard of the others, and from the leader
 // d the drive or the start of a race, q [round, part, seconds left] the clock of a race, w the sky, x animals already taken, a animals.
 export class Party {
-  constructor() { this.link = null; this.state = 'wait'; this.all = new Map(); this.on = {}; this.was = {}; this.b = 0; this.q = 0; this.sentAt = -1e9; this.name = ''; this.s = 0; this.y = ''; this.z = 0; this.ask = null; this.askN = 0; this.told = new Set(); this.view = null; this.seek = false; this.pairW = ''; this.pairT = 0; this.reset(); }
+  constructor() { this.link = null; this.state = 'wait'; this.all = new Map(); this.on = {}; this.was = {}; this.b = 0; this.q = 0; this.sentAt = -1e9; this.name = ''; this.s = 0; this.y = ''; this.z = 0; this.ask = null; this.askN = 0; this.told = new Set(); this.view = null; this.seek = false; this.pairW = ''; this.pairT = 0; this.spare = 0; /* bytes of the object that the voices need (voice.js) */ this.reset(); }
   reset() { this.id = ''; this.term = 0; this.host = ''; this.crew = []; this.set = null; this.plan = null; this.d = null; this.ev = []; this.in = false; this.started = false; this.joinAt = 0; this.cut = 0; this.out0 = 0; this.lone = ''; this.score = this.clock = null; for (const m of this.all.values()) { m.seq = null; m.wasIn = false; } }
 
   async open() { let l = null; try { l = await RoomLink.open(); } catch (e) { console.warn('oda yok', e?.code || e); } if (!l) { this.state = 'none'; this.on.change?.(); return false; } this.use(l); return true; }
@@ -149,9 +149,9 @@ export class Party {
       const M = this.mates(); if (this.leads) { const S = this.set; o.c = { m: this.crew, e: S.season, t: S.time, r: S.seed, l: S.level, on: S.on ? 1 : 0, k: S.mode ? 1 : 0 }; o.d = this.d; o.q = this.clock; } o.j = this.score;
       // a message stays until everybody has heard it
       this.ev = this.ev.filter((e) => t - e.at < KEEP && M.some((m) => heard(m, this.me) < e.q)); if (this.ev.length) { const E = []; let n = 0; for (const e of this.ev) { n += JSON.stringify(e.d).length + 1; if (n > 1100 || E.length > 40) break; E.push(e.d); } o.e = E; }
-      const K = []; for (const m of M) if (m.seq) K.push([m.id, m.seq]); if (K.length) o.k = K; if (this.view && this.s > 1) Object.assign(o, this.view(ROOM - size(o) - 40, live));
+      const K = []; for (const m of M) if (m.seq) K.push([m.id, m.seq]); if (K.length) o.k = K; if (this.view && this.s > 1) Object.assign(o, this.view(ROOM - this.spare - size(o) - 40, live));
     }
-    if (size(o) > 4050) { o.a = null; console.warn('oda: çok büyük', size(o)); }
+    if (size(o) > 4050 - this.spare) { o.a = null; console.warn('oda: çok büyük', size(o)); }
     const out = {}; for (const k in o) { const j = o[k] === null || o[k] === undefined ? '' : JSON.stringify(o[k]); if ((this.was[k] ?? '') !== j) { this.was[k] = j; out[k] = o[k] ?? null; } } L.set(out);
   }
 }

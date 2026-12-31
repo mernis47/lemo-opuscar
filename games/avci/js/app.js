@@ -18,6 +18,7 @@ import { SEASONS } from './seasons.js';
 import { SPECIES } from './species.js';
 import { Pace } from './pace.js';
 import { Coop } from './coop.js';
+import { Voice } from './voice.js';
 import { Weekly } from './weekly.js';
 import { Post } from './post.js';
 import { _, use, guess, lang } from './i18n.js';
@@ -26,14 +27,14 @@ const Q = new URLSearchParams(location.search), root = document.getElementById('
 
 export class App {
   constructor() {
-    this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.coop = new Coop(this); this.weekly = new Weekly(this); this.post = new Post(this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.cabin = null; this.cabinWant = false; this.hud.show(false);
-    this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b, t) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1], t); };
-    this.input.onKey = (c, d) => { const K = { Space: 'fire', KeyF: 'aim', KeyB: 'bino', KeyR: 'reload', KeyC: 'stance', KeyM: 'map', Escape: 'menu', ShiftRight: 'breath', KeyE: 'breath', KeyX: 'call', KeyH: 'med', KeyG: 'shout', KeyT: 'sig', Minus: 'zm', Equal: 'zp' }; if (K[c] && this.state === 'hunt') this.hunt.key(K[c], d); };
+    this.base = ''; this.box = document.getElementById('box'); this.save = new Save(); this.sound = new Sound(this.base); this.hud = new Hud(root); this.input = new Input(document.getElementById('touch'), document.getElementById('stick')); this.hud.inp = this.input; this.ui = new Ui(root, this); this.map = new MapView(root, this); this.coop = new Coop(this); this.voice = new Voice(this); this.weekly = new Weekly(this); this.post = new Post(this); this.state = 'camp'; this.hunting = false; this.pace = new Pace(this); this.busy = false; this.last = 0; this.studio = null; this.studioWant = false; this.cabin = null; this.cabinWant = false; this.hud.show(false);
+    this.hud.on = (a, on) => { this.sound.start(); if (this.state === 'hunt') this.hunt.key(a, on); }; this.hud.onDrag = (a, b, t) => { const p = this.input.pt(a), q = this.input.pt(b); this.input.addLook(q[0] - p[0], q[1] - p[1], t); }; this.hud.onMute = (id) => this.voice.mute(id);
+    this.input.onKey = (c, d) => { const K = { Space: 'fire', KeyF: 'aim', KeyB: 'bino', KeyR: 'reload', KeyC: 'stance', KeyM: 'map', Escape: 'menu', ShiftRight: 'breath', KeyE: 'breath', KeyX: 'call', KeyH: 'med', KeyG: 'shout', KeyT: 'sig', KeyV: 'mic', Minus: 'zm', Equal: 'zp' }; if (K[c] && this.state === 'hunt') this.hunt.key(K[c], d); };
     // a phone tells the new size late, and sometimes twice, after it is turned: look again a few times
     const soon = () => { this.resize(); for (const t of [80, 250, 600, 1200]) setTimeout(() => this.resize(), t); }; addEventListener('resize', soon); addEventListener('orientationchange', soon); globalThis.visualViewport?.addEventListener('resize', soon); if (globalThis.ResizeObserver) new ResizeObserver(() => this.resize()).observe(this.box); turnedLists(root, this.input);
-    document.addEventListener('visibilitychange', () => { this.coop.party.sleep(document.hidden); if (document.hidden) { this.keep(); this.save.flush(true); this.sound.suspend(); if (this.state === 'hunt') this.pause(); } else this.sound.resume(); }); addEventListener('pagehide', () => { this.keep(); this.save.flush(true); this.coop.party.sleep(true); }); addEventListener('pageshow', () => this.coop.party.sleep(false));
+    document.addEventListener('visibilitychange', () => { this.coop.party.sleep(document.hidden); this.voice.sleep(document.hidden); if (document.hidden) { this.keep(); this.save.flush(true); this.sound.suspend(); if (this.state === 'hunt') this.pause(); } else this.sound.resume(); }); addEventListener('pagehide', () => { this.keep(); this.save.flush(true); this.coop.party.sleep(true); this.voice.sleep(true); }); addEventListener('pageshow', () => { this.coop.party.sleep(false); this.voice.sleep(document.hidden); });
     document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('.shot img')) e.preventDefault(); }); document.addEventListener('dblclick', (e) => e.preventDefault()); root.addEventListener('touchmove', (e) => { if (!e.target.closest('.scroll,input') && e.cancelable) e.preventDefault(); }, { passive: false });
-    this.save.on = () => { this.applyAll(); this.resize(); this.setLang(this.save.s.set.lang || lang(), true); this.weekly.tell(); };
+    this.save.on = () => { this.applyAll(); this.resize(); this.setLang(this.save.s.set.lang || lang(), true); this.weekly.tell(); this.voice.back(); this.voice.setVolume(); };
   }
 
   async boot() {
@@ -41,7 +42,7 @@ export class App {
     try { this.engine = new Engine(document.getElementById('gl'), this.quality()); } catch (e) { console.warn(e); this.ui.oops(_('Oyun açılamadı'), _('Bu tarayıcı 3B görüntüyü desteklemiyor. iPhone’unu en yeni iOS sürümüne güncelleyip tekrar dene.'), '', null); return; }
     this.engine.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.coop.party.sleep(true); this.save.flush(true); this.ui.oops(_('Görüntü durdu'), _('Telefon oyunun belleğini geri aldı. Oyun kayıtlı, yeniden açman yeterli.'), _('Yeniden aç'), () => location.reload()); });
     this.fit(); this.hunt = new Hunt(this); this.hunt.resize(this.w, this.h); this.shared = loadShared(this.engine, this.base).then(async (sh) => { if (!this.engine.sky) { this.engine.sky = new Sky(this.engine.r, this.engine.U, sh.noise, this.engine.qName === 'low'); this.engine.scene.add(this.engine.sky.dome); } this.hunt.wood = await loadTexture(this.base + 'assets/walnut.webp', { srgb: true, repeat: true, aniso: 2 }); this.studio = new Studio(this.engine, this.hunt.wood); if (this.studioWant) this.studioOn(true, true); if (this.cabinWant) this.cabinOn(true, true); return sh; }); this.shared.catch((e) => { console.warn('dosyalar yüklenemedi', e); this.failed = true; });
-    requestAnimationFrame((t) => this.loop(t)); this.save.link(); globalThis.claude?.use?.('downloads').then((d) => { this.files = d; }, () => {}); this.coop.party.open(); this.weekly.tell(); void s; window.__booted = true;
+    requestAnimationFrame((t) => this.loop(t)); this.save.link(); globalThis.claude?.use?.('downloads').then((d) => { this.files = d; }, () => {}); this.coop.party.open(); this.weekly.tell(); this.voice.back(); void s; window.__booted = true;
   }
 
   // quiet: at start, before anything is on the screen
@@ -51,7 +52,7 @@ export class App {
   }
   quality() { const q = Q.get('q') || this.save.s.set.quality; return q === 'auto' ? 'mid' : q; }
   applyAll() { this.sound.setVolume(this.save.s.set.sound); root.classList.toggle('left', !!this.save.s.set.left); this.input.left = !!this.save.s.set.left; this.input.spin = this.save.s.set.spin !== false; }
-  applySet(k) { const S = this.save.s.set; if (k === 'sound') this.sound.setVolume(S.sound); else if (k === 'spin') this.applyAll(); else if (k === 'left') { this.applyAll(); this.resize(true); } else if (k === 'wide' || k === 'flip') this.resize(); else if (k === 'level' && this.hunt?.fauna && !this.hunt.co && !this.hunt.week) this.hunt.fauna.level = LEVELS[S.level]; else if (k === 'quality') { if (this.engine) { this.engine.setQuality(this.quality()); this.engine.scale = 1; this.dirtyWorld = true; this.gauged = null; this.pace.thin(false); this.fit(); } } }
+  applySet(k) { const S = this.save.s.set; if (k === 'sound') this.sound.setVolume(S.sound); else if (k === 'chat') this.voice.setVolume(); else if (k === 'spin') this.applyAll(); else if (k === 'left') { this.applyAll(); this.resize(true); } else if (k === 'wide' || k === 'flip') this.resize(); else if (k === 'level' && this.hunt?.fauna && !this.hunt.co && !this.hunt.week) this.hunt.fauna.level = LEVELS[S.level]; else if (k === 'quality') { if (this.engine) { this.engine.setQuality(this.quality()); this.engine.scale = 1; this.dirtyWorld = true; this.gauged = null; this.pace.thin(false); this.fit(); } } }
   // The game has its own screen: always lying on its side unless that is turned off, and drawn larger or smaller so that it fills the page whatever its size.
   resize(force) {
     const box = this.box, W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight, c = getComputedStyle(box), pad = (q) => parseFloat(c['padding' + q]) || 0, wide = !!this.save.s.set.wide, key = [W, H, pad('Top'), pad('Right'), pad('Bottom'), pad('Left'), devicePixelRatio, wide, this.save.s.set.flip, this.input.left].join(); if (!W || !H || (key === this.sizeKey && !force)) return; this.sizeKey = key;
@@ -124,7 +125,7 @@ export class App {
 
   // ---- every frame
   loop(t) {
-    requestAnimationFrame((q) => this.loop(q)); if (!this.lost) this.coop.tick(); const hunt = this.state === 'hunt' && !this.busy, B = this.pace.beat; B.hear(t, !hunt && !this.busy && !this.stageGun); if (this.lost || this.hold) return;
+    requestAnimationFrame((q) => this.loop(q)); if (!this.lost) { this.coop.tick(); this.voice.tick(); } const hunt = this.state === 'hunt' && !this.busy, B = this.pace.beat; B.hear(t, !hunt && !this.busy && !this.stageGun); if (this.lost || this.hold) return;
     if (hunt) { // every picture stands for one even beat of the screen, however late the call for it came
       const ms = B.due(t, this.pace.T); if (!ms) return; this.last = t; const a = performance.now(); this.hunt.frame(Math.min(0.05, ms / 1000), false, false, B.at); if (!Q.has('fix')) this.pace.step(ms, performance.now() - a); if (t > (this.sizeT || 0)) { this.sizeT = t + 2500; this.resize(); } return;
     }

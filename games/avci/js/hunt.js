@@ -145,7 +145,7 @@ export class Hunt {
   get span() { return this.bino ? BINO : this.scope.zoom; }
 
   key(a, on) {
-    if (!this.active) return; const P = this.pl, s = this.save.s; if (this.cine?.on) { if (on) this.cine.stop(this); return; } if (this.yard && ['map', 'call', 'med', 'dog', 'trail', 'shout', 'sig'].includes(a)) return;
+    if (!this.active) return; if (a === 'mic') { if (!on) this.app.voice.toggle(); return; } const P = this.pl, s = this.save.s; if (this.cine?.on) { if (on) this.cine.stop(this); return; } if (this.yard && ['map', 'call', 'med', 'dog', 'trail', 'shout', 'sig'].includes(a)) return;
     if (P.swim && DRY[a]) { if (on && DRY[a] > 1) this.hud.note(_('Yüzerken ateş edemezsin. Önce kıyıya çık.'), 3); return; }
     switch (a) {
       case 'aim': if (!on) return; if (this.bino) this.bino = false; this.aim = !this.aim; this.snd.play('tick', { vol: 0.4, rate: 0.7 }); break;
