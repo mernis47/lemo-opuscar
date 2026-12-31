@@ -1,8 +1,10 @@
 // Touch: the left thumb walks, the right thumb looks; buttons are ordinary elements above this layer.
 // Also mouse and keyboard, for testing on a computer.
+const FAR = 124; // points from where the finger came down to the fastest turning
+
 export class Input {
   constructor(layer, stick) {
-    this.el = layer; this.stick = stick; this.knob = stick.firstElementChild; this.move = { x: 0, y: 0, run: false }; this.way = []; this.sx = this.sy = this.gx = this.gy = this.asked = 0; this.lag = 16; this.on = false; this.rot = 0; this.k = 1; this.W = innerWidth; this.H = innerHeight; this.vw = innerWidth; this.vh = innerHeight; this.safe = { t: 0, r: 0, b: 0, l: 0 }; this.left = false; this.touch = new Map(); this.keys = {}; this.pinch = 0; this.R = 56; this.lastTap = 0; this.lock = false; this.onTap = null;
+    this.el = layer; this.stick = stick; this.knob = stick.firstElementChild; this.move = { x: 0, y: 0, run: false }; this.way = []; this.sx = this.sy = this.gx = this.gy = this.asked = 0; this.lag = 16; this.on = false; this.rot = 0; this.k = 1; this.W = innerWidth; this.H = innerHeight; this.vw = innerWidth; this.vh = innerHeight; this.safe = { t: 0, r: 0, b: 0, l: 0 }; this.left = false; this.touch = new Map(); this.keys = {}; this.pinch = 0; this.R = 56; this.spin = true; this.turning = 0; this.lastTap = 0; this.lock = false; this.onTap = null;
     const o = { passive: false }; layer.addEventListener('touchstart', (e) => this.start(e), o); layer.addEventListener('touchmove', (e) => this.mv(e), o); layer.addEventListener('touchend', (e) => this.end(e), o); layer.addEventListener('touchcancel', (e) => this.end(e), o);
     layer.addEventListener('mousedown', (e) => { if (this.on) { this.drag = this.pt(e); } }); addEventListener('mousemove', (e) => { if (this.drag) { const p = this.pt(e); this.addLook(p[0] - this.drag[0], p[1] - this.drag[1], e.timeStamp); this.drag = p; } }); addEventListener('mouseup', () => { this.drag = null; });
     addEventListener('keydown', (e) => { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (!e.repeat) { this.keys[e.code] = 1; if (this.on && this.onKey) this.onKey(e.code, true); } }); addEventListener('keyup', (e) => { this.keys[e.code] = 0; if (this.on && this.onKey) this.onKey(e.code, false); }); addEventListener('blur', () => { this.keys = {}; });
@@ -25,7 +27,13 @@ export class Input {
     const t = this.asked = Math.max(this.asked, now - this.lag); while (W.length > 1 && W[1][0] <= t) W.shift(); const a = W[0], b = W[1]; let x = a[1], y = a[2]; if (b && t > a[0]) { const f = (t - a[0]) / (b[0] - a[0]); x += (b[1] - x) * f; y += (b[2] - y) * f; } else if (!b && t < a[0]) return out;
     out[0] = x - this.gx; out[1] = y - this.gy; this.gx = x; this.gy = y; return out;
   }
-  still() { this.way.length = 0; this.gx = this.sx; this.gy = this.sy; this.asked = 0; }
+  // A finger that has gone to the side and stays there goes on turning the view until it is lifted: the farther from where it came down, the faster.
+  // from: points it may move for taking aim before that begins. Gives -1..1
+  held(dt, from) {
+    let goal = 0; if (this.on && this.spin) { let q = null, n = 0; for (const t of this.touch.values()) if (t.kind === 'look') { q = t; n++; } if (n === 1) { const x = q.p[0] - q.o[0], u = Math.min(1, (Math.abs(x) - from) / (FAR - from)); if (u > 0 && Math.abs(x) > Math.abs(q.p[1] - q.o[1]) * 0.6) goal = Math.sign(x) * u ** 1.3; } }
+    this.turning += (goal - this.turning) * (1 - Math.exp(-dt * (goal ? 10 : 26))); if (!goal && Math.abs(this.turning) < 0.01) this.turning = 0; return this.turning;
+  }
+  still() { this.turning = 0; this.way.length = 0; this.gx = this.sx; this.gy = this.sy; this.asked = 0; }
   start(e) {
     if (!this.on) return; e.preventDefault(); this.hit = 1; const w = this.vw;
     for (const t of e.changedTouches) {
@@ -38,7 +46,7 @@ export class Input {
     if (!this.on) return; e.preventDefault();
     for (const t of e.changedTouches) { const q = this.touch.get(t.identifier); if (!q) continue; const p = this.pt(t);
       if (q.kind === 'move') { let dx = p[0] - q.o[0], dy = p[1] - q.o[1]; const d = Math.hypot(dx, dy), R = this.R; if (d > R * 1.5) { q.o = [q.o[0] + dx * (1 - (R * 1.5) / d), q.o[1] + dy * (1 - (R * 1.5) / d)]; this.home(q.o); dx = p[0] - q.o[0]; dy = p[1] - q.o[1]; } const k = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), dead = k < 0.14 ? 0 : (k - 0.14) / 0.86; this.move.x = Math.cos(a) * dead; this.move.y = -Math.sin(a) * dead; const on = this.move.run; this.move.run = d > R * (on ? 1.08 : 1.22) && -dy > Math.abs(dx) * (on ? 0.5 : 0.7); this.knob.style.transform = `translate(${Math.cos(a) * k * R}px,${Math.sin(a) * k * R}px)`; this.stick.classList.toggle('run', this.move.run); }
-      else { const dx = p[0] - q.p[0], dy = p[1] - q.p[1]; q.far += Math.hypot(dx, dy); const looks = [...this.touch.values()].filter((s) => s.kind === 'look'); if (looks.length === 2) { const o = looks.find((s) => s !== q), d0 = Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]), d1 = Math.hypot(p[0] - o.p[0], p[1] - o.p[1]); this.pinch += (d1 - d0) / 120; } else this.addLook(dx, dy, e.timeStamp); }
+      else { const dx = p[0] - q.p[0], dy = p[1] - q.p[1]; q.far += Math.hypot(dx, dy); const looks = [...this.touch.values()].filter((s) => s.kind === 'look'); if (looks.length === 2) { const o = looks.find((s) => s !== q), d0 = Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]), d1 = Math.hypot(p[0] - o.p[0], p[1] - o.p[1]); this.pinch += (d1 - d0) / 120; } else { this.addLook(dx, dy, e.timeStamp); const X = p[0] - q.o[0], Y = p[1] - q.o[1]; q.o = [Math.abs(X) > FAR ? p[0] - Math.sign(X) * FAR : q.o[0], Math.abs(Y) > 60 ? p[1] - Math.sign(Y) * 60 : q.o[1]]; /* coming back a little is enough to stop it */ } }
       q.p = p; }
   }
   end(e) { if (e.cancelable) e.preventDefault(); for (const t of e.changedTouches) { const q = this.touch.get(t.identifier); if (!q) continue; this.touch.delete(t.identifier); if (q.kind === 'move') this.rest(); else if (this.on && q.far < 10 && performance.now() - q.t < 260 && this.onTap) this.onTap(q.p); } }

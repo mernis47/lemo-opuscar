@@ -5,7 +5,7 @@ export const FRESH = () => ({
   guns: ['mosin'], gun: 'mosin', scopes: ['pu'], scope: { mosin: 'pu' }, gear: { med: 1, scent: 1 }, use: { supp: true, bipod: true },
   day: 1, dead: {}, kills: {}, best: {}, trophies: [], jobs: [], jobN: 0, stats: { shots: 0, hits: 0, kills: 0, earned: 0, far: 0, played: 0, spooked: 0, races: 0, wins: 0, rival: 0.4 },
   last: { season: 'autumn', time: 'dawn' }, spot: {}, seen: {}, seed: 7, tips: {}, nick: '', no: 10 + Math.floor(Math.random() * 90),
-  set: { quality: 'auto', look: 1, scope: 1, sway: 1, sound: 0.9, cam: true, left: false, invert: false, level: 'hard', wide: true, flip: false, turned: 1, film: 1 }
+  set: { quality: 'auto', look: 1, scope: 1, sway: 1, spin: true, sound: 0.9, cam: true, left: false, invert: false, level: 'hard', wide: true, flip: false, turned: 1, film: 1 }
 });
 
 // saves from before the game lay on its side: turn them once
