@@ -219,7 +219,7 @@ export class Engine {
 
   // one picture with all there is, also what is hidden or behind the hunter. Drawn under the loading cover: after it nothing here is new to the graphics chip any more, and the first turn is as smooth as the second
   prime(draw) {
-    const back = []; this.scene.traverse((o) => { if (o === this.scene) return; const g = o.isMesh && o.geometry, n = g && g.isInstancedBufferGeometry ? g.instanceCount : null; back.push([o, o.visible, o.frustumCulled, n]); o.visible = true; o.frustumCulled = false; if (n !== null && !(n > 0)) g.instanceCount = 1; });
+    const back = []; for (const S of [this.scene, this.view]) S.traverse((o) => { if (o === S) return; const g = o.isMesh && o.geometry, n = g && g.isInstancedBufferGeometry ? g.instanceCount : null; back.push([o, o.visible, o.frustumCulled, n]); o.visible = true; o.frustumCulled = false; if (n !== null && !(n > 0)) g.instanceCount = 1; });
     this.all = true; try { draw(); } finally { this.all = false; for (const [o, v, f, n] of back) { o.visible = v; o.frustumCulled = f; if (n !== null) o.geometry.instanceCount = n; } this.fresh.length = 0; }
   }
   // what arrives during the hunt is handed over piece by piece, one for each picture, and not all together when the hunter turns to it

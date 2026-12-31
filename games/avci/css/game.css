@@ -262,3 +262,5 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .zoom { right: calc(var(--sr) + 14px); top: auto; bottom: calc(var(--sb) + 222px); height: auto; width: auto; display: flex; align-items: center; background: rgba(9, 13, 10, .62); border: 1px solid rgba(238, 240, 230, .32); border-radius: 26px; } .zoom[hidden] { display: none; }
 .zoom button { width: 52px; height: 50px; display: grid; place-items: center; border-radius: 25px; } .zoom button.on:not([disabled]) { background: rgba(238, 240, 230, .24); } .zoom button[disabled] { opacity: .32; } .zoom b { min-width: 44px; text-align: center; font: 700 20px/1 BC, sans-serif; font-variant-numeric: tabular-nums; }
 .left .zoom { right: auto; left: calc(var(--sl) + 14px); }
+
+#hud.swim .fire, #hud.swim .aim, #hud.swim .rel, #hud.swim [data-a=bino], #hud.swim [data-a=stance] { opacity: .34; }

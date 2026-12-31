@@ -5,7 +5,7 @@ import { Party, num, word } from './net.js';
 import { GUN, GEAR } from './guns.js';
 import { SPECIES } from './species.js';
 import { WEATHER } from './weather.js';
-import { STANCE } from './player.js';
+import { STANCE, FLOAT } from './player.js';
 import { clear, LEVELS } from './senses.js';
 import { SEASONS } from './seasons.js';
 import { PART } from './anatomy.js';
@@ -28,10 +28,11 @@ class Mate {
     if (!Array.isArray(a)) return; const N = this.n || (this.n = {}); N.x = num(a[0], -1e9, 1e9) / 10; N.z = num(a[1], -1e9, 1e9) / 10; N.yaw = num(a[2], -7000, 7000) / 1000; N.pitch = num(a[3], -1600, 1600) / 1000; N.f = num(a[4], 0, 255) | 0; N.vx = num(a[5], -120, 120) / 10; N.vz = num(a[6], -120, 120) / 10; N.hp = num(a[7], 0, 100, 100); N.noise = num(a[8], 0, 250, 2); N.camo = num(a[9], 30, 100, 100) / 100; N.scent = num(a[10], 10, 100, 100) / 100; N.still = num(a[11], 0, 99); N.gun = GUN[a[12]] ? a[12] : 'mosin'; const g = a[13]; N.dog = Array.isArray(g) ? { x: num(g[0], -1e9, 1e9) / 10, z: num(g[1], -1e9, 1e9) / 10, yaw: num(g[2], -700, 700) / 100, v: num(g[3], 0, 130) / 10, k: num(g[4], 0, 9) | 0 } : null; N.at = now();
     if (!this.here || Math.hypot(N.x - this.x, N.z - this.z) > 25) { this.x = N.x; this.z = N.z; this.yaw = N.yaw; this.jump = true; } this.here = true;
   }
-  get stance() { return Math.min(2, (this.n?.f || 0) & 3); }
+  get stance() { const s = (this.n?.f || 0) & 3; return s > 2 ? 0 : s; }
+  get swim() { return ((this.n?.f || 0) & 3) === 3; }
   step(dt, W, awake) {
-    const N = this.n, H = this.H; if (!N) return; const age = Math.min(0.6, (now() - N.at) / 1000), k = 1 - Math.exp(-dt * 9); this.x += (N.x + N.vx * age - this.x) * k; this.z += (N.z + N.vz * age - this.z) * k; this.yaw += diff(this.yaw, N.yaw) * (1 - Math.exp(-dt * 12)); this.pitch += (N.pitch - this.pitch) * (1 - Math.exp(-dt * 12)); this.y = Math.max(W.heightAt(this.x, this.z), -1.15);
-    H.x = this.x; H.y = this.y; H.z = this.z; H.vx = N.vx; H.vz = N.vz; H.speed = Math.hypot(N.vx, N.vz); H.stance = this.stance; H.tall = STANCE[this.stance].eye; H.noise = N.noise; H.camo = N.camo; H.scent = N.scent; H.still = N.still + age; H.alive = awake && !(N.f & 64);
+    const N = this.n, H = this.H; if (!N) return; const age = Math.min(0.6, (now() - N.at) / 1000), k = 1 - Math.exp(-dt * 9); this.x += (N.x + N.vx * age - this.x) * k; this.z += (N.z + N.vz * age - this.z) * k; this.yaw += diff(this.yaw, N.yaw) * (1 - Math.exp(-dt * 12)); this.pitch += (N.pitch - this.pitch) * (1 - Math.exp(-dt * 12)); this.y = Math.max(W.heightAt(this.x, this.z), -FLOAT);
+    H.x = this.x; H.y = this.y; H.z = this.z; H.vx = N.vx; H.vz = N.vz; H.speed = Math.hypot(N.vx, N.vz); H.stance = this.swim ? 2 : this.stance; H.tall = STANCE[this.stance].eye; H.noise = N.noise; H.camo = N.camo; H.scent = N.scent; H.still = N.still + age; H.alive = awake && !(N.f & 64);
   }
 }
 
@@ -92,7 +93,7 @@ export class Coop {
   // ------------------------------------------------------------------ what the others are told all the time
   view(room, live) {
     const H = this.hunt, W = H?.world, o = {}; if (!W || H.co !== this) return o; const w = W.weather; if (this.party.leads && this.ready) o.w = [Math.round(W.hour * 1000), w.id, Math.round(((w.dir % TAU) + TAU) % TAU * 1000), Math.round(w.t * 10)]; if (this.party.s !== 3 || !H.pl || !H.gun) return o;
-    const P = H.pl, A = this.app, f = P.stance | (H.aim ? 4 : 0) | (H.bino ? 8 : 0) | (P.running ? 16 : 0) | (A.state !== 'hunt' ? 32 : 0) | (P.alive ? 0 : 64) | (H.wp?.kit?.supp ? 128 : 0);
+    const P = H.pl, A = this.app, f = (P.swim ? 3 : P.stance) | (H.aim ? 4 : 0) | (H.bino ? 8 : 0) | (P.running ? 16 : 0) | (A.state !== 'hunt' ? 32 : 0) | (P.alive ? 0 : 64) | (H.wp?.kit?.supp ? 128 : 0);
     o.p = [Math.round(P.x * 10), Math.round(P.z * 10), Math.round((P.yaw % TAU) * 1000), Math.round(P.pitch * 1000), f, Math.round(P.vx * 10), Math.round(P.vz * 10), Math.round(P.hp), Math.round(P.noise), Math.round(P.camo * 100), H.scentT > 0 ? 33 : 100, Math.min(20, Math.floor(P.still)), H.gun.id]; if (H.dog?.body) o.p.push(H.dog.news);
     if (this.party.leads && live && this.live) { const near = []; for (const q of this.party.mates()) { const m = this.mates.get(q.id); if (q.s === 3 && m?.here) near.push(m); } const gone = H.fauna.taken(); if (gone) o.x = Object.entries(gone).map(([k, v]) => [k, ...v]); const left = room - 165 - (o.x ? JSON.stringify(o.x).length : 0); if (near.length && left > 200) o.a = H.fauna.report(near, Math.min(40, Math.floor((left - 40) / 13.4))); }
     return o;

@@ -515,10 +515,10 @@ export class Fauna {
     V.forEach((a, i) => {
       if (i >= most) { if (a.body) a.body.show(false); return; } const b = a.body; if (!b) return; b.show(true);
       // a phone shows less than half of what an eye would make out at a distance: far animals are drawn a little larger, in a scope they have their true size
-      const n = b.node, big = a.big = 1 + 0.75 * cl((a.far - 15) / 70, 0, 1) * cl((2.4 - zoom) / 1.2, 0, 1); n.scale.setScalar(a.scale * big); n.position.set(a.x - O.x, a.y, a.z - O.z);
-      if (a.sp.bird) { b.pose(dt, a, this.time); if (a.held) n.position.y = a.y; return; }
+      const n = b.node, big = a.big = 1 + 0.75 * cl((a.far - 15) / 70, 0, 1) * cl((2.4 - zoom) / 1.2, 0, 1); n.scale.setScalar(a.scale * big); n.position.set(a.x - O.x, a.y, a.z - O.z); if (a.held && a.bearer) { a.bearer.carry(a, b, dt); return; } // in the mouth of a dog
+      if (a.sp.bird) { b.pose(dt, a, this.time); return; }
       // lean with the slope, put each foot on the ground
-      if (a.held) a.pitch = a.rollG = 0; else footing(a, dt, this.W);
+      footing(a, dt, this.W);
       n.rotation.set(-a.pitch, a.yaw, a.rollG, 'YXZ');
       const every = a.eff < 85 || !a.alive ? 1 : a.eff < 190 ? 2 : 3; a.acc = (a.acc || 0) + dt; if ((this.tick + a.id) % every === 0 && !(a.state === 'dead' && a.deadT > 1.5 && b.done)) { b.pose(Math.min(0.12, a.acc), a.want); a.acc = 0; if (a.state === 'dead' && a.deadT > 1) b.done = true; }
       b.detail(a.eff, this.E.qName !== 'low' && !this.E.lean, a.swim, a.far); b.u.uHeat.value = a.heat; b.u.uWetB.value = Math.min(1, wet * 0.8 + (a.swim ? 0.8 : 0)); b.u.uSnowB.value.x = this.season === 'winter' ? Math.min(0.4, 0.03 + snowy * 0.2 + (a.state === 'bed' ? 0.12 : 0)) : 0;

@@ -82,6 +82,8 @@ export class Bird {
     const peck = a.peck && !a.onWater && a.state === 'graze' && a.aware < 0.28 && a.speed < 0.1; const N = this.u.uNod.value, want = lying ? 0.5 : peck ? 1.15 + Math.sin(this.k * 7) * 0.35 : a.aware > 0.28 ? -0.12 : Math.sin(this.k * 1.3) * 0.08 + (a.speed > 0.1 ? Math.sin(this.k * 9) * 0.10 : 0); N.x += (want - N.x) * Math.min(1, dt * 8); N.y += ((lying ? 0 : Math.sin(this.k * 0.7 + a.seed * 5) * 0.5) - N.y) * Math.min(1, dt * 3);
     n.rotation.set(0, a.yaw, lying ? 1.45 * a.roll : Math.sin(this.k * 8) * 0.04 * Math.min(1, a.speed * 2));
   }
+  // limp in the mouth of a dog: the head hangs down, the wings stay closed
+  hang(dt) { this.k += dt; const near = this.a.eff < 26, N = this.u.uNod.value; this.m[0].visible = near; this.m[1].visible = !near; this.w.visible = this.ws.visible = false; this.ss.visible = true; this.u.uFloat.value = -9; N.x += (({ kaz: 1.7, ordek: 1.3 }[this.sp.id] || 0.95) + Math.sin(this.k * 5) * 0.06 - N.x) * Math.min(1, dt * 9); N.y += (0.12 - N.y) * Math.min(1, dt * 6); }
   // simple body shape for bullets: a ball around the body, wider in flight
   cast(a, b) { const c = this.node.position, h = this.kit.head, z0 = this.node.scale.x, r = (this.w.visible ? h.head * 0.30 : h.head * 0.36) * z0, y = c.y + (this.w.visible ? 0 : h.head * 0.42 * z0), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; const t = Math.max(0, Math.min(1, ((c.x - a[0]) * d[0] + (y - a[1]) * d[1] + (c.z - a[2]) * d[2]) / L)), x = a[0] + d[0] * t, yy = a[1] + d[1] * t, z = a[2] + d[2] * t; return Math.hypot(x - c.x, yy - y, z - c.z) < r ? { t, point: [x, yy, z], organs: {}, legHit: -1, through: r } : null; }
   detail() {} show(v) { this.node.visible = v; } wound() {}

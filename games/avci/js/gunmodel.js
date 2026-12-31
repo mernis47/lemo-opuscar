@@ -316,7 +316,7 @@ void main(){ vec3 p = position; float t = aT;
 const GF = /* glsl */ `
 precision highp float; in vec3 vP; in vec3 vN; in vec3 vO; in vec3 vR; in vec3 vQ; flat in float vM; flat in vec3 vL; out vec4 outColor;
 ${COMMON}
-uniform vec4 uTab[36]; uniform sampler2D uWood; uniform vec3 uEye; uniform mat3 uToWorld; uniform mat4 uRoot; uniform float uShade; uniform vec3 uKey; uniform vec4 uScp; uniform vec3 uScR; uniform vec3 uCamo[4];
+uniform vec4 uTab[36]; uniform sampler2D uWood; uniform vec3 uEye; uniform mat3 uToWorld; uniform mat4 uRoot; uniform float uShade; uniform vec3 uKey; uniform vec4 uScp; uniform vec3 uScR; uniform vec3 uCamo[4]; uniform vec4 uDip;
 float D(float h, float a){ float q = h * h * (a * a - 1.0) + 1.0; return a * a / (PI * q * q); }
 // what a surface mirrors: the land below, the sky above; the rougher the surface, the softer the line between them
 vec3 world(vec3 R, float rough){ float w = 0.05 + rough * 0.70; vec3 s = mix(skyLut(normalize(vec3(R.x, max(R.y, 0.03), R.z))) * 1.15, ambient(vec3(0.0, 1.0, 0.0)) / PI, clamp(rough * 1.2, 0.0, 0.9)); return mix(uAmbDown * 0.24, s, smoothstep(0.08 - w, 0.12 + w, R.y)); }
@@ -328,6 +328,10 @@ float bar(vec3 p, vec2 c, float x0, float x1, float r0, bool sc){
 float under(vec3 p, vec3 n, vec2 c, float x0, float x1, float r0, bool sc){ vec2 q = c - p.yz; float l = length(q), r = sc ? rad((p.x - x0) / (x1 - x0)) : r0; return 1.0 - r / max(l, r) * max(dot(n.yz, q) / max(l, 1e-4), 0.0) * smoothstep(x0 - 0.03, x0 + 0.01, p.x) * smoothstep(x1 + 0.03, x1 - 0.01, p.x); }
 void main(){
   int m = int(vM + 0.5); vec4 A = uTab[m * 2], Bq = uTab[m * 2 + 1]; vec3 alb = A.rgb; float metal = A.a, rough = Bq.x, pat = Bq.y, coat = Bq.z; vec3 N = normalize(vN), v = normalize(uEye - vP); if (dot(N, v) < 0.0) N = -N; vec3 Vw = uToWorld * v;
+#ifdef DIP
+  // arms in the water: what is under it fades away within a hand's breadth, and all of it is wet
+  float wl = dot(uDip.xyz, vP) + uDip.w + (texture(uNoise, vP.xz * 1.7 + uTime * 0.03).r - 0.5) * 0.016; if (wl < -0.075) discard; alb *= 0.60; rough = min(1.0, rough * 0.85);
+#endif
   if (uThermal > 0.5) { outColor = vec4(vec3(0.10) / uExposure, 1.0); return; }
   if (m == 7) { // coated glass: a dark tube, sky and land mirrored on its front and once more, faint and upside down, on the glass behind; close to the eye the bright round picture swims in
     mat3 G = mat3(uRoot); vec3 Nw = uToWorld * N, N2 = uToWorld * (normalize(vec3(vQ.x, -vQ.yz * 0.8)) * G), R1 = reflect(-Vw, Nw), R2 = reflect(-Vw, normalize(dot(N2, Vw) < 0.0 ? -N2 : N2)), Vg = G * v; vec2 p = vQ.yz / 0.479; float q = length(p), nv = max(dot(Nw, Vw), 0.0);
@@ -345,7 +349,7 @@ void main(){
     alb = uCamo[0]; alb = mix(alb, uCamo[1], smoothstep(0.500, 0.512, a1)); alb = mix(alb, uCamo[2], smoothstep(0.545, 0.557, b1)); alb = mix(alb, uCamo[3], smoothstep(0.590, 0.602, d1)); vec2 r = abs(fract(vec2(vO.x + vO.y, vO.z - vO.y) * 170.0) - 0.5); alb *= (0.80 + 0.4 * f) * (1.0 - 0.16 * smoothstep(0.40, 0.48, max(r.x, r.y))); bump = (texture(uNoise, c * 6.5 + 0.6).rgb - 0.5) * 0.75 + (texture(uNoise, c * 17.0).gbr - 0.5) * 0.30; }
   else if (pat > 1.5) alb *= 0.84 + 0.32 * f;
   if (metal > 0.5) { float sm = texture(uNoise, vO.xz * 3.1 + vO.y * 2.0).r; rough = clamp(rough + (sm - 0.5) * 0.10 + (f - 0.5) * 0.08, 0.10, 1.0); float ed = m == 8 || m == 11 ? 0.0 : smoothstep(260.0, 700.0, ck) * smoothstep(0.34, 0.66, f * 0.55 + n * 0.55); alb = mix(alb, vec3(0.30, 0.29, 0.28), ed * 0.5); rough = mix(rough, 0.30, ed); coat *= 1.0 - ed; }
-  { vec2 g1 = vO.xy * 41.0 + vO.z * 23.0, g2 = vO.zx * 39.0 + vO.y * 27.0; bump += (vec3(texture(uNoise, g1).rg, texture(uNoise, g2).g) - vec3(textureLod(uNoise, g1, 4.0).rg, textureLod(uNoise, g2, 4.0).g)) * Bq.w; } // only the fine grain, not the clouds in it N = normalize(N + bump - N * dot(N, bump));
+  { vec2 g1 = vO.xy * 41.0 + vO.z * 23.0, g2 = vO.zx * 39.0 + vO.y * 27.0; bump += (vec3(texture(uNoise, g1).rg, texture(uNoise, g2).g) - vec3(textureLod(uNoise, g1, 4.0).rg, textureLod(uNoise, g2, 4.0).g)) * Bq.w; } N = normalize(N + bump - N * dot(N, bump)); // only the fine grain, not the clouds in it
   vec3 Nw = uToWorld * N, Nc = uToWorld * N0, L = uSun, ng = mat3(uRoot) * N0; vec3 F0 = mix(vec3(0.04), alb, metal), dif = alb * (1.0 - metal);
   float sh = 1.0, ao = 0.55 + 0.45 * smoothstep(-0.7, 0.6, Nw.y); if (uScp.w > 0.5) { vec2 c = vec2(uScp.z, 0.0); sh *= bar(vR, c, uScp.x, uScp.x + uScp.y, 0.0, true); ao *= 0.25 + 0.75 * under(vR, ng, c, uScp.x, uScp.x + uScp.y, 0.0, true); } if (m == 13 || m == 14) { vec2 c = vec2(-0.016, 0.0); sh *= bar(vR, c, -0.30, 0.52, 0.025, false); ao *= 0.15 + 0.85 * under(vR, ng, c, -0.30, 0.52, 0.027, false); }
   float nv = max(dot(Nw, Vw), 0.02), a = rough * rough; vec3 col = vec3(0.0);
@@ -353,13 +357,16 @@ void main(){
   vec3 R = reflect(-Vw, Nw), F = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - nv, 5.0);
   col += dif * ambient(Nw) * ao / PI + world(R, rough) * F * ao; if (coat > 0.0) { float fc = (0.04 + 0.96 * pow(1.0 - max(dot(Nc, Vw), 0.0), 5.0)) * coat; col = mix(col, world(reflect(-Vw, Nc), 0.10) * ao, fc); }
   if (pat > 2.5 && pat < 3.5) col += alb * ambient(Nw) * pow(1.0 - nv, 3.0) * 0.35 * ao; // loose fibres at the rim of the cloth
+#ifdef DIP
+  { vec3 up = ambient(vec3(0.0, 1.0, 0.0)) / PI; col = mix(col, up * vec3(0.10, 0.17, 0.17), smoothstep(0.002, -0.030, wl) * 0.85) + up * 0.55 * smoothstep(0.009, 0.001, abs(wl)) * smoothstep(0.35, 0.65, texture(uNoise, vP.xz * 9.0 + uTime * 0.05).g); outColor = vec4(col, smoothstep(-0.075, -0.004, wl)); return; }
+#endif
   outColor = vec4(col, 1.0);
 }`;
 // the hunter's sleeve: a plain jacket, or the suit bought for the season
 export const CAMO = { none: [[0.060, 0.060, 0.034], [0.053, 0.053, 0.031], [0.066, 0.063, 0.038], [0.045, 0.043, 0.027]], camoG: [[0.082, 0.098, 0.040], [0.034, 0.050, 0.020], [0.092, 0.066, 0.036], [0.020, 0.020, 0.013]], camoA: [[0.150, 0.100, 0.044], [0.075, 0.040, 0.018], [0.190, 0.098, 0.026], [0.028, 0.020, 0.013]], camoW: [[0.66, 0.68, 0.71], [0.50, 0.53, 0.57], [0.24, 0.25, 0.27], [0.10, 0.10, 0.10]] };
-export function gunMaterial(engine, wood) {
+export function gunMaterial(engine, wood, dip) {
   const tab = []; TABLE.forEach((t) => { tab.push(new THREE.Vector4(t[0], t[1], t[2], t[3]), new THREE.Vector4(t[4], t[5], t[6], t[7])); });
-  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GV, fragmentShader: GF, uniforms: { ...engine.U, uTab: { value: tab }, uWood: { value: wood }, uEye: { value: new THREE.Vector3() }, uToWorld: { value: new THREE.Matrix3() }, uShade: { value: 1 }, uKey: { value: new THREE.Vector3() }, uRoot: { value: new THREE.Matrix4() }, uScp: { value: new THREE.Vector4() }, uScR: { value: new THREE.Vector3() }, uCamo: { value: CAMO.none.map((c) => new THREE.Vector3(...c)) }, uMove: { value: new THREE.Vector4(0, 0, 0, 0) }, uMove2: { value: new THREE.Vector4(0, 0, 0, 0) } } });
+  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GV, fragmentShader: GF, defines: dip ? { DIP: 1 } : {}, transparent: !!dip, uniforms: { uDip: { value: new THREE.Vector4(0, 0, 0, 1) }, ...engine.U, uTab: { value: tab }, uWood: { value: wood }, uEye: { value: new THREE.Vector3() }, uToWorld: { value: new THREE.Matrix3() }, uShade: { value: 1 }, uKey: { value: new THREE.Vector3() }, uRoot: { value: new THREE.Matrix4() }, uScp: { value: new THREE.Vector4() }, uScR: { value: new THREE.Vector3() }, uCamo: { value: CAMO.none.map((c) => new THREE.Vector3(...c)) }, uMove: { value: new THREE.Vector4(0, 0, 0, 0) }, uMove2: { value: new THREE.Vector4(0, 0, 0, 0) } } });
 }
 // what the shader has to know about the rifle: where the scope sits
 export function gunSet(mat, info) { const s = info.sc, U = mat.uniforms; if (s) { U.uScp.value.set(s.x0, s.L, s.y, 1); U.uScR.value.fromArray(s.r); } else U.uScp.value.set(0, 1, 0, 0); }

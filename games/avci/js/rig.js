@@ -108,7 +108,7 @@ export class Rig {
     let bob = amp * (wk * 0.012 * c2 + tr * 0.030 * -c2 + ga * (d.bound ? 0.10 : 0.045) * Math.sin(TAU * (ph + 0.12)));
     let pitch = moving * ga * (d.bound ? 0.30 : 0.105) * Math.sin(TAU * (ph + 0.36)); // nose up when the hind feet land
     let roll = moving * (wk * 0.022 * s1 + tr * 0.012 * s1);
-    const flex = moving * ga * (d.bound ? 0.62 : 0.20) * Math.cos(TAU * (ph - 0.03)) + dn * (0.10 + 0.16 * Math.sin(T * 2.7 + sd)) - jmp * 0.22; // back curls and stretches
+    const flex = moving * ga * (d.bound ? 0.62 : 0.20) * Math.cos(TAU * (ph - 0.03)) + dn * (0.10 + 0.16 * Math.sin(T * 2.7 + sd)) - jmp * 0.22 - 0.95 * (w.hang || 0); // back curls and stretches
     const breath = Math.sin(this.br) * (0.004 + 0.012 * leg * dn);
     // grazing lowers the front if the neck is too short to reach the ground
     const gz = s.graze * (1 - ga) * (1 - lie);
@@ -153,6 +153,7 @@ export class Rig {
     if (D) { const q = this.nk, z = s.nk; n1 += q[0] * z - 0.45 * sp; n2 += q[1] * z + 0.05 * sp; hd += q[2] * z + 0.92 * sp; }
     if (s.low > 0.005 || shk) { const q = s.low * (1 - 0.8 * gz); n1 += 0.55 * q + 0.12 * shk; n2 += 0.22 * q; hd -= 0.30 * q; } if (rear > 0.01) { n1 -= 0.22 * rear; hd += 0.30 * rear; }
     const L = d.laid || LAID; n1 = mix(n1, L[0], f1); n2 = mix(n2, L[1], f1); hd = mix(hd, L[2], f1);
+    const hg = w.hang || 0; if (hg) { n1 = mix(n1, 0.75, hg); n2 = mix(n2, 0.55, hg); hd = mix(hd, 0.35, hg); }
     const lift = dn * ss(0.45, 0.95, 0.5 + 0.5 * Math.sin(T * 2.4 + sd * 1.7)); n1 -= 0.34 * lift; hd += 0.30 * lift; // one that lies wounded lifts its head again and again
     const sk = shk * Math.sin(T * 38), sl = shk * Math.sin(T * 38 - 1.1), fs = side * f2, up3 = d.neckUp ?? 0.7, ly3 = side * lift * 0.40 * (1 - up3), lz3 = side * lift * -0.62 * up3; // neck and head sink to the ground beside the body
     eul(this.t1, n1, yb * 0.5 + ly * 0.40 + gz * Math.sin(T * 0.37) * 0.25 + fs * L[3] + ly3, fs * L[4] + lz3 + sk * 0.10); mul(R[3], R[2], this.t1); this.at(3, 2);
@@ -203,6 +204,7 @@ export class Rig {
         a1 = mix(a1, D[0], m); a2 = mix(a2, D[1], m); a3 = mix(a3, D[2], m); a4 = mix(a4, D[3], m);
         if (dn > 0) { const u = T * 9.5 + i * 1.9 + (g.front ? 0 : 0.8), q = dn * m * ss(0.12, 0.6, 0.5 + 0.5 * Math.sin(T * 1.9 + sd + i * 0.5)); a1 += q * (0.10 + 0.50 * Math.sin(u)); a2 += q * (g.front ? 0.55 : -0.55) * Math.sin(u + 1); a3 += q * 0.45 * Math.sin(u + 1.9); a4 += q * 0.4 * Math.sin(u + 2.4); } // kicks as if it still ran
       }
+      if (hg) { const s = Math.sin(T * 6 + i * 1.7) * 0.08; a1 = mix(a1, (g.front ? 0.42 : -0.30) + s, hg); a2 = mix(a2, (g.front ? 0.20 : -0.10) + s, hg); a3 = mix(a3, (g.front ? 0.05 : -0.45) + s, hg); a4 = mix(a4, -0.9, hg); }
       const spread = side * f2 * (g.side * side > 0 ? 0.10 : -0.16) + g.side * 0.20 * sc;
       this.seg(g.b, par, a1, spread, true); this.seg(g.b + 1, g.b, a2, spread, false, par); this.seg(g.b + 2, g.b + 1, a3, spread, false, par); this.seg(g.b + 3, g.b + 2, a4, spread, false, par);
     }

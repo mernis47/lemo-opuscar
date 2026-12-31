@@ -4,6 +4,7 @@ import { Sky } from './sky.js';
 import { Terrain } from './terrain.js';
 import { Land } from './land.js';
 import { Water } from './water.js';
+const ICE = 0.12;
 import { Plants } from './plants.js';
 import { Rocks } from './rocks.js';
 import { Grass } from './grass.js';
@@ -74,7 +75,8 @@ export class World {
 
   get night() { return Sky.dark(this.hour, (this.S.noonEl * Math.PI) / 180, this.S.dayLen); }
   temperature() { const t = this.S.temp, k = Math.max(0, Math.sin(((this.hour - 8) / 24) * Math.PI * 2)); return t[0] + (t[1] - t[0]) * k - this.weather.now.cover * 2 - (this.weather.now.snow > 0.15 && !this.S.snow ? Math.max(0, t[0] + (t[1] - t[0]) * k - 3) : 0); }
-  heightAt(x, z) { return this.terrain.heightAt(x, z); }
+  // what one stands on: in winter the lakes are frozen and carry
+  heightAt(x, z) { const h = this.terrain.heightAt(x, z); return h < ICE && this.S.snow ? ICE : h; }
   snowAt(x, z) { const S = this.S; if (S.snow) return 1; const h = this.heightAt(x, z); if (h < S.snowLine - 235) return 0; return snowAt(S, x, z, h, (h - this.heightAt(x + 0.6, z)) / 0.6, (h - this.heightAt(x, z + 0.6)) / 0.6); }
 
   // advance clock, weather and light
