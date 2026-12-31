@@ -281,7 +281,7 @@ export class Engine {
 
   // rays of the sun, while it stands in front of the hunter. rays: how much the air shows them (world.js)
   shafts() {
-    const s = this.U.uSun.value, a = this.at.set(s.x, s.y, s.z, 0).applyMatrix4(this.cam.matrixWorldInverse), f = -a.z, C = this.C.uShaft.value; if (this.all) for (const t of [this.s1, this.s2]) this.pass(this.mShaft, t); if (!(this.rays > 0) || f < 0.12) { C.set(0, 0, 0); return; }
+    const s = this.U.uSun.value, a = this.at.set(s.x, s.y, s.z, 0).applyMatrix4(this.cam.matrixWorldInverse), f = -a.z, C = this.C.uShaft.value; if (this.all) { this.mShaft.uniforms.tSrc.value = this.b1.texture; for (const t of [this.s1, this.s2]) this.pass(this.mShaft, t); } if (!(this.rays > 0) || f < 0.12) { C.set(0, 0, 0); return; }
     const e = this.cam.projectionMatrix.elements, x = 0.5 + 0.5 * (a.x * e[0]) / f, y = 0.5 + 0.5 * (a.y * e[5]) / f, off = Math.max(0, -x, x - 1, -y, y - 1), k = this.rays * Math.min(1, (f - 0.12) / 0.4) * Math.max(0, 1 - off / 0.6); if (k <= 0.002) { C.set(0, 0, 0); return; }
     const u = this.mShaft.uniforms; u.uAt.value.set(x, y); u.tSrc.value = this.b1.texture; u.uK.value.set(0.92, 1, this.C.uAspect.value); this.pass(this.mShaft, this.s1); u.tSrc.value = this.s1.texture; u.uK.value.set(0.92 / 12, 0, 1); this.pass(this.mShaft, this.s2);
     this.C.tShaft.value = this.s2.texture; C.copy(this.U.uSunCol.value).multiplyScalar(k);

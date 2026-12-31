@@ -43,6 +43,7 @@ export function openBeasts(t, fn) {
 // ------------------------------------------------------------------ who hunts with whom
 // Fields of the object: v version, n name, s place (0 menu, 1 waiting to start, 2 on the way, 3 in the field), y season of a hunt alone, z the phone sleeps,
 // g the hunt it belongs to, o [term, leader], c the leader's list and settings, i [whom, kind, number] an invitation (0) or a wish to join (1), b a sign of life,
+// r [week, points, metres, organ, own mark, 1 for a guest] the own best in the hunt of the week,
 // f looking for a rival, j [round, money, animals, signs] in a race, p the hunter, e what happened, k what was heard of the others, and from the leader
 // d the drive or the start of a race, q [round, part, seconds left] the clock of a race, w the sky, x animals already taken, a animals.
 export class Party {
@@ -69,9 +70,9 @@ export class Party {
     const seen = new Set(), t = now(); let change = L.ok !== this.wasOk; this.wasOk = L.ok;
     for (const { id, by, p } of L.list()) {
       seen.add(id); let m = this.all.get(id); if (!m) { m = { id, by, seq: null, at: t, raw: null, first: t }; this.all.set(id, m); change = true; } if (m.raw === p) continue; m.raw = p; m.at = t; const sig = m.sig;
-      m.v = num(p.v, 0, 1e6); m.n = word(p.n, 16); m.s = num(p.s, 0, 3); m.g = word(p.g, 12); m.y = word(p.y, 8); m.z = p.z ? 1 : 0; m.f = p.f ? 1 : 0; m.j = Array.isArray(p.j) ? [num(p.j[0], 0, 1e9), num(p.j[1], 0, 1e9), num(p.j[2], 0, 999), num(p.j[3], 0, 3)] : null; m.q = Array.isArray(p.q) ? [num(p.q[0], 0, 1e9), num(p.q[1], 0, 3), num(p.q[2], 0, 1e5) / 10] : null; m.o = Array.isArray(p.o) ? [num(p.o[0], 0, 1e9), word(p.o[1], 64)] : [0, '']; m.i = Array.isArray(p.i) ? [word(p.i[0], 64), num(p.i[1], 0, 1), num(p.i[2], 0, 1e9)] : null;
+      m.v = num(p.v, 0, 1e6); m.n = word(p.n, 16); m.s = num(p.s, 0, 3); m.g = word(p.g, 12); m.y = word(p.y, 8); m.z = p.z ? 1 : 0; m.f = p.f ? 1 : 0; m.j = Array.isArray(p.j) ? [num(p.j[0], 0, 1e9), num(p.j[1], 0, 1e9), num(p.j[2], 0, 999), num(p.j[3], 0, 3)] : null; m.r = Array.isArray(p.r) ? [num(p.r[0], 0, 1e6), num(p.r[1], 0, 3500), num(p.r[2], 0, 4200), word(p.r[3], 8), word(p.r[4], 12), p.r[5] ? 1 : 0] : null; m.q = Array.isArray(p.q) ? [num(p.q[0], 0, 1e9), num(p.q[1], 0, 3), num(p.q[2], 0, 1e5) / 10] : null; m.o = Array.isArray(p.o) ? [num(p.o[0], 0, 1e9), word(p.o[1], 64)] : [0, '']; m.i = Array.isArray(p.i) ? [word(p.i[0], 64), num(p.i[1], 0, 1), num(p.i[2], 0, 1e9)] : null;
       m.c = p.c && Array.isArray(p.c.m) ? { crew: p.c.m.slice(0, CREW).map((q) => word(q, 64)).filter(Boolean), season: word(p.c.e, 8), time: word(p.c.t, 8), seed: num(p.c.r, 0, 1e9, 7), level: word(p.c.l, 8), on: p.c.on ? 1 : 0, mode: p.c.k ? 1 : 0 } : null;
-      m.sig = [m.v, m.n, m.s, m.g, m.y, m.z, m.f, m.o[1], m.c ? JSON.stringify(m.c) : ''].join('|'); if (sig !== m.sig) change = true; if (m.v === V && this.me) this.hear(m, p);
+      m.sig = [m.v, m.n, m.s, m.g, m.y, m.z, m.f, m.o[1], m.c ? JSON.stringify(m.c) : '', m.r || ''].join('|'); if (sig !== m.sig) change = true; if (m.v === V && this.me) this.hear(m, p);
     }
     for (const [id, m] of this.all) if (!seen.has(id)) { this.all.delete(id); change = true; if (this.id && this.crew.includes(id)) this.gone(m); } if (change) this.on.change?.();
   }
@@ -143,7 +144,7 @@ export class Party {
   }
   flush(force) {
     const L = this.link, t = now(); if (!L || !this.me) return; const live = this.s === 3 && this.together; if (!force && t - this.sentAt < (live ? 95 : this.due ? 60 : this.all.size ? 1500 : 4000)) return; this.sentAt = t; this.due = false;
-    const o = { v: V, n: this.name, s: this.s, y: this.y || null, z: this.z || null, g: this.id || null, o: this.id ? [this.term, this.host] : null, i: this.ask ? [this.ask.to, this.ask.kind, this.ask.n] : null, f: this.seek && !this.id ? 1 : null, j: null, q: null, c: null, d: null, p: null, e: null, k: null, w: null, x: null, a: null, b: (this.b = (this.b + 1) % 10000) };
+    const o = { v: V, n: this.name, s: this.s, y: this.y || null, z: this.z || null, g: this.id || null, o: this.id ? [this.term, this.host] : null, i: this.ask ? [this.ask.to, this.ask.kind, this.ask.n] : null, r: this.week || null, f: this.seek && !this.id ? 1 : null, j: null, q: null, c: null, d: null, p: null, e: null, k: null, w: null, x: null, a: null, b: (this.b = (this.b + 1) % 10000) };
     if (this.id) {
       const M = this.mates(); if (this.leads) { const S = this.set; o.c = { m: this.crew, e: S.season, t: S.time, r: S.seed, l: S.level, on: S.on ? 1 : 0, k: S.mode ? 1 : 0 }; o.d = this.d; o.q = this.clock; } o.j = this.score;
       // a message stays until everybody has heard it

@@ -326,7 +326,7 @@ class Herd {
     const gone = F.gone(key); for (let i = 0; i < n; i++) { const a = new Animal(F, this, i, rnd); if (!gone.includes(i)) this.all.push(a); if (m === 'bed' && !sp.bird) a.state = 'bed'; }
     this.lead = this.all[0];
   }
-  modeAt(h) { const a = this.sp.active; if (a === 'dusk') return (h > 4.5 && h < 9.5) || (h > 16 && h < 21.5) ? 'feed' : h > 11.5 && h < 13 ? 'drink' : 'bed'; if (a === 'night') return h < 6.5 || h > 18.5 ? 'feed' : h > 17 ? 'drink' : 'bed'; return h > 6 && h < 11.5 ? 'feed' : h > 15 && h < 20 ? 'feed' : h >= 13.5 && h <= 15 ? 'drink' : h >= 11.5 && h < 13.5 ? 'rest' : 'bed'; }
+  modeAt(h) { if (this.F.up === this.sp.id) return 'feed'; /* the herd of the week is about all day */ const a = this.sp.active; if (a === 'dusk') return (h > 4.5 && h < 9.5) || (h > 16 && h < 21.5) ? 'feed' : h > 11.5 && h < 13 ? 'drink' : 'bed'; if (a === 'night') return h < 6.5 || h > 18.5 ? 'feed' : h > 17 ? 'drink' : 'bed'; return h > 6 && h < 11.5 ? 'feed' : h > 15 && h < 20 ? 'feed' : h >= 13.5 && h <= 15 ? 'drink' : h >= 11.5 && h < 13.5 ? 'rest' : 'bed'; }
   settle(x, z) { const L = this.F.W.land; if (!this.sp.swims) for (let r = 0; r < 160 && L.height(x, z) < 0.6; r += 12) for (let k = 0; k < 8; k++) { const a = k * 0.785 + r, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (L.height(X, Z) >= 0.6) { x = X; z = Z; break; } } this.x = x; this.z = z; this.spots = this.F.spots(this.sp, x, z, this.rnd); this.mode = 'feed'; this.go = this.spots.feed; this.hold = 40; }
   // the rut: the master of the herd roars, his rival answers, now and then they fight
   passion(dt) {

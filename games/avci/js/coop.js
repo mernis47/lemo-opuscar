@@ -72,7 +72,7 @@ export class Coop {
   // ------------------------------------------------------------------ every frame
   get name() { const s = this.app.save.s; return s.nick || `${_('Avcı')} ${s.no}`; }
   tick() {
-    const A = this.app, P = this.party, H = A.hunt, team = H?.co === this; P.name = this.name; P.s = P.id ? (A.busy ? 2 : team && A.hunting ? 3 : 1) : A.hunting ? 3 : 0; P.y = A.hunting && !P.id ? H.world?.S.id || '' : ''; P.tick(); if (P.seek || this.auto) this.search2(); if (A.busy || !H) return;
+    const A = this.app, P = this.party, H = A.hunt, team = H?.co === this; P.name = this.name; P.s = P.id ? (A.busy ? 2 : team && A.hunting ? 3 : 1) : A.hunting ? 3 : 0; P.y = A.hunting && !P.id && !H.yard && !H.week ? H.world?.S.id || '' : ''; P.tick(); if (P.seek || this.auto) this.search2(); if (A.busy || !H) return;
     if (P.id && P.in && P.set?.on && !team) { this.app.ui.unask(); A.go(true); return; } // the hunt has begun
     if (this.live && this.mode && P.leads && this.race.ready) { this.drive(); return; }
     if (this.soon && now() > this.soon) { this.soon = 0; H.hud.unhint(); A.ui.unask(); if (P.leads) { this.drive(); return; } }
@@ -273,14 +273,14 @@ export class Coop {
   }
   // a race against the computer: it takes the place of the connection until the race is over
   versus(alone) { this.leave(); const P = this.party, L = P.link; P.all.clear(); P.link = null; P.use(new BotLink(L && !L.dead ? L : null, this, alone)); P.link.tick(); this.make(1); if (!alone) { const m = P.all.get(BOT); if (!m) return; P.take(m); } this.start(); this.app.go(true); }
-  home() { const P = this.party, L = P.link; if (!(L instanceof BotLink)) return; P.all.clear(); P.link = null; P.was = Object.fromEntries([...'vnsyzgocidekwxapfjqb'].map((k) => [k, '?'])); P.sentAt = -1e9; if (L.real) P.use(L.real); else { P.state = 'none'; P.on.change?.(); } }
+  home() { const P = this.party, L = P.link; if (!(L instanceof BotLink)) return; P.all.clear(); P.link = null; P.was = Object.fromEntries([...'vnsyzgocidekwxapfjqbr'].map((k) => [k, '?'])); P.sentAt = -1e9; if (L.real) P.use(L.real); else { P.state = 'none'; P.on.change?.(); } }
   // the computer grows with its rival
   judged(win, even) { const S = this.app.save.s.stats; if (this.bot && !even) S.rival = cl((S.rival ?? 0.4) + (win ? 0.11 : -0.13), 0, 1); }
   start() { if (this.party.leads) this.party.settings({ on: 1 }); }
   join(m) { this.leave(); this.app.sound.start(); this.party.enter(m); if (this.party.id && !this.party.set?.on) { if (this.app.state === 'hunt') this.app.camp('crew'); else if (this.app.ui.open) this.app.ui.show('crew'); } }
   // somebody asks for this hunter's company: they come into the hunt that is running, or into the lobby
   accept(m) {
-    this.invite = null; const P = this.party, A = this.app, H = this.hunt, s = A.save.s; if (P.id) { P.take(m); return; } if (!A.hunting || !H.world) { this.make(); P.take(m); A.ui.show('crew'); return; }
+    this.invite = null; const P = this.party, A = this.app, H = this.hunt, s = A.save.s; if (P.id) { P.take(m); return; } if (!A.hunting || !H.world || H.yard || H.week) { this.make(); P.take(m); if (A.state === 'hunt') A.camp('crew'); else A.ui.show('crew'); return; } // neither the range nor the hunt of the week can be shared
     this.sky = null; this.seen.length = 0; P.make({ season: H.world.S.id, time: s.last.time, seed: s.seed, level: s.set.level, on: 1, mode: 0 }); this.last = { ...P.set }; this.boxId = P.id; this.box = H.fauna.save = { dead: JSON.parse(JSON.stringify(s.dead || {})), day: s.day }; this.ready = true; this.begun = now(); H.co = this; H.fauna.mirror = false; Human.load(H.base); const n = H.fauna.nearest(H.pl, (a) => !a.sp.bird && !a.sp.hunter && a.sp.h > 0.6), h = n && n.d < 420 ? n.a.herd : null;
     P.drive({ k: this.k = this.doneK = 1, herd: h?.key || '', hx: h?.x ?? H.pl.x, hz: h?.z ?? H.pl.z, s: { [P.me]: [r1(H.pl.x), r1(H.pl.z), 0, 0] } }); P.s = 3; P.take(m); if (A.state !== 'hunt') A.resume();
   }

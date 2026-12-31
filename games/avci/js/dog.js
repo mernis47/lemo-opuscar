@@ -99,8 +99,8 @@ export class Dog extends Hound {
 
   // the herd worth following: near, wanted, worth something
   pick() {
-    const H = this.H, F = H.fauna, P = H.pl, now = H.world.time, jobs = H.save.s.jobs.map((j) => j.sp).filter(Boolean), own = H.co?.herd?.(); if (own && own.all.some((a) => a.alive && !a.claimed)) return own; let best = null, bs = -1e9;
-    for (const h of F.herds) { const a = this.quarry(h); if (!a || now - (this.left.get(h.key) ?? -999) < 90) continue; const d = Math.hypot(a.x - P.x, a.z - P.z); if (a.state === 'fly') continue; const v = -d / 420 - (d > 1500 ? 1.5 : 0) - (h.alarm ? 0.8 : 0) + (jobs.includes(h.sp.id) ? 0.8 : 0) + Math.min(0.7, h.sp.pay / 7000) - (h.sp.bird ? 0.45 : 0) - (h.sp.h < 0.35 ? 0.35 : 0); if (v > bs) { bs = v; best = h; } } return best;
+    const H = this.H, F = H.fauna, P = H.pl, now = H.world.time, jobs = H.save.s.jobs.map((j) => j.sp).filter(Boolean), only = H.week?.sp, own = only ? F.herds.find((h) => h.key === H.week.key && !h.alarm) : H.co?.herd?.(); if (own && own.all.some((a) => a.alive && !a.claimed)) return own; let best = null, bs = -1e9;
+    for (const h of F.herds) { const a = this.quarry(h); if (!a || (only && h.sp.id !== only) || now - (this.left.get(h.key) ?? -999) < 90) continue; const d = Math.hypot(a.x - P.x, a.z - P.z); if (a.state === 'fly') continue; const v = -d / 420 - (d > 1500 ? 1.5 : 0) - (h.alarm ? 0.8 : 0) + (jobs.includes(h.sp.id) ? 0.8 : 0) + Math.min(0.7, h.sp.pay / 7000) - (h.sp.bird ? 0.45 : 0) - (h.sp.h < 0.35 ? 0.35 : 0); if (v > bs) { bs = v; best = h; } } return best;
   }
   quarry(h = this.herd) { const P = this.H.pl; let b = null, m = 1e9; if (h) for (const a of h.all) if (a.alive && !a.claimed) { const d = (a.x - P.x) ** 2 + (a.z - P.z) ** 2; if (d < m) { m = d; b = a; } } return b; }
 
