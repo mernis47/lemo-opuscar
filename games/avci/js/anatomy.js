@@ -76,20 +76,19 @@ function organPath(beast, p, d, len) {
   return { organs: found, list: list.sort((x, y) => x.u - y.u) };
 }
 
-// What the wound does. energy: joules at impact; sp: species; returns { part, die: seconds until death (0 = at once, null = survives), limp, drop, pelt }
+// What the wound does. energy: joules at impact; sp: species; returns { part, die: seconds it still keeps on its feet (0 = down at once), limp, drop, pelt }
 export function verdict(hit, energy, sp, gun, rnd = Math.random) {
   const o = hit.organs || {}, force = cl(energy / sp.need, 0, 3), soft = cl(0.35 + force * 0.65, 0.3, 1.25); // too weak a round: less damage
-  let part = 'flesh', die = null, limp = -1, drop = false;
+  let part = 'flesh', die = mix(11, 1.4, cl((force - 0.4) / 2.4, 0, 1)), limp = -1, drop = false;
   if (o.brain) { part = 'brain'; die = 0; drop = true; }
-  else if (o.neck && force > 0.35) { part = 'neck'; die = force > 0.7 ? 0 : 3; drop = force > 0.7; }
-  else if (o.spine && force > 0.35) { part = 'spine'; die = force > 0.7 ? 0 : 5; drop = force > 0.6; }
-  else if (o.heart) { part = 'heart'; die = mix(4.5, 0.6, cl(force * 0.7, 0, 1)); if (force > 1.5) { die = 0; drop = true; } }
-  else if (o.lung) { part = 'lung'; die = mix(22, 3.5, cl(o.lung * soft, 0, 1)); if (force < 0.35) die *= 2.2; }
-  else if (o.liver) { part = 'liver'; die = mix(48, 14, cl(o.liver * soft, 0, 1)); }
-  else if (o.guts) { part = 'guts'; die = mix(130, 40, cl(o.guts * soft, 0, 1)); }
-  else if (hit.legHit >= 0) { part = 'leg'; limp = hit.legHit; die = force > 1.6 ? 90 : null; }
-  else if (force > 2.6) { die = mix(40, 10, cl((force - 2.6) / 2, 0, 1)); }
-  if (die !== null && die > 0) { die *= 0.85 + rnd() * 0.3; if (force > 2.2) die *= 0.5; }
+  else if (o.neck && force > 0.35) { part = 'neck'; die = force > 0.7 ? 0 : 1.5; drop = force > 0.7; }
+  else if (o.spine && force > 0.35) { part = 'spine'; die = force > 0.7 ? 0 : 2.2; drop = force > 0.6; }
+  else if (o.heart) { part = 'heart'; die = mix(3.2, 0.6, cl(force * 0.7, 0, 1)); if (force > 1.5) { die = 0; drop = true; } }
+  else if (o.lung) { part = 'lung'; die = mix(8, 2, cl(o.lung * soft, 0, 1)); }
+  else if (o.liver) { part = 'liver'; die = mix(11, 4.5, cl(o.liver * soft, 0, 1)); }
+  else if (o.guts) { part = 'guts'; die = mix(14, 7, cl(o.guts * soft, 0, 1)); }
+  else if (hit.legHit >= 0) { part = 'leg'; limp = hit.legHit; die = mix(10, 4, cl(force / 2, 0, 1)); }
+  if (die > 0) { die *= 0.85 + rnd() * 0.3; if (force > 2.2) die *= 0.6; else if (force < 0.35) die *= 1.6; }
   if (sp.bird) { part = 'bird'; die = 0; drop = true; }
   // a round far too strong for the animal ruins it
   const over = energy / sp.big, pelt = cl(1 - Math.max(0, over - 1) * 0.30, 0.35, 1);

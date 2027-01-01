@@ -185,8 +185,8 @@ export class Dog extends Hound {
     if (a.alive && small && mine) { a.agony = 0; a.fell(0.4); a.agony = 0.5; this.be('fetch'); return; } // a small one that cannot get away is seized
     if (!this.met) { this.met = true; this.t = 0; this.barkN = 0; H.hud.note(a.alive ? _('{0} yaralı avı durdurdu: {1}, {2}', this.name, _(a.sp.name), U.m(Math.round(d))) : _('{0} avı buldu: {1}, {2}', this.name, _(a.sp.name), U.m(Math.round(d))), 5); H.tagged.add(a); }
     a.tagT = H.world.time; a.mx = a.x; a.mz = a.z; this.to = Math.atan2(a.x - this.x, a.z - this.z); this.barkT -= dt;
-    if (a.alive) { // it keeps the wounded one at bay: round and round it, in and out, never still
-      if (!H.fauna.mirror && !a.sp.bird && a.state !== 'charge') { a.state = 'rest'; a.t = 1.5; a.fleeLeft = 0; a.herd.px = this.x; a.herd.pz = this.z; } if (this.barkT <= 0) { this.barkT = 0.9 + Math.random() * 0.7; this.bark(0.9); }
+    if (a.alive || (a.state === 'dying' && d < 60)) { // it has caught up with the wounded one and pulls it down; round and round it, in and out, never still, until it is over
+      if (a.alive && !H.fauna.mirror && !a.sp.bird) a.die = Math.min(a.die ?? 9, 0.7 + a.sp.h * 0.5); if (this.barkT <= 0) { this.barkT = 0.9 + Math.random() * 0.7; this.bark(0.9); }
       const g = Math.atan2(this.x - a.x, this.z - a.z); if (this.jam > 0.4) { this.turnS = -(this.turnS || 1); this.jam = 0; } const n = g + (this.turnS || 1) * 0.75, q = R * (0.86 + 0.20 * Math.sin(this.T * 1.9)), l = Math.sin(this.T * 0.83) > 0.55; w.alert = 1; w.hunch = 0.4; if (l) return; this.run(a.x + Math.sin(n) * q, a.z + Math.cos(n) * q, 0.9, 1.2, 3.4); w.lookYaw = cl(diff(this.yaw, g + Math.PI), -1.25, 1.25); return;
     }
     if (small) { this.be('fetch'); return; } if (this.barkT <= 0 && this.barkN < 3) { this.barkN++; this.barkT = 0.7 + Math.random() * 0.4; this.bark(0.85); } this.look(Math.atan2(H.pl.x - this.x, H.pl.z - this.z), this.t > 1); w.dog.wag = 0.9; if (this.t > 2.6) { this.be('guide'); this.best = 1e9; this.slack = 0; }

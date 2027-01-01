@@ -208,7 +208,7 @@ export class Wild {
   }
   hack(a) {
     const P = this.P, H = this.H, n = (a.axe = (a.axe || 0) + 1), end = a.state === 'dying' || n >= Math.ceil(1 + cl(a.weight / 70, 0.2, 4)), y = a.y + a.sp.h * a.scale * 0.8, dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz) || 1; this.snd.play('hit', { vol: 0.9, rate: 0.9 + R() * 0.2 }); H.fx.flesh(a.x - dx / d * 0.25, y, a.z - dz / d * 0.25, [dx / d, 0, dz / d]); P.kickV[1] += 0.12; if (!a.hits.length) a.first = { x: a.x, z: a.z, unseen: false, t: this.W.time }; a.dist = 1; a.lastPart = 'flesh';
-    if (a.state === 'dying') { a.agony = Math.min(a.agony || 0, 0.1); return; } a.shot({ part: 'flesh', die: end ? 0 : null, limp: -1, drop: end, pelt: 0.85, force: 1 }, { organs: {}, legHit: -1, rest: null }, P.x, P.z);
+    if (a.state === 'dying') { a.agony = Math.min(a.agony || 0, 0.1); return; } a.shot({ part: 'flesh', die: end ? 0 : null, limp: -1, drop: end, pelt: 0.85, force: 1, blow: 1 }, { organs: {}, legHit: -1, rest: null }, P.x, P.z);
   }
   // meat and hide
   skin(a) {
