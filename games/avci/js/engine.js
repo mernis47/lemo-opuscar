@@ -41,14 +41,15 @@ void main(){
 const COMP = /* glsl */ `
 precision highp float; in vec2 vUv; out vec4 o;
 uniform sampler2D tScene; uniform sampler2D tBloom;
-uniform float uExp; uniform float uBloom; uniform vec4 uScope; uniform vec4 uScopeOff; uniform vec3 uHurt; uniform float uSat; uniform vec3 uGrade; uniform float uTherm; uniform float uFade; uniform float uAspect; uniform vec4 uRush; uniform float uWhite; uniform float uPhase; uniform sampler2D tShaft; uniform vec3 uShaft; uniform vec3 uCool; uniform vec3 uWarm; uniform float uPunch;
+uniform float uExp; uniform float uBloom; uniform vec4 uScope; uniform vec4 uScopeOff; uniform vec3 uHurt; uniform float uSat; uniform vec3 uGrade; uniform float uTherm; uniform float uFade; uniform float uAspect; uniform vec4 uRush; uniform float uWhite; uniform float uPhase; uniform sampler2D tShaft; uniform vec3 uShaft; uniform vec3 uCool; uniform vec3 uWarm; uniform float uPunch; uniform float uEmber;
+float warm = 0.0; // 1: light of a fire
 vec3 agx(vec3 v){ // filmic curve close to AgX "medium high contrast"
   const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
   const mat3 I = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
   v = M * max(v, vec3(1e-6)); v = clamp(log2(v), -12.47393, 4.026069); v = (v + 12.47393) / 16.5;
   vec3 x2 = v * v, x4 = x2 * x2;
   v = 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + 0.4298 * x2 + 0.1191 * v - 0.00232;
-  float l = dot(v, vec3(0.2126, 0.7152, 0.0722)); v = l + (pow(max(v, 0.0), vec3(1.10)) * 1.03 - l) * uSat;
+  float l = dot(v, vec3(0.2126, 0.7152, 0.0722)); v = l + (pow(max(v, 0.0), vec3(1.10)) * 1.03 - l) * mix(uSat, max(uSat, 1.12), warm);
   v = I * v; return pow(max(v, vec3(0.0)), vec3(2.2));
 }
 void main(){
@@ -73,7 +74,8 @@ void main(){
   if (uTherm > 0.5) { float l = clamp(dot(c, vec3(0.333)), 0.0, 1.0); c = vec3(l) * vec3(0.93, 1.0, 0.97); c = pow(c, vec3(1.7)); }
   else if (uTherm < -0.5) { vec3 s = max(c - 0.70, 0.0); c = min(c, vec3(0.70)) + s / (1.0 + s / 0.30); } // indoors: the room is a photograph and has its film curve already
   else { // film: cool shade, warm light, a little more depth in the middle tones
-    c = agx(c) * uGrade; float y = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(uCool, uWarm, smoothstep(0.02, 0.42, y));
+    if (uEmber > 0.0) warm = uEmber * smoothstep(0.16, 0.85, (c.r - c.b) / (dot(c, vec3(0.2126, 0.7152, 0.0722)) + 1e-4));
+    c = agx(c) * mix(uGrade, max(uGrade, vec3(1.0, 0.98, 0.92)), warm); float y = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(uCool, uWarm, smoothstep(0.02, 0.42, y));
     vec3 g = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); g = min(g, vec3(1.0)); g = mix(g, g * g * (3.0 - 2.0 * g), uPunch); c = pow(g, vec3(2.2)); }
   c = mix(vec3(0.0), c, mask);
   vec2 v = vUv - 0.5; float vig = 1.0 - dot(v, v) * 0.42 * (1.0 - uScope.w); c *= vig;
@@ -125,7 +127,7 @@ export class Engine {
       uSun: { value: new THREE.Vector3(0.4, 0.7, 0.3).normalize() }, uSunCol: { value: new THREE.Vector3(10, 9, 8) },
       uAmbUp: { value: new THREE.Vector3(1, 1.3, 2) }, uAmbSide: { value: new THREE.Vector3(1, 1.1, 1.2) }, uAmbDown: { value: new THREE.Vector3(0.4, 0.4, 0.3) },
       uCam: { value: new THREE.Vector3() }, uOrg: { value: new THREE.Vector2() }, uSkyLut: { value: null }, uNoise: { value: null },
-      uFog: { value: new THREE.Vector4(6e-5, 1, 0, 18) }, uTime: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0.4, 0) }, uThermal: { value: 0 }, uCalm: { value: 0 }, uExposure: { value: 1 }, uCs: { value: new THREE.Vector4(0, 0, 0, 0.5) }, uRoof: { value: new THREE.Vector3(0.6, 0.68, 0.5) },
+      uFog: { value: new THREE.Vector4(6e-5, 1, 0, 18) }, uTime: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0.4, 0) }, uThermal: { value: 0 }, uCalm: { value: 0 }, uExposure: { value: 1 }, uCs: { value: new THREE.Vector4(0, 0, 0, 0.5) }, uRoof: { value: new THREE.Vector3(0.6, 0.68, 0.5) }, uFire: { value: new THREE.Vector4(0, -500, 0, 0) }, uFireC: { value: new THREE.Vector3() }, uFireA: { value: new THREE.Vector3() },
       uSh0: { value: null }, uSh1: { value: null }, uShM0: { value: I() }, uShM1: { value: I() }, uShP: { value: new THREE.Vector4(1 / 1024, 1 / 1024, 1, 0) }
     };
     this.fsCam = new THREE.Camera(); this.fsScene = new THREE.Scene();
@@ -136,7 +138,7 @@ export class Engine {
     this.mBlur = mk(BLUR, { tSrc: { value: null }, uTx: { value: new THREE.Vector2() } });
     this.C = {
       tScene: { value: null }, tBloom: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.05 },
-      uScope: { value: new THREE.Vector4(0, 0, 0.5, 0) }, uScopeOff: { value: new THREE.Vector4() }, uHurt: { value: new THREE.Vector3() }, uSat: { value: 1.12 }, uGrade: { value: new THREE.Vector3(1, 1, 1) },
+      uScope: { value: new THREE.Vector4(0, 0, 0.5, 0) }, uScopeOff: { value: new THREE.Vector4() }, uHurt: { value: new THREE.Vector3() }, uSat: { value: 1.12 }, uEmber: { value: 0 }, uGrade: { value: new THREE.Vector3(1, 1, 1) },
       uTherm: { value: 0 }, uFade: { value: 1 }, uAspect: { value: 1 }, uRush: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uWhite: { value: 0 }, uPhase: { value: 0 }, tShaft: { value: null }, uShaft: { value: new THREE.Vector3() }, uCool: { value: new THREE.Vector3(1, 1, 1) }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uPunch: { value: 0.2 }
     };
     this.mComp = mk(COMP, this.C);

@@ -401,4 +401,4 @@ export class Plants {
     [...Object.values(this.mats).flat(), this.matS, this.matI].forEach((m) => m.dispose());
   }
 }
-export { CH };
+export { CH, T_VERT, T_FRAG, SH_FRAG };

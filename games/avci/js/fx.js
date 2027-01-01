@@ -63,7 +63,7 @@ const PF = /* glsl */ `
 precision highp float; in vec2 vU; in vec4 vC; in vec3 vP; in float vSeed; out vec4 o;
 ${COMMON}
 uniform float uFlash;
-void main(){ float r = length(vU); if (r > 1.0) discard; float n = texture(uNoise, vU * 0.17 + vSeed).r; float a = vC.a < 0.0 ? 0.0 : vC.a * smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9); if (vC.r > 1.5) { o = vec4(vC.rgb * a / uExposure, a * 0.4); return; } vec3 col = vC.rgb * (uSunCol * 0.30 + ambient(vec3(0.0, 1.0, 0.0))) / PI; if (uThermal > 0.5) col = vec3(0.12) / uExposure; o = vec4(haze(col, vP), a); }`;
+void main(){ float r = length(vU); if (r > 1.0) discard; float n = texture(uNoise, vU * 0.17 + vSeed).r; float a = vC.a < 0.0 ? 0.0 : vC.a * smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9) * smoothstep(1.0, 0.62, r); if (vC.r > 1.5) { o = vec4(vC.rgb * a / uExposure, a * 0.4); return; } vec3 col = vC.rgb * (uSunCol * 0.30 + ambient(vec3(0.0, 1.0, 0.0))) / PI; if (uThermal > 0.5) col = vec3(0.12) / uExposure; o = vec4(haze(col, vP), a); }`;
 
 // a ring that runs outward on still water: two or three small crests, bright towards the sky, dark behind
 const RV = /* glsl */ `

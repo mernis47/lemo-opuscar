@@ -7,7 +7,7 @@ import { mulberry } from './noise.js';
 export const CELL = { SPRUCE: 0, PINE: 1, BIRCH: 2, OAK: 3, BEECH: 4, TWIG: 5, FERN: 6, REED: 7 };
 const BARK = { SPRUCE: 0, PINE: 1, BIRCH: 2, OAK: 3 };
 
-class Build {
+export class Build {
   constructor(seed) { this.ao = 1; this.p = []; this.n = []; this.u = []; this.a = []; this.i = []; this.r = mulberry(seed); }
   v(p, n, u, v, kind, flex, ao, layer) {
     this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, v);

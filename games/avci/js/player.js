@@ -23,6 +23,7 @@ export class Player {
     const k = 1 - Math.exp(-dt * (this.swim ? 2.6 : this.stance === 2 ? 6 : 9)); this.vx += (dx * v - this.vx) * k; this.vz += (dz * v - this.vz) * k; let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
     // trunks and rocks are solid
     W.plants.near(nx, nz, 2.2, (T, i, tx, tz) => { if (T[i + 5] === 7) return; const r = 0.34 + T[i + 3] * 0.16, d = Math.hypot(tx, tz); if (d < r) { const q = (r - d) / Math.max(d, 1e-3); nx -= tx * q; nz -= tz * q; } });
+    if (this.wall) [nx, nz] = this.wall(nx, nz);
     this.x = nx; this.z = nz; this.speed = Math.hypot(this.vx, this.vz); this.still = this.speed < 0.08 ? this.still + dt : 0;
     this.eye += (S.eye - this.eye) * (1 - Math.exp(-dt * 6.5)); this.tall = this.eye; const ground = Math.max(W.heightAt(this.x, this.z), -FLOAT); this.y += (ground - this.y) * (1 - Math.exp(-dt * 10));
     const st = this.speed * dt; this.walkT += st * (this.swim ? 1.55 : this.stance === 2 ? 2.2 : run ? 1.25 : 1.9); const step = Math.floor(this.walkT / (this.swim ? Math.PI * 2 : Math.PI)); if (step !== this.lastStep && this.speed > 0.2) { this.lastStep = step; if (this.onStep) this.onStep(run ? 1 : this.stance === 0 ? 0.6 : this.stance === 1 ? 0.32 : 0.2, depth > 0.1, this.swim); }
@@ -38,7 +39,7 @@ export class Player {
     this.sx = this.amp * (Math.sin(T * 0.83) * 0.62 + Math.sin(T * 1.93 + 1) * 0.28 + Math.sin(T * 5.1) * 0.03); this.sy = this.amp * (Math.sin(this.br) * 0.72 + Math.sin(T * 0.61 + 2) * 0.38 + Math.sin(T * 4.3) * 0.03);
     // recoil spring
     for (let i = 0; i < 2; i++) { this.kickV[i] += (-this.kick[i] * 46 - this.kickV[i] * 9.5) * dt; this.kick[i] += this.kickV[i] * dt; }
-    if (this.alive && this.hp < 100 && this.hurtT <= 0) this.hp = Math.min(100, this.hp + dt * 0.55);
+    if (this.alive && this.hp < 100 && this.hurtT <= 0) this.hp = Math.min(100, this.hp + dt * 0.55 * (this.heal ?? 1));
   }
   recoil(gun, supp) { const lie = this.stance === 2 ? 0.55 : this.stance === 1 ? 0.8 : 1, q = gun.kick * (5.4 / Math.max(3.8, gun.kg)) ** 0.45 * lie * (supp ? 0.72 : 1) * (this.bipod && this.stance > 0 ? 0.75 : 1); this.kickV[0] += (Math.random() - 0.45) * q * 0.55; this.kickV[1] += q * 1.35; }
   look(dx, dy) { this.yaw -= dx; this.pitch = cl(this.pitch - dy, -1.35, 1.35); }

@@ -4,7 +4,7 @@ import { _, U, dir } from './i18n.js';
 import { PART } from './anatomy.js';
 import { SPECIES, MEDALS } from './species.js';
 import { SEASONS } from './seasons.js';
-import { GUN } from './guns.js';
+import { weapon } from './guns.js';
 
 const cl = (x, a, b) => (x < a ? a : x > b ? b : x), LOOK = 25, HALF = Math.tan(LOOK * Math.PI / 360), WIDE = 16 / 9;
 // how far a plant reaches out near the ground, by kind: pines and birches stand on a bare stem, firs and bushes are thick down to the grass
@@ -98,7 +98,7 @@ export class Post {
   // the finished sheet: the picture, a dark foot with name and figures, the look inside the body at the side.
   // k: { sp, m, w, d, part, g, s, pic, head }
   async sheet(cv, k) {
-    const W = 1600, H = 900, g = cv.getContext('2d'), rtl = dir() === 'rtl', T = font, name = _(SPECIES[k.sp].name), lines = [k.part ? _(PART[k.part]) : '', U.kg(k.w)].filter(Boolean).join(' · '), far = U.m(k.d), sub = [GUN[k.g] ? _(GUN[k.g].name) : '', SEASONS[k.s] ? _(SEASONS[k.s].name) : ''].filter(Boolean).join(' · '), title = k.head || _('Dört Mevsim Avcı');
+    const W = 1600, H = 900, g = cv.getContext('2d'), rtl = dir() === 'rtl', T = font, name = _(SPECIES[k.sp].name), lines = [k.part ? _(PART[k.part]) : '', U.kg(k.w)].filter(Boolean).join(' · '), far = U.m(k.d), sub = [weapon(k.g) ? _(weapon(k.g)) : '', SEASONS[k.s] ? _(SEASONS[k.s].name) : ''].filter(Boolean).join(' · '), title = k.head || _('Dört Mevsim Avcı');
     try { await Promise.all([document.fonts.load(T(90), name + far + title), document.fonts.load(T(40, 500), lines + sub)]); } catch { /* the phone's own letters will do */ }
     const shade = (y0, y1, a) => { const q = g.createLinearGradient(0, y0, 0, y1); for (let i = 0; i <= 8; i++) { const u = i / 8; q.addColorStop(u, `rgba(8, 12, 9, ${(a * u * u * (3 - 2 * u)).toFixed(3)})`); } g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }; shade(470, H, 0.90); shade(150, 0, 0.50);
     const M = 62, pw = 430, ph = 258, X = (x) => (rtl ? W - x : x), room = W - 2 * M - (k.pic ? pw + 50 : 0); g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = rtl ? 'right' : 'left'; g.textBaseline = 'alphabetic';
@@ -126,7 +126,7 @@ export class Post {
     try { await document.fonts.load(font(60), name + title + organs.join('') + U.m(S.dist)); } catch { /* as before */ }
     // what is written over it, once for the flight and once for the body
     const over = (big, gold, small) => { const c = document.createElement('canvas'); c.width = VW; c.height = VH; const o = c.getContext('2d'), z = VW / 1600, X0 = (x) => (rtl ? 1600 - x : x), n = o.createLinearGradient(0, 640, 0, 900); n.addColorStop(0, 'rgba(8, 12, 9, 0)'); n.addColorStop(1, 'rgba(8, 12, 9, .78)'); o.scale(z, z); o.fillStyle = n; o.fillRect(0, 640, 1600, 260); o.direction = rtl ? 'rtl' : 'ltr'; o.textAlign = rtl ? 'right' : 'left'; mark(o, X0(83), 65, 1); pen(o, title, X0(120), 78, 38, 700, '#f4f5ec', 900); const y = small ? 800 : 836, w = pen(o, big, X0(62), y, 84, 700, '#f4f5ec', 1000); if (gold) pen(o, gold, X0(62 + w + 30), y, 60, 700, '#ecc062', 400); if (small) pen(o, small, X0(62), 850, 38, 500, '#d7ddcb', 1470); return c; };
-    const o0 = over(name, U.m(S.dist)), o1 = S.way && a.sp && !a.sp.bird ? over(_(PART[S.part]) || '', '', organs.length > 1 ? organs.join(' › ') : '') : null, vmax = Math.max((L - keep * 1.4) / 0.95, keep); let act = 0, t = 0, s = 0, white = 0, mine = false; Object.assign(N, { b, a, from, far: L, keep, half, mach: S.mach || 2.1, s: 0, part: 0, t: 0, hold: 0 });
+    const o0 = over(name, U.m(S.dist)), o1 = S.way && a.sp && !a.sp.bird ? over(_(PART[S.part]) || '', '', organs.length > 1 ? organs.join(' › ') : '') : null, vmax = Math.max((L - keep * 1.4) / 0.95, keep); let act = 0, t = 0, s = 0, white = 0, mine = false; Object.assign(N, { b, a, from, far: L, keep, half, mach: S.mach || 2.1, s: 0, part: 0, t: 0, hold: 0 }); N.dress(S.gun?.id === 'bow');
     const shut = () => { if (mine) { N.ray.close(); mine = false; } N.part = 0; };
     const draw = (paint, o) => {
       this.put(H, S); const undo = this.bare(H); try { this.lens(H, half); N.dir.copy(d); if (!act) { N.q.copy(q); } paint(); const p = C.position, e = lod.set(eye.x - W.origin.x, eye.y, eye.z - W.origin.z); C.updateMatrixWorld(); W.terrain.update(eye, C, 1, 2); W.plants.update(eye, C, 1, null, false); W.rocks.update(eye, C, 1, false); W.grass.update(eye, C, 1, 2); for (const v of S.all) { const B = v.q.body; if (B?.rig) { const D = Math.hypot(v.x - W.origin.x - p.x, v.z - W.origin.z - p.z); B.detail(D, E.qName !== 'low', v.swim, D); } } X.uWhite.value = white; W.render({ viewModel: false, lod: e }); this.copy(H, g, VW, VH); if (o) g.drawImage(o, 0, 0); } finally { undo(); this.free(H); }
@@ -138,7 +138,7 @@ export class Post {
       if (act === 2) { if (t <= dt) { white = 1; t = 0; act = 3; this.app.sound.play('cek', { vol: 0.8 }); } }
       const u = cl(t / 1.9, 0, 1), z = 1.07 - 0.07 * (1 - (1 - u) ** 3), w = VW * z, v = VH * z; g.drawImage(last, (VW - w) / 2, (VH - v) / 2, w, v); if (white > 0) { g.fillStyle = `rgba(255, 255, 255, ${white.toFixed(3)})`; g.fillRect(0, 0, VW, VH); } return t < 1.9;
     };
-    return { step, begin: () => { this.app.sound.shot(S.gun, S.supp); }, end: () => { shut(); delete S.beat; N.node.visible = false; this.home(H, W); }, get act() { return act; }, info: { L, keep } };
+    return { step, begin: () => { if (S.gun?.id === 'bow') this.app.sound.play('yay', { vol: 0.9 }); else this.app.sound.shot(S.gun, S.supp); }, end: () => { shut(); delete S.beat; N.node.visible = false; this.home(H, W); }, get act() { return act; }, info: { L, keep } };
   }
 
   // records the replay while it runs on cv. Returns { blob, url, file } or null
@@ -160,7 +160,7 @@ export class Post {
   // the round in front of the camera, pointing at the animal
   bullet(H, S, F, K) {
     const N = H.film, C = H.E.cam, m = (C.updateMatrixWorld(), C.matrixWorld.elements), f = new THREE.Vector3(-m[8], -m[9], -m[10]), r = new THREE.Vector3(m[0], m[1], m[2]), u = new THREE.Vector3(m[4], m[5], m[6]), g = K.D * 0.24, H2 = 2 * HALF * g, x = -0.47 * K.side * WIDE * 0.5 * 1.12, o = H.world.origin, to = new THREE.Vector3(S.at[0] - o.x, S.at[1], S.at[2] - o.z).sub(C.position), z = to.dot(f) || 1, hx = to.dot(r) / z / (2 * HALF), hy = cl(to.dot(u) / z / (2 * HALF), -0.16, 0.30), y = hy - 0.075, n = N.node; // a little below the place it is going to hit
-    n.scale.setScalar(0.155 * H2 / 0.042); n.position.copy(C.position).addScaledVector(f, g).addScaledVector(r, x * H2).addScaledVector(u, y * H2); const q = 0.98, s = new THREE.Vector3().addScaledVector(r, hx - x).addScaledVector(u, hy - y).normalize(); n.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f.clone().multiplyScalar(Math.cos(q)).addScaledVector(s, Math.sin(q)).normalize());
-    N.round.material.depthTest = N.trail.material.depthTest = true; N.bow.visible = N.stern.visible = N.trail.visible = true; N.trail.scale.set(1, 1, 1); N.uLamp.value = 0; N.uA.value = 0.9; const mu = Math.tan(Math.asin(1 / 2.1)); N.bow.scale.set(mu / 0.469, mu / 0.469, 1); N.stern.scale.set(mu / 0.423, mu / 0.423, 1); N.round.rotation.z = 0.6; n.visible = true; n.updateMatrixWorld(true); void F;
+    const ar = S.gun?.id === 'bow'; if (ar) n.scale.set(1.5 * H2, 1.5 * H2, 0.82 * H2); else n.scale.setScalar(0.155 * H2 / 0.042); n.position.copy(C.position).addScaledVector(f, g).addScaledVector(r, x * H2).addScaledVector(u, y * H2); const q = 0.98, s = new THREE.Vector3().addScaledVector(r, hx - x).addScaledVector(u, hy - y).normalize(); n.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f.clone().multiplyScalar(Math.cos(q)).addScaledVector(s, Math.sin(q)).normalize());
+    N.round.material.depthTest = N.trail.material.depthTest = true; N.dress(ar); N.bow.visible = N.stern.visible = N.trail.visible = !ar; N.trail.scale.set(1, 1, 1); N.uLamp.value = 0; N.uA.value = 0.9; const mu = Math.tan(Math.asin(1 / 2.1)); N.bow.scale.set(mu / 0.469, mu / 0.469, 1); N.stern.scale.set(mu / 0.423, mu / 0.423, 1); N.round.rotation.z = 0.6; n.visible = true; n.updateMatrixWorld(true); void F;
   }
 }

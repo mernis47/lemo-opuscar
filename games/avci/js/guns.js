@@ -127,3 +127,6 @@ export const GEAR = [
   { id: 'callP', name: 'Yırtıcı çağrısı', price: 4200, kind: 'once', call: ['tilki', 'cakal', 'kurt', 'ayi'], note: 'Yaralı tavşan sesi: tilki, çakal, kurt.' },
   { id: 'callB', name: 'Domuz ve kuş çağrısı', price: 2800, kind: 'once', call: ['domuz', 'ordek', 'kaz', 'sulun'], note: 'Domuzları ve kuşları yaklaştırır.' }
 ];
+
+// what a kill was made with, also in the game of staying alive
+export const weapon = (id) => (id === 'bow' ? 'Yay' : id === 'axe' ? 'Balta' : GUN[id]?.name || '');

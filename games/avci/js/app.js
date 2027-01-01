@@ -21,6 +21,7 @@ import { Coop } from './coop.js';
 import { Voice } from './voice.js';
 import { Weekly } from './weekly.js';
 import { Post } from './post.js';
+import { fresh } from './wild.js';
 import { _, use, guess, lang } from './i18n.js';
 
 const Q = new URLSearchParams(location.search), root = document.getElementById('root'), sleep = (t) => new Promise((k) => setTimeout(k, t));
@@ -69,12 +70,20 @@ export class App {
   // the shooting range. gun: a rifle to try, or nothing for the one in hand
   range(gun) { if (this.coop.party.id) return; this.keep(); const H = this.hunt; if (this.hunting && H?.yard && !this.dirtyWorld) { H.yard.gun = gun || null; H.outfit(); return this.resume(); } return this.go(false, null, { gun }); }
   // team: with the friends (coop.js); back: go on where a hunt was left (hunt.js, keep); yard: to the range (range.js); week: the hunt of the week (weekly.js)
-  async go(team, back, yard, week) {
-    if (this.busy) return; const C = this.coop; if (!team && C.party.id) C.leave(); this.busy = true; const { season, time } = team ? C.set : back ? { season: back.e, time: this.save.s.last.time } : week ? { season: week.season } : this.save.s.last; this.sound.start(); this.ui.load(season, yard ? _('Atış poligonu') : week ? _('Haftanın avı') : _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
-    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k), team ? C : null, back, yard, week); await this.gauge(); this.hunting = true; this.field(); if (team) C.begin(); if (week) this.hud.note(_('Haftanın avı: {0}. Tek hayvan hakkın var, atışını iyi seç.', _(SPECIES[week.sp].name)), 6); }
+  // wild: the game of staying alive (wild.js)
+  async go(team, back, yard, week, wild) {
+    if (this.busy) return; const C = this.coop; if (!team && C.party.id) C.leave(); this.busy = true; const { season, time } = team ? C.set : back ? { season: back.e, time: this.save.s.last.time } : week ? { season: week.season } : wild ? { season: wild.e } : this.save.s.last; this.sound.start(); this.ui.load(season, yard ? _('Atış poligonu') : week ? _('Haftanın avı') : wild ? _('Hayatta kal') : _(SEASONS[season].name)); this.ui.progress(0.02); this.ui.hide(); this.hud.uncard(); this.hud.unhint();
+    try { await sleep(30); await this.shared; if (this.failed) throw new Error('dosya'); if (this.dirtyWorld) { this.hunt.close(); this.dirtyWorld = false; } await this.hunt.open(season, time, (k) => this.ui.progress(k), team ? C : null, back, yard, week, wild); await this.gauge(); this.hunting = true; this.field(); if (team) C.begin(); if (week) this.hud.note(_('Haftanın avı: {0}. Tek hayvan hakkın var, atışını iyi seç.', _(SPECIES[week.sp].name)), 6); }
     catch (e) { console.error('av açılamadı', e && e.stack || e); if (team) C.leave(); this.hunting = false; this.ui.unload(); this.ui.show('camp'); this.ui.oops(_('Av açılamadı'), _('Bağlantın kopmuş olabilir. Biraz sonra yeniden dene.'), _('Tamam'), () => { if (this.failed) location.reload(); }); }
     this.busy = false;
   }
+  // staying alive. e: the season of a new game, or nothing: go on where it was left
+  live(e) { if (this.busy || this.coop.party.id) return; this.keep(); const s = this.save.s; if (e || !SEASONS[s.wild?.e]) { s.wild = fresh(SEASONS[e] ? e : 'summer'); this.save.touch(); } return this.go(false, null, null, null, s.wild); }
+  // what can be made; the world stands still meanwhile
+  craft() { if (this.state !== 'hunt' || !this.hunt.wild) return; this.leave('pause'); this.hud.unhint(); this.ui.craft(); }
+  nap(long) { return this.cover(long ? _('Uyuyorsun') : _('Dinleniyorsun'), (p) => this.hunt.wild.nap(long, p)); }
+  // why: a line that says what happened
+  fainted(why) { this.leave('down'); this.hud.uncard(); this.hud.unhint(); this.ui.faint(why, () => this.cover(_('Uyanıyorsun'), (p) => this.hunt.wild.wake(p))); }
   // a try at the hunt of the week; a hunt alone that stands in the field is put away first
   tryWeek() { if (this.busy || this.coop.party.id) return; this.keep(); return this.go(false, null, null, this.weekly.begin()); }
   // its shot has been fired: what it is worth
@@ -94,7 +103,7 @@ export class App {
     if (this.busy) return; this.keep(); if (this.coop.party.id) { this.coop.leave(); this.hunting = false; } this.map.hide(); this.hud.uncard(); this.hud.unhint(); this.hud.show(false); this.leave('camp'); this.ui.show('camp'); const n = (this.quitN = (this.quitN || 0) + 1); this.ui.bye(-1); const [r] = await Promise.all([this.save.sure(), sleep(450)]); if (n === this.quitN && this.state === 'camp' && this.ui.leaving) this.ui.bye(r);
   }
   pause() { if (this.state !== 'hunt') return; this.leave('pause'); const show = () => { this.state = 'pause'; this.ui.pause(); if (!this.hunt.yard) this.ui.shotKey(show); }; show(); this.keep(); this.save.flush(true); }
-  async resume() { const co = !!this.hunt?.co; if (!this.hunting || (this.dirtyWorld && co)) return this.go(co); if (this.dirtyWorld && this.hunt.yard) return this.go(false, null, { gun: this.hunt.yard.gun }); if (this.dirtyWorld && this.hunt.week) return this.tryWeek(); if (this.dirtyWorld) { this.keep(); return this.cont(); } this.field(); }
+  async resume() { const co = !!this.hunt?.co; if (!this.hunting || (this.dirtyWorld && co)) return this.go(co); if (this.dirtyWorld && this.hunt.yard) return this.go(false, null, { gun: this.hunt.yard.gun }); if (this.dirtyWorld && this.hunt.week) return this.tryWeek(); if (this.dirtyWorld && this.hunt.wild) return this.live(); if (this.dirtyWorld) { this.keep(); return this.cont(); } this.field(); }
   // a race is over: the result over the picture of the land
   ended(R) { this.map.hide(); this.ui.hide(); this.ui.unask(); this.hud.uncard(); this.hud.unhint(); this.hud.show(true); this.leave('end'); this.ui.result(R); }
   openMap() { if (this.state !== 'hunt') return; this.leave('map'); this.map.show(); }

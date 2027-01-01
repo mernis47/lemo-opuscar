@@ -24,6 +24,8 @@ function hand(side) {
   return K.geometry();
 }
 
+export const grip = () => hand(1), palm = () => hand(-1);
+
 export class Weapon {
   constructor(engine, wood) { this.E = engine; this.mat = gunMaterial(engine, wood); this.root = new THREE.Group(); engine.view.add(this.root); this.gunM = null; this.hands = [hand(-1), hand(1)].map((g) => { const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; this.root.add(m); return m; }); this.ads = 0; this.t = 0; this.cyc = -1; this.rel = -1; this.shotT = 9; this.zero = 100; this.show = true; this.lag = [0, 0]; this.tv = [0, 0]; this.down = 0; this.arms = new Arms(engine, wood, this.mat.uniforms.uCamo); }
   // gun: entry of guns.js; kit: { scope, supp, bipod }

@@ -63,13 +63,13 @@ class Animal {
   // the hunter is noticed, or trouble spreads through the herd
   spook(why, x, z, now = false) {
     if (!this.alive) return; this.why = why; this.aware = Math.max(this.aware, 1); this.herd.px = x; this.herd.pz = z;
-    if (this.state === 'flee' || this.state === 'charge' || this.state === 'fly') { this.fleeLeft = Math.max(this.fleeLeft, 60); return; }
+    if (this.state === 'flee' || this.state === 'charge' || this.state === 'fly') { this.fleeLeft = Math.max(this.fleeLeft, this.sapped ? 15 : 60); return; }
     this.fear = now ? 0 : 0.15 + this.seed * 0.9; if (now) this.run();
     else if (this.state !== 'startle') { this.state = 'startle'; this.t = this.fear; }
   }
   run() {
     const s = this.sp, h = this.herd; if (s.bird) { this.takeOff(); return; }
-    this.state = 'flee'; this.t = 0; this.fleeLeft = mix(s.flee[0], s.flee[1], Math.random()); this.pickWay();
+    this.state = 'flee'; this.t = 0; this.fleeLeft = this.sapped ? 25 + Math.random() * 25 : mix(s.flee[0], s.flee[1], Math.random()); this.pickWay();
     if (!h.alarm) { h.alarm = true; h.alarmT = 0; for (const o of h.all) if (o !== this && o.alive && Math.hypot(o.x - this.x, o.z - this.z) < 140) o.spook(o.why || 'herd', h.px, h.pz); if (this.F.on.flee) this.F.on.flee(h, this); }
   }
   // best way out: away from the danger, into cover, not up a wall; along the shore, into the lake only when cornered; the herd keeps together
@@ -181,8 +181,8 @@ class Animal {
         this.t += 0; const hurtSlow = this.die !== null ? cl(0.45 + this.die * 0.05, 0.45, 1) : 1, lim = this.limp >= 0 ? 0.55 : 1;
         this.fleeLeft -= this.speed * dt; this.way = (this.way || 0) - dt; if (this.way <= 0) { this.way = 1.1 + this.seed * 0.5; if (this !== h.lead && h.lead?.alive && h.lead.state === 'flee' && Math.hypot(h.lead.x - this.x, h.lead.z - this.z) < 90) { h.fy = h.lead.fleeYaw; } this.pickWay(); }
         const tired = this.fleeLeft < 0; v = tired ? s.vTrot * 0.9 : s.vRun * (0.80 + this.seed * 0.16) * hurtSlow * lim; goYaw = this.fleeYaw; rate = 2.6; if (this.die !== null && this.die < 4) { const q = 1 - this.die / 4; w.weak = q; w.low = q * 0.7; v *= 1 - 0.45 * q; goYaw += Math.sin(this.die * 4.6 + this.seed * 6) * 0.55 * q; }
-        if (this.fleeLeft < -35 && this.y > -0.1 && (this.die === null || this.die > 25)) { // far enough and on land: stop and look back
-          this.state = 'rest'; this.t = 5 + Math.random() * 8; h.alarm = false; h.fy = undefined; this.aware = 0.7; this.calm = 0; }
+        if (this.fleeLeft < -35 && this.y > -0.1 && (this.die === null || this.die > 25 || (this.sapped && this.die > 4))) { // far enough and on land: stop and look back
+          this.state = 'rest'; this.t = this.sapped ? 60 : 5 + Math.random() * 8; h.alarm = false; h.fy = undefined; this.aware = 0.7; this.calm = 0; }
         break;
       }
       case 'push': {
@@ -320,9 +320,9 @@ class Animal {
 }
 
 class Herd {
-  constructor(F, sp, x, z, n, key, rnd) {
+  constructor(F, sp, x, z, n, key, rnd, near) {
     this.F = F; this.sp = sp; this.x = this.hx = x; this.z = this.hz = z; this.n = n; this.key = key; this.mode = 'feed'; this.moving = false; this.all = []; this.px = x; this.pz = z + 1; this.rnd = rnd; this.rut = sp.rut === F.season; this.duel = null;
-    this.spots = F.spots(sp, x, z, rnd); const m = this.modeAt(F.W.hour), p = this.spots[m]; this.mode = m; this.x = p.x; this.z = p.z; this.go = p;
+    this.spots = F.spots(sp, x, z, rnd, near); const m = this.modeAt(F.W.hour), p = this.spots[m]; this.mode = m; this.x = p.x; this.z = p.z; this.go = p;
     const gone = F.gone(key); for (let i = 0; i < n; i++) { const a = new Animal(F, this, i, rnd); if (!gone.includes(i)) this.all.push(a); if (m === 'bed' && !sp.bird) a.state = 'bed'; }
     this.lead = this.all[0];
   }
@@ -379,7 +379,7 @@ class Herd {
 export class Fauna {
   // save.dead: { cellKey: { day, idx: [] } }
   constructor(world, engine, level, save, base = '') {
-    this.W = world; this.E = engine; this.level = level; this.save = save; this.base = base; this.cells = new Map(); this.herds = []; this.list = []; this.hides = {}; this.defs = {}; this.on = {}; this.time = 0; this.tick = 0; this.pool = {}; this.v = new THREE.Vector3(); this.sph = new THREE.Sphere(new THREE.Vector3(), 2); this.maxBodies = 22; this.hunters = []; this.mirror = false; // hunters: this phone's own first, then the friends
+    this.W = world; this.E = engine; this.level = level; this.save = save; this.base = base; this.cells = new Map(); this.herds = []; this.list = []; this.hides = {}; this.defs = {}; this.on = {}; this.time = 0; this.tick = 0; this.pool = {}; this.v = new THREE.Vector3(); this.sph = new THREE.Sphere(new THREE.Vector3(), 2); this.maxBodies = 22; this.hunters = []; this.guests = []; this.mirror = false; // hunters: this phone's own first, then the friends
     this.season = world.S.id; this.ids = IDS.filter((k) => !SPECIES[k].seasons || SPECIES[k].seasons.includes(this.season));
   }
   gone(key) { const g = this.save.dead?.[key]; return g && this.save.day - g.day < 3 ? g.idx : []; }
@@ -390,9 +390,9 @@ export class Fauna {
     const L = this.W.land, h = L.height(x, z), sl = Math.hypot(L.height(x + 6, z) - h, L.height(x, z + 6) - h) / 6, g = sp.ground; if (h < 0.3) return sp.swims && h > -2.5 ? (g.water || 0) * 0.9 : 0; if (sl > (sp.id === 'keci' ? 1.1 : 0.62)) return 0;
     const f = L.forest(x, z, h, sl), high = cl((h - 210) / 150, 0, 1); let s = (g.open || 0) * (1 - f) * (1 - high) + (g.forest || 0) * f * (1 - high * 0.7) + (g.high || 0) * high; if (g.water && h < 14) { let near = 0; for (let k = 0; k < 6; k++) { const a = k * 1.047; if (L.height(x + Math.cos(a) * 55, z + Math.sin(a) * 55) < 0) near++; } s += g.water * Math.min(1, near / 2) * 0.5; } void TREE_LINE; return s;
   }
-  spots(sp, x, z, rnd) {
+  spots(sp, x, z, rnd, near) {
     const L = this.W.land, o = { feed: { x, z }, bed: { x, z }, drink: { x, z }, rest: { x, z } }; let bf = -1, bb = -1, bd = 1e9;
-    for (let k = 0; k < 16; k++) { const a = rnd() * TAU, r = 40 + rnd() * 190, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, h = L.height(px, pz); if (sp.swims) { if (h < -0.3 && h > -4) { const q = 1 - Math.abs(h + 1.2) * 0.2; if (q > bf) { bf = q; o.feed = o.bed = { x: px, z: pz }; } } continue; } if (h < 0.5) { if (h > -1) { const q = r; if (q < bd) { bd = q; o.water = { x: px, z: pz }; } } continue; }
+    for (let k = 0; k < 16; k++) { const a = rnd() * TAU, r = near ? 12 + rnd() * 58 : 40 + rnd() * 190, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, h = L.height(px, pz); if (sp.swims) { if (h < -0.3 && h > -4) { const q = 1 - Math.abs(h + 1.2) * 0.2; if (q > bf) { bf = q; o.feed = o.bed = { x: px, z: pz }; } } continue; } if (h < 0.5) { if (h > -1) { const q = r; if (q < bd) { bd = q; o.water = { x: px, z: pz }; } } continue; }
       const sl = Math.abs(L.height(px + 5, pz) - h) / 5; if (sl > 0.7) continue; const f = L.forest(px, pz, h, sl), open = 1 - Math.abs(f - (sp.ground.forest > sp.ground.open ? 0.35 : 0.08)) - sl * 0.6, hide = f - sl * 0.4; if (open > bf) { bf = open; o.feed = { x: px, z: pz }; } if (hide > bb) { bb = hide; o.bed = { x: px, z: pz }; } }
     if (o.water) { let q = o.water; for (let k = 0; k < 12; k++) { const t = k / 12, px = mix(q.x, x, t), pz = mix(q.z, z, t); if (L.height(px, pz) > 0.35) { o.drink = { x: px, z: pz }; break; } } } else o.drink = o.feed; o.rest = o.feed; return o;
   }
@@ -404,7 +404,21 @@ export class Fauna {
       const x = (ci + rnd()) * CELL, z = (cj + rnd()) * CELL; let sum = 0; const w = this.ids.map((id) => { const v = Math.max(0, this.fits(SPECIES[id], x, z) - 0.12) * RARE[id]; sum += v; return v; }); let r = rnd() * sum; const nr = rnd(), hr = mulberry(Math.floor(rnd() * 4294967295)); if (sum < 0.25) continue; let id = null; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0 && w[i] > 0) { id = this.ids[i]; break; } } if (!id) continue;
       const s = SPECIES[id], n = Math.round(mix(s.herd[0], s.herd[1], nr * nr * 0.75 + nr * 0.25)); const h = new Herd(this, s, x, z, n, key + ':' + made, hr); h.ci = ci; h.cj = cj; h.no = made; out.push(h); made++;
     }
-    return out;
+    for (const g of this.guests) if (g[0].startsWith(key + ':')) out.push(this.guest(g)); return out;
+  }
+  // in the game of staying alive herds wander in from the woods, so that there is something to hunt within reach. g: [key, kind, how many, x, z, number], part of the save
+  guest(g) { const [key, id, n, x, z, no] = g, [ci, cj] = key.split(':')[0].split(',').map(Number), h = new Herd(this, SPECIES[id], x, z, n, key, mulberry(no), true); h.ci = ci; h.cj = cj; h.no = 90; return h; }
+  // lo, hi: how far from x, z; yaw: where the hunter is looking, so that nothing appears in front of the eyes. Returns the herd
+  visit(x, z, kinds, lo, hi, yaw) {
+    const L = this.W.land, w = this.W.weather, r = Math.random, K = kinds.filter((id) => this.ids.includes(id)), y0 = L.height(x, z) + 1.6; let best = null, bv = -0.4; if (!K.length) return null;
+    for (let i = 0; i < 110; i++) {
+      const id = K[Math.floor(r() * K.length)], s = SPECIES[id], a = r() * TAU, d = lo + r() * (hi - lo), px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d, y = L.height(px, pz); if (y < 0.7) continue; const sl = Math.hypot(L.height(px + 5, pz) - y, L.height(px, pz + 5) - y) / 5; if (sl > 0.5) continue;
+      let v = Math.min(1, this.fits(s, px, pz)) - sl * 0.8 - Math.max(0, Math.sin(a) * w.wx + Math.cos(a) * w.wz) * 0.9 + r() * 0.25; if (this.herds.some((h) => !h.sp.bird && Math.hypot(h.x - px, h.z - pz) < 70)) v -= 1; // with the wind they would smell the hunter at once
+      if (yaw !== undefined && Math.cos(a - yaw) > 0.3) { let open = L.forest(px, pz, y, sl) < 0.55; for (let k = 1; k < 9 && open; k++) if (L.height(x + (px - x) * k / 9, z + (pz - z) * k / 9) > y0 + (y + 0.8 - y0) * k / 9) open = false; if (open) v -= 1.5; } if (v > bv) { bv = v; best = [id, px, pz]; }
+    }
+    if (!best) return null; const [id, px, pz] = best, [a, b] = SPECIES[id].herd, no = Math.floor(r() * 1e9), g = [`${Math.floor(px / CELL)},${Math.floor(pz / CELL)}:g${no % 99991}`, id, a + Math.floor(r() * Math.min(4, b - a + 1)), +px.toFixed(1), +pz.toFixed(1), no]; this.guests.push(g);
+    if (this.guests.length > 4) { const o = this.guests.shift(), c = this.cells.get(o[0].split(':')[0]), h = c?.herds.find((q) => q.key === o[0]); if (h && h.all.every((q) => q.far > 170 && !q.hits.length)) { for (const q of h.all) this.drop(q); c.herds = c.herds.filter((q) => q !== h); this.herds = this.herds.filter((q) => q !== h); } }
+    const c = this.cells.get(g[0].split(':')[0]); if (!c) return null; const h = this.guest(g); c.herds.push(h); this.herds.push(h); this.kit(id); return h;
   }
 
   // H: the hunter; env: light, wind and weather; cam: for deciding what to draw

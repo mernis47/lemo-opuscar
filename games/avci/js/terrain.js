@@ -90,6 +90,8 @@ void main(){
   vec3 alb = mix(cb * tb, ca * ta, k);
   const vec3 LU = vec3(0.3, 0.59, 0.11); float det = clamp(dot(mix(cb, ca, k), LU) / mix(uMid[b], uMid[a], k), 0.25, 2.2); // light and dark of the real meadow against its own middle
   vec3 nn = mix(nb, na, k); nn.xy = nn.xy * 2.0 - 1.0;
+  float beach = shore * (1.0 - rock) * smoothstep(0.44, 0.56, n0.b * 0.45 + n1.b * 0.55 + jit * 0.14);
+  if (beach > 0.01) { float g1 = texture(uNoise, W * 0.61).r, g2 = D < 60.0 ? texture(uNoise, W * 3.7).g : 0.5; vec3 sd = mix(vec3(0.315, 0.245, 0.150), vec3(0.455, 0.370, 0.245), g1 * 0.6 + n2.b * 0.4) * (0.72 + 0.56 * mix(0.5, g2, 1.0 - smoothstep(12.0, 60.0, D))); float bk2 = smoothstep(0.30, 0.62, beach + (nn.z - 0.5) * 0.35); alb = mix(alb, sd, bk2 * 0.94); nn.xy *= 1.0 - 0.80 * bk2; nn.z = mix(nn.z, 0.42 + 0.16 * g1, bk2); }
   float hgt = nn.z; float moss = ff * smoothstep(0.50, 0.68, n2.b * 0.55 + n1.r * 0.45 + (hgt - 0.5) * 0.25) * (1.0 - far) * (1.0 - 0.55 * uSnowP.w); alb = mix(alb, vec3(0.040, 0.066, 0.016) * (0.55 + 0.9 * hgt), moss * 0.46);
   // small variations leave one after the other with distance, the finest first, before their repeats could show as a weave
   float q1 = 1.0 - smoothstep(35.0, 110.0, D), q2 = 1.0 - smoothstep(90.0, 280.0, D), q3 = 1.0 - smoothstep(240.0, 760.0, D);

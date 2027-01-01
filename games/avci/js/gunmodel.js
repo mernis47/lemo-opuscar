@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.js';
 import { COMMON } from './glsl.js';
 
-export const MAT = { BLUE: 0, BLACK: 1, WOOD: 2, POLY: 3, GREEN: 4, TAN: 5, RUBBER: 6, GLASS: 7, STEEL: 8, LAM: 9, GREY: 10, BRASS: 11, DARKWOOD: 12, GLOVE: 13, CLOTH: 14, RED: 15, WHITE: 16, KNURL: 17 };
+export const MAT = { BLUE: 0, BLACK: 1, WOOD: 2, POLY: 3, GREEN: 4, TAN: 5, RUBBER: 6, GLASS: 7, STEEL: 8, LAM: 9, GREY: 10, BRASS: 11, DARKWOOD: 12, GLOVE: 13, CLOTH: 14, RED: 15, WHITE: 16, KNURL: 17, ASH: 18, HEMP: 19, FLINT: 20, LEATHER: 21, FEATHER: 22, FORGED: 23 };
 const M = MAT;
 
 class Kit {
@@ -306,17 +306,23 @@ export function buildGun(gun, o = {}) {
 
 // ---- material -----------------------------------------------------------------------------------------------------
 //             colour (linear)       metal rough pattern coat grain   pattern: 0 none 1 wood 2 speckle 3 cloth 4 layers 5 leather; coat: varnish or oil on top
-export const TABLE = [[0.080, 0.078, 0.080, 1, 0.26, 0, 0.30, 0.04], [0.030, 0.030, 0.031, 0.75, 0.45, 0, 0, 0.16], [0.122, 0.053, 0.0155, 0, 0.50, 1, 0.50, 0.04], [0.016, 0.016, 0.017, 0, 0.58, 2, 0, 0.32], [0.056, 0.066, 0.034, 0, 0.62, 2, 0, 0.32], [0.24, 0.180, 0.108, 0, 0.60, 2, 0, 0.30], [0.011, 0.011, 0.011, 0, 0.78, 0, 0, 0.14], [0.006, 0.008, 0.010, 0, 0.05, 0, 0, 0], [0.46, 0.45, 0.43, 1, 0.28, 0, 0, 0.03], [0.20, 0.12, 0.06, 0, 0.45, 4, 0.8, 0.02], [0.15, 0.15, 0.155, 1, 0.40, 0, 0, 0.10], [0.66, 0.44, 0.17, 1, 0.30, 0, 0, 0.02], [0.058, 0.028, 0.0115, 0, 0.48, 1, 0.55, 0.04], [0.026, 0.021, 0.017, 0, 0.56, 5, 0, 0.10], [0.060, 0.062, 0.036, 0, 0.92, 3, 0, 0], [0.4, 0.02, 0.01, 0, 0.5, 0, 0.4, 0], [0.62, 0.62, 0.58, 0, 0.6, 0, 0, 0], [0.024, 0.024, 0.026, 0.6, 0.44, 0, 0, 0.10]];
+export const TABLE = [[0.080, 0.078, 0.080, 1, 0.26, 0, 0.30, 0.04], [0.030, 0.030, 0.031, 0.75, 0.45, 0, 0, 0.16], [0.122, 0.053, 0.0155, 0, 0.50, 1, 0.50, 0.04], [0.016, 0.016, 0.017, 0, 0.58, 2, 0, 0.32], [0.056, 0.066, 0.034, 0, 0.62, 2, 0, 0.32], [0.24, 0.180, 0.108, 0, 0.60, 2, 0, 0.30], [0.011, 0.011, 0.011, 0, 0.78, 0, 0, 0.14], [0.006, 0.008, 0.010, 0, 0.05, 0, 0, 0], [0.46, 0.45, 0.43, 1, 0.28, 0, 0, 0.03], [0.20, 0.12, 0.06, 0, 0.45, 4, 0.8, 0.02], [0.15, 0.15, 0.155, 1, 0.40, 0, 0, 0.10], [0.66, 0.44, 0.17, 1, 0.30, 0, 0, 0.02], [0.058, 0.028, 0.0115, 0, 0.48, 1, 0.55, 0.04], [0.026, 0.021, 0.017, 0, 0.56, 5, 0, 0.10], [0.060, 0.062, 0.036, 0, 0.92, 3, 0, 0], [0.4, 0.02, 0.01, 0, 0.5, 0, 0.4, 0], [0.62, 0.62, 0.58, 0, 0.6, 0, 0, 0], [0.024, 0.024, 0.026, 0.6, 0.44, 0, 0, 0.10], [0.33, 0.195, 0.090, 0, 0.62, 1, 0.12, 0.06], [0.26, 0.205, 0.120, 0, 0.90, 2, 0, 0.30], [0.105, 0.108, 0.112, 0, 0.34, 2, 0.25, 0.22], [0.110, 0.058, 0.028, 0, 0.70, 5, 0, 0.12], [0.30, 0.285, 0.26, 0, 0.85, 2, 0, 0.10], [0.300, 0.290, 0.280, 0.70, 0.46, 0, 0, 0.26]];
 const GV = /* glsl */ `
 in float aM; in float aT; out vec3 vP; out vec3 vN; out vec3 vO; out vec3 vR; out vec3 vQ; flat out float vM; flat out vec3 vL; uniform vec4 uMove; uniform vec4 uMove2; uniform mat4 uRoot; uniform mat3 uToWorld; uniform vec3 uSun;
 void main(){ vec3 p = position; float t = aT;
   if (t > 0.5 && t < 1.5) { float a = uMove.y, c = cos(a), s = sin(a); p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); p.x -= uMove.x; }
   else if (t > 1.5 && t < 2.5) p.x -= uMove.z; else if (t > 2.5 && t < 3.5) p.y -= uMove.w; else if (t > 4.5 && t < 5.5) { p = mix(p, vec3(p.x, p.y, p.z), 1.0); if (uMove2.x > 0.0) p *= 1.0 - uMove2.x; }
+#ifdef TOOL
+  // a drawn bow: the tips come back, the string follows the hand, the arrow lies on it
+  { float H = 0.66, d = uMove2.y, f = abs(p.y) / H; if (t > 5.5 && t < 6.5) { p.x -= d * 0.150 * f * f; p.y *= 1.0 - d * 0.035 * f * f; }
+    else if (t > 6.5 && t < 7.5) { float g = abs(p.y) / 0.64, tx = -0.062 - d * 0.141, ty = 0.64 * (1.0 - d * 0.034), mx = -0.100 - d * 0.50 + uMove2.w; mx = mix(-0.066, mx, smoothstep(0.0, 0.12, d)) + (d < 0.12 ? uMove2.w : 0.0); p.xz *= 1.0 - 0.86 * d * (1.0 - g * g); p.x += mix(mx, tx, g); p.y = sign(p.y) * ty * g; }
+    else if (t > 7.5) { p.x += mix(-0.066, -0.100 - d * 0.50, smoothstep(0.0, 0.12, d)); p.z -= 0.0165; p.y += 0.006; if (uMove2.z < 0.5) p = vec3(0.0, -0.02, 0.0); } }
+#endif
   vO = position; vM = aM; vQ = normal; vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vR = (uRoot * w).xyz; vL = normalize(mat3(uRoot) * (uSun * uToWorld)); vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const GF = /* glsl */ `
 precision highp float; in vec3 vP; in vec3 vN; in vec3 vO; in vec3 vR; in vec3 vQ; flat in float vM; flat in vec3 vL; out vec4 outColor;
 ${COMMON}
-uniform vec4 uTab[36]; uniform sampler2D uWood; uniform vec3 uEye; uniform mat3 uToWorld; uniform mat4 uRoot; uniform float uShade; uniform vec3 uKey; uniform vec4 uScp; uniform vec3 uScR; uniform vec3 uCamo[4]; uniform vec4 uDip;
+uniform vec4 uTab[48]; uniform sampler2D uWood; uniform vec3 uEye; uniform mat3 uToWorld; uniform mat4 uRoot; uniform float uShade; uniform vec3 uKey; uniform vec4 uScp; uniform vec3 uScR; uniform vec3 uCamo[4]; uniform vec4 uDip;
 float D(float h, float a){ float q = h * h * (a * a - 1.0) + 1.0; return a * a / (PI * q * q); }
 // what a surface mirrors: the land below, the sky above; the rougher the surface, the softer the line between them
 vec3 world(vec3 R, float rough){ float w = 0.05 + rough * 0.70; vec3 s = mix(skyLut(normalize(vec3(R.x, max(R.y, 0.03), R.z))) * 1.15, ambient(vec3(0.0, 1.0, 0.0)) / PI, clamp(rough * 1.2, 0.0, 0.9)); return mix(uAmbDown * 0.24, s, smoothstep(0.08 - w, 0.12 + w, R.y)); }
@@ -341,7 +347,8 @@ void main(){
   float ck = length(fwidth(vQ)) / max(length(fwidth(vO)), 1e-6); // how sharply the surface bends: paint and blueing wear off there first
   float n = texture(uNoise, vO.xy * 9.0 + vO.z * 5.0).g, f = texture(uNoise, (vO.xy + vO.z) * 27.3).b * 0.5 + texture(uNoise, (vO.yx * vec2(1.0, 1.3) + vO.z) * 43.7 + 0.37).b * 0.5; vec3 N0 = N, bump = vec3(0.0);
   if (pat > 0.5 && pat < 1.5) { // walnut: broad figure, dark pores along the grain
-    vec3 w = texture(uWood, vec2(vO.x * 1.15 + 0.2, (vO.y + vO.z * 0.6) * 3.4)).rgb; float l = dot(w, vec3(0.333)) / 0.163, str = texture(uNoise, vec2(vO.x * 0.9, (vO.y + vO.z * 0.7) * 21.0)).g, por = texture(uNoise, vec2(vO.x * 6.0, (vO.y + vO.z * 0.7) * 88.0)).r; alb *= clamp(l * l * 0.6 + l * 0.4, 0.4, 1.7) * (0.80 + 0.40 * str) * mix(vec3(1.0), w / max(l * 0.163, 0.05), 0.35) * (1.0 - 0.45 * smoothstep(0.58, 0.74, por)); rough += (0.5 - str) * 0.1; }
+    vec3 vG = m == 18 ? vO.yxz : vO; // the handle of an axe stands upright
+    vec3 w = texture(uWood, vec2(vG.x * 1.15 + 0.2, (vG.y + vG.z * 0.6) * 3.4)).rgb; float l = dot(w, vec3(0.333)) / 0.163, str = texture(uNoise, vec2(vG.x * 0.9, (vG.y + vG.z * 0.7) * 21.0)).g, por = texture(uNoise, vec2(vG.x * 6.0, (vG.y + vG.z * 0.7) * 88.0)).r; alb *= clamp(l * l * 0.6 + l * 0.4, 0.4, 1.7) * (0.80 + 0.40 * str) * mix(vec3(1.0), w / max(l * 0.163, 0.05), 0.35) * (1.0 - 0.45 * smoothstep(0.58, 0.74, por)); rough += (0.5 - str) * 0.1; }
   else if (pat > 4.5) { float g1 = texture(uNoise, (vO.xy + vO.zx * 0.7) * 31.0).g, g2 = texture(uNoise, (vO.zy + vO.xz * 0.6) * 11.0 + 0.4).r; alb *= 0.65 + 0.7 * g1; rough += (0.5 - g1) * 0.25; bump = (texture(uNoise, (vO.xy + vO.z * 0.8) * 13.0).rgb - 0.5) * 0.55; alb *= 0.75 + 0.5 * g2; }
   else if (pat > 3.5) { float k = vO.y * 330.0 + (n - 0.5) * 0.9, s = smoothstep(0.42, 0.50, abs(fract(k * 0.5) - 0.5) * 2.0), str = texture(uNoise, vec2(vO.x * 0.9, (vO.y + vO.z * 0.7) * 21.0)).g; alb = mix(vec3(0.150, 0.072, 0.026), vec3(0.074, 0.032, 0.012), s) * (0.70 + 0.6 * str); }
   else if (pat > 2.5) { // printed cloth: four colours with sharp borders, soft creases, a fine square weave
@@ -351,11 +358,16 @@ void main(){
   if (metal > 0.5) { float sm = texture(uNoise, vO.xz * 3.1 + vO.y * 2.0).r; rough = clamp(rough + (sm - 0.5) * 0.10 + (f - 0.5) * 0.08, 0.10, 1.0); float ed = m == 8 || m == 11 ? 0.0 : smoothstep(260.0, 700.0, ck) * smoothstep(0.34, 0.66, f * 0.55 + n * 0.55); alb = mix(alb, vec3(0.30, 0.29, 0.28), ed * 0.5); rough = mix(rough, 0.30, ed); coat *= 1.0 - ed; }
   { vec2 g1 = vO.xy * 41.0 + vO.z * 23.0, g2 = vO.zx * 39.0 + vO.y * 27.0; bump += (vec3(texture(uNoise, g1).rg, texture(uNoise, g2).g) - vec3(textureLod(uNoise, g1, 4.0).rg, textureLod(uNoise, g2, 4.0).g)) * Bq.w; } N = normalize(N + bump - N * dot(N, bump)); // only the fine grain, not the clouds in it
   vec3 Nw = uToWorld * N, Nc = uToWorld * N0, L = uSun, ng = mat3(uRoot) * N0; vec3 F0 = mix(vec3(0.04), alb, metal), dif = alb * (1.0 - metal);
-  float sh = 1.0, ao = 0.55 + 0.45 * smoothstep(-0.7, 0.6, Nw.y); if (uScp.w > 0.5) { vec2 c = vec2(uScp.z, 0.0); sh *= bar(vR, c, uScp.x, uScp.x + uScp.y, 0.0, true); ao *= 0.25 + 0.75 * under(vR, ng, c, uScp.x, uScp.x + uScp.y, 0.0, true); } if (m == 13 || m == 14) { vec2 c = vec2(-0.016, 0.0); sh *= bar(vR, c, -0.30, 0.52, 0.025, false); ao *= 0.15 + 0.85 * under(vR, ng, c, -0.30, 0.52, 0.027, false); }
+  float sh = 1.0, ao = 0.55 + 0.45 * smoothstep(-0.7, 0.6, Nw.y); if (uScp.w > 0.5) { vec2 c = vec2(uScp.z, 0.0); sh *= bar(vR, c, uScp.x, uScp.x + uScp.y, 0.0, true); ao *= 0.25 + 0.75 * under(vR, ng, c, uScp.x, uScp.x + uScp.y, 0.0, true); } 
+#ifndef TOOL
+  if (m == 13 || m == 14) { vec2 c = vec2(-0.016, 0.0); sh *= bar(vR, c, -0.30, 0.52, 0.025, false); ao *= 0.15 + 0.85 * under(vR, ng, c, -0.30, 0.52, 0.027, false); }
+#endif
+
   float nv = max(dot(Nw, Vw), 0.02), a = rough * rough; vec3 col = vec3(0.0);
   for (int i = 0; i < 2; i++) { vec3 lc = i == 0 ? uSunCol * uShade * sh : uKey; vec3 ld = i == 0 ? L : normalize(uToWorld * vec3(-0.35, 0.8, 0.5)); float nl = max(dot(Nw, ld), 0.0); if (nl <= 0.0) continue; vec3 h = normalize(ld + Vw); float nh = max(dot(Nw, h), 0.0), vh = max(dot(Vw, h), 0.0); vec3 F = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0); float k = a * 0.5 + 0.0001; float G = 1.0 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k) * 4.0); col += lc * nl * (dif / PI + F * D(nh, max(a, 0.02)) * G); if (coat > 0.0) col += lc * max(dot(Nc, ld), 0.0) * coat * 0.045 * min(D(max(dot(Nc, h), 0.0), 0.035), 30.0) * 0.6; }
   vec3 R = reflect(-Vw, Nw), F = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - nv, 5.0);
   col += dif * ambient(Nw) * ao / PI + world(R, rough) * F * ao; if (coat > 0.0) { float fc = (0.04 + 0.96 * pow(1.0 - max(dot(Nc, Vw), 0.0), 5.0)) * coat; col = mix(col, world(reflect(-Vw, Nc), 0.10) * ao, fc); }
+  if (uFire.w > 0.002) { vec3 fv = uFire.xyz - uCam; float d2 = dot(fv, fv); col += alb * uFireA * (uFire.w * clamp(dot(Nw, fv) * inversesqrt(d2 + 0.01) * 0.75 + 0.25, 0.0, 1.0) * fireAt(d2)) / PI * mix(1.0, 1.6, metal) * ao; }
   if (pat > 2.5 && pat < 3.5) col += alb * ambient(Nw) * pow(1.0 - nv, 3.0) * 0.35 * ao; // loose fibres at the rim of the cloth
 #ifdef DIP
   { vec3 up = ambient(vec3(0.0, 1.0, 0.0)) / PI; col = mix(col, up * vec3(0.10, 0.17, 0.17), smoothstep(0.002, -0.030, wl) * 0.85) + up * 0.55 * smoothstep(0.009, 0.001, abs(wl)) * smoothstep(0.35, 0.65, texture(uNoise, vP.xz * 9.0 + uTime * 0.05).g); outColor = vec4(col, smoothstep(-0.075, -0.004, wl)); return; }
@@ -364,9 +376,9 @@ void main(){
 }`;
 // the hunter's sleeve: a plain jacket, or the suit bought for the season
 export const CAMO = { none: [[0.060, 0.060, 0.034], [0.053, 0.053, 0.031], [0.066, 0.063, 0.038], [0.045, 0.043, 0.027]], camoG: [[0.082, 0.098, 0.040], [0.034, 0.050, 0.020], [0.092, 0.066, 0.036], [0.020, 0.020, 0.013]], camoA: [[0.150, 0.100, 0.044], [0.075, 0.040, 0.018], [0.190, 0.098, 0.026], [0.028, 0.020, 0.013]], camoW: [[0.66, 0.68, 0.71], [0.50, 0.53, 0.57], [0.24, 0.25, 0.27], [0.10, 0.10, 0.10]] };
-export function gunMaterial(engine, wood, dip) {
+export function gunMaterial(engine, wood, dip, tool) {
   const tab = []; TABLE.forEach((t) => { tab.push(new THREE.Vector4(t[0], t[1], t[2], t[3]), new THREE.Vector4(t[4], t[5], t[6], t[7])); });
-  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GV, fragmentShader: GF, defines: dip ? { DIP: 1 } : {}, transparent: !!dip, uniforms: { uDip: { value: new THREE.Vector4(0, 0, 0, 1) }, ...engine.U, uTab: { value: tab }, uWood: { value: wood }, uEye: { value: new THREE.Vector3() }, uToWorld: { value: new THREE.Matrix3() }, uShade: { value: 1 }, uKey: { value: new THREE.Vector3() }, uRoot: { value: new THREE.Matrix4() }, uScp: { value: new THREE.Vector4() }, uScR: { value: new THREE.Vector3() }, uCamo: { value: CAMO.none.map((c) => new THREE.Vector3(...c)) }, uMove: { value: new THREE.Vector4(0, 0, 0, 0) }, uMove2: { value: new THREE.Vector4(0, 0, 0, 0) } } });
+  return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GV, fragmentShader: GF, defines: dip ? { DIP: 1 } : tool ? { TOOL: 1 } : {}, transparent: !!dip, uniforms: { uDip: { value: new THREE.Vector4(0, 0, 0, 1) }, ...engine.U, uTab: { value: tab }, uWood: { value: wood }, uEye: { value: new THREE.Vector3() }, uToWorld: { value: new THREE.Matrix3() }, uShade: { value: 1 }, uKey: { value: new THREE.Vector3() }, uRoot: { value: new THREE.Matrix4() }, uScp: { value: new THREE.Vector4() }, uScR: { value: new THREE.Vector3() }, uCamo: { value: CAMO.none.map((c) => new THREE.Vector3(...c)) }, uMove: { value: new THREE.Vector4(0, 0, 0, 0) }, uMove2: { value: new THREE.Vector4(0, 0, 0, 0) } } });
 }
 // what the shader has to know about the rifle: where the scope sits
 export function gunSet(mat, info) { const s = info.sc, U = mat.uniforms; if (s) { U.uScp.value.set(s.x0, s.L, s.y, 1); U.uScR.value.fromArray(s.r); } else U.uScp.value.set(0, 1, 0, 0); }

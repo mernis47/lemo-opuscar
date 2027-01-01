@@ -17,6 +17,7 @@ uniform vec4 uWind;       // direction x z, strength, gust phase
 uniform float uThermal;
 uniform float uCalm; // 0 standing, 1 walking: fine contrasts of the ground are held back then, as the eye does
 uniform float uExposure;
+uniform vec4 uFire; uniform vec3 uFireC; uniform vec3 uFireA; // a camp fire: place and strength; its light, and its light measured against that of the sky
 uniform vec4 uCs; uniform vec3 uRoof; // light that has come through the leaves of a wood
          // shadows of clouds: shift, strength, how much sky is open
 
@@ -34,7 +35,10 @@ vec3 ambient(vec3 n){
 }
 // distance haze plus a layer of mist: thickest at its own height, thin above, slowly thinner below
 float mistF(float y){ float q = y - uFog.w; return q > 0.0 ? 16.0 * (1.0 - exp(-q / 16.0)) : 45.0 * (exp(q / 45.0) - 1.0); }
-vec3 haze(vec3 col, vec3 p){
+// light of the fire on a surface
+float fireAt(float d2){ return pow(d2 + 1.0, -0.75) * smoothstep(900.0, 160.0, d2); }
+vec3 fireOn(vec3 p, vec3 n){ if (uFire.w < 0.002) return vec3(0.0); vec3 v = uFire.xyz - p; float d2 = dot(v, v); return uFireA * (uFire.w * clamp(dot(n, v) * inversesqrt(d2 + 0.01) * 0.70 + 0.30, 0.0, 1.0) * fireAt(d2)); }
+vec3 hazeOnly(vec3 col, vec3 p){
   vec3 v = p - cameraPosition; // not uCam: the bullet's view looks through its own air
   float d = length(v);
   vec3 dir = v / max(d, 1e-3);
@@ -47,6 +51,17 @@ vec3 haze(vec3 col, vec3 p){
   vec3 hd = normalize(vec3(dir.x, max(dir.y, 0.0) * 0.6 + 0.03, dir.z));
   vec3 air = skyLut(hd);
   return col * T + air * (1.0 - T);
+}
+// what every surface ends with. The fire is added here for all of them at once: the colour already holds the light of the sky, so the fire only says how many times more there is
+vec3 haze(vec3 col, vec3 p){
+  if (uFire.w > 0.002) { vec3 v = uFire.xyz - p; float d2 = dot(v, v), f = uFire.w * fireAt(d2);
+#ifndef attribute
+    vec3 n = cross(dFdx(p), dFdy(p)); n *= inversesqrt(max(dot(n, n), 1e-20)); if (dot(n, cameraPosition - p) < 0.0) n = -n; f *= clamp(dot(n, v) * inversesqrt(d2 + 0.01) * 0.70 + 0.30, 0.0, 1.0);
+#else
+    f *= 0.6;
+#endif
+    col += col * uFireC * f; }
+  return hazeOnly(col, p);
 }
 // sun that comes through the clouds at a place: asked at the corners of a shape, for the shadows are hundreds of metres wide
 float cloudSun(vec3 p){

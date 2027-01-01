@@ -1,7 +1,7 @@
 // Progress of the player: kept on the phone, and in the artifact's own private store when there is one.
 const KEY = 'dort-mevsim-avci';
 export const FRESH = () => ({
-  v: 1, at: 0, back: null, zoom: {}, money: 1500, xp: 0, level: 1, points: 0, perks: { lungs: 0, hands: 0, steps: 0, eyes: 0, deal: 0 },
+  v: 1, at: 0, back: null, wild: null, zoom: {}, money: 1500, xp: 0, level: 1, points: 0, perks: { lungs: 0, hands: 0, steps: 0, eyes: 0, deal: 0 },
   guns: ['mosin'], gun: 'mosin', scopes: ['pu'], scope: { mosin: 'pu' }, gear: { med: 1, scent: 1 }, use: { supp: true, bipod: true },
   day: 1, dead: {}, kills: {}, best: {}, trophies: [], jobs: [], jobN: 0, stats: { shots: 0, hits: 0, kills: 0, earned: 0, far: 0, played: 0, spooked: 0, races: 0, wins: 0, rival: 0.4, solo: { n: 0, best: 0, bag: 0 } },
   mic: { t: 0, g: '', ok: false }, last: { season: 'autumn', time: 'dawn' }, spot: {}, seen: {}, dog: { name: '', coat: 'kahve' }, yard: { hit: {} }, sets: 0, week: { n: 0, p: 0, d: 0, o: '', g: '', m: 0, t: 0 }, past: [], wid: Math.random().toString(36).slice(2, 12).padEnd(8, '0'), seed: 7, tips: {}, nick: '', no: 10 + Math.floor(Math.random() * 90),
