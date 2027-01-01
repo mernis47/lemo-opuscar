@@ -115,7 +115,7 @@ export class Wild {
   aim() { const S = this.S, H = this.W.hour, i = GOALS.findIndex((G, k) => !paid(S, k) && (G[2] !== 'night' || H > 16.5 || H < 5)); return i < 0 ? GOALS.length : i; }
   // game comes close when there is none left: quickly for somebody with a bow, now and then for the others
   game() {
-    if ((this.gmT = (this.gmT ?? 5) - 0.09) > 0) return; this.gmT = 4; const P = this.P, H = this.H, S = this.S; if (P.swim) return; if (H.fauna.list.some((a) => a.alive && !a.sp.bird && !a.sp.fierce && a.far < 260)) { this.idle = 0; return; }
+    if ((this.gmT = (this.gmT ?? 5) - 0.09) > 0) return; this.gmT = 4; const P = this.P, H = this.H, S = this.S; if (S.d > 2 && !((S.told >> 20) & 1) && !H.hud.hintEl && !H.hud.cardEl) { S.told |= 1 << 20; H.hud.hint(_('Kurtlar ateşe yaklaşmaz. Saldırırlarsa ateşin yanına koş ya da baltayla vur.'), _('Tamam'), null, 20); } if (P.swim) return; if (H.fauna.list.some((a) => a.alive && !a.sp.bird && !a.sp.fierce && a.far < 260)) { this.idle = 0; return; }
     this.idle = (this.idle || 0) + 4; if (this.idle < (S.own.bow ? 28 : 200)) return; this.idle = 0; const h = H.fauna.visit(P.x, P.z, S.d < 3 ? PREY : PREY2, 85, 140, P.yaw), a = h?.lead; if (!a || !S.own.bow) return; this.after(1.5, () => { const k = CALL[a.sp.id]; if (!a.alive) return; this.snd.at(k || 'dal', a.x, a.z, H.ear, { ref: k ? 60 : 40, vol: 0.9, now: 1 }); this.say('game', _('Bir hışırtı duydun: {0}, {1} yönünde.', _(a.sp.name), compassName(Math.atan2(a.x - P.x, a.z - P.z))), 20, 4); });
   }
 
